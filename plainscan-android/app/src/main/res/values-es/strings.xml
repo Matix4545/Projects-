@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Sin anuncios. Sin cuenta. Tus escaneos se quedan en este teléfono.</string>
+
+    <string name="scan">Escanear</string>
+    <string name="search">Buscar</string>
+    <string name="search_hint">Busca por nombre o texto</string>
+    <string name="close_search">Cerrar búsqueda</string>
+    <string name="settings">Ajustes</string>
+    <string name="empty_title">Aún no hay escaneos</string>
+    <string name="empty_body">Toca Escanear y apunta la cámara a una hoja. PlainScan detecta los bordes, la endereza, la limpia y la guarda aquí.</string>
+    <string name="no_results">Nada coincide con “%1$s”</string>
+    <string name="saving_scan">Guardando escaneo…</string>
+    <string name="default_doc_name">Escaneo %1$s</string>
+    <string name="doc_summary">%1$s · %2$s</string>
+    <plurals name="pages">
+        <item quantity="one">%d página</item>
+        <item quantity="many">%d páginas</item>
+        <item quantity="other">%d páginas</item>
+    </plurals>
+
+    <string name="back">Atrás</string>
+    <string name="more">Más opciones</string>
+    <string name="share_pdf">Compartir PDF</string>
+    <string name="share_images">Compartir como imágenes</string>
+    <string name="share">Compartir</string>
+    <string name="text">Texto</string>
+    <string name="add_pages">Agregar páginas</string>
+    <string name="save_to_device">Guardar en el teléfono</string>
+    <string name="print">Imprimir</string>
+    <string name="rename">Cambiar nombre</string>
+    <string name="delete">Eliminar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Guardar</string>
+    <string name="name">Nombre</string>
+    <string name="page_number">Página %1$d</string>
+    <string name="page_of">Página %1$d de %2$d</string>
+    <string name="delete_doc_title">¿Eliminar este documento?</string>
+    <string name="delete_doc_body">“%1$s” se borrará de este teléfono.</string>
+    <string name="saved_to_device">Guardado</string>
+    <string name="preparing">Preparando…</string>
+
+    <string name="rotate">Girar</string>
+    <string name="move_earlier">Mover antes</string>
+    <string name="move_later">Mover después</string>
+    <string name="delete_page_title">¿Eliminar esta página?</string>
+    <string name="delete_last_page_body">Es la única página, así que se eliminará todo el documento.</string>
+
+    <string name="text_title">Texto</string>
+    <string name="copy">Copiar</string>
+    <string name="copied">Copiado</string>
+    <string name="reading_text">Leyendo el texto…</string>
+    <string name="no_text_on_page">No se encontró texto en esta página.</string>
+    <string name="text_not_read">Aún no se ha leído el texto.</string>
+    <string name="read_text">Leer texto</string>
+
+    <string name="settings_scanning">Escaneo</string>
+    <string name="setting_gallery">Importar de la galería</string>
+    <string name="setting_gallery_body">Permite convertir en escaneo fotos que ya tomaste.</string>
+    <string name="setting_share_after">Compartir al terminar de escanear</string>
+    <string name="setting_share_after_body">Abre el menú para compartir en cuanto se guarda el escaneo.</string>
+    <string name="setting_ocr">Hacer el texto buscable</string>
+    <string name="setting_ocr_body">Lee las palabras de cada escaneo, en este teléfono, para que puedas buscarlas y copiarlas.</string>
+    <string name="settings_pdf">PDF</string>
+    <string name="setting_paper">Tamaño de página</string>
+    <string name="paper_fit">Igual al escaneo</string>
+    <string name="paper_a4">A4</string>
+    <string name="paper_letter">Carta</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="about_version">Versión %1$s</string>
+    <string name="about_privacy">PlainScan no tiene anuncios, ni cuenta, ni rastreo. Ni siquiera tiene permiso para usar internet, así que tus documentos solo salen del teléfono cuando tú los compartes.</string>
+
+    <string name="error_scanner">No se pudo abrir el escáner. Necesita Google Play services actualizado.</string>
+    <string name="error_save">No se pudo guardar el escaneo.</string>
+    <string name="error_generic">Algo salió mal.</string>
+    <string name="error_text_model">Preparando el reconocimiento de texto en este teléfono. Intenta de nuevo en un minuto.</string>
+    <string name="error_text">No se pudo leer el texto.</string>
+
+    <string name="shortcut_scan_short">Escanear</string>
+    <string name="shortcut_scan_long">Escanear un documento</string>
+    <string name="shortcut_share_short">Escanear y compartir</string>
+    <string name="shortcut_share_long">Escanear y compartir de inmediato</string>
+</resources>

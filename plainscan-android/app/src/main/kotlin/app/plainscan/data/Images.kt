@@ -1,0 +1,67 @@
+package app.plainscan.data
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import java.io.File
+import kotlin.math.max
+
+/** Small helpers for decoding page images without running out of memory. */
+object Images {
+  /** Decodes [file] so that its longest side is at most about [maxSide] pixels. */
+  fun decodeSampled(file: File, maxSide: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSide) }
+    return BitmapFactory.decodeFile(file.path, options)
+  }
+
+  fun decodeSampled(bytes: ByteArray, maxSide: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSide) }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+  }
+
+  /** Largest power of two that keeps the image at or above [maxSide] on its long side. */
+  fun sampleSize(width: Int, height: Int, maxSide: Int): Int {
+    var sample = 1
+    while (max(width, height) / (sample * 2) >= maxSide) sample *= 2
+    return sample
+  }
+
+  /** Scales [bitmap] down so its long side is at most [maxSide], and applies an EXIF orientation. */
+  fun normalize(bitmap: Bitmap, maxSide: Int, exifOrientation: Int = ExifInterface.ORIENTATION_NORMAL): Bitmap {
+    val matrix = Matrix()
+    val longSide = max(bitmap.width, bitmap.height)
+    if (longSide > maxSide) {
+      val s = maxSide.toFloat() / longSide
+      matrix.postScale(s, s)
+    }
+    when (exifOrientation) {
+      ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+      ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+      ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+      ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+      ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+      ExifInterface.ORIENTATION_TRANSPOSE -> {
+        matrix.postRotate(90f)
+        matrix.postScale(-1f, 1f)
+      }
+      ExifInterface.ORIENTATION_TRANSVERSE -> {
+        matrix.postRotate(270f)
+        matrix.postScale(-1f, 1f)
+      }
+    }
+    if (matrix.isIdentity) return bitmap
+    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+  }
+
+  fun rotate(bitmap: Bitmap, degrees: Float): Bitmap {
+    val matrix = Matrix().apply { postRotate(degrees) }
+    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+  }
+}

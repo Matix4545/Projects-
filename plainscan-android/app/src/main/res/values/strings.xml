@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PlainScan</string>
+    <string name="tagline">No ads. No account. Your scans stay on this phone.</string>
+
+    <!-- Library -->
+    <string name="scan">Scan</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Search names and text</string>
+    <string name="close_search">Close search</string>
+    <string name="settings">Settings</string>
+    <string name="empty_title">No scans yet</string>
+    <string name="empty_body">Tap Scan and point your camera at a page. PlainScan finds the edges, straightens and cleans it up, and saves it here.</string>
+    <string name="no_results">Nothing matches “%1$s”</string>
+    <string name="saving_scan">Saving scan…</string>
+    <string name="default_doc_name">Scan %1$s</string>
+    <string name="doc_summary">%1$s · %2$s</string>
+    <plurals name="pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+
+    <!-- Document -->
+    <string name="back">Back</string>
+    <string name="more">More options</string>
+    <string name="share_pdf">Share PDF</string>
+    <string name="share_images">Share as pictures</string>
+    <string name="share">Share</string>
+    <string name="text">Text</string>
+    <string name="add_pages">Add pages</string>
+    <string name="save_to_device">Save to phone</string>
+    <string name="print">Print</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="name">Name</string>
+    <string name="page_number">Page %1$d</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="delete_doc_title">Delete this document?</string>
+    <string name="delete_doc_body">“%1$s” will be removed from this phone.</string>
+    <string name="saved_to_device">Saved</string>
+    <string name="preparing">Preparing…</string>
+
+    <!-- Pages -->
+    <string name="rotate">Rotate</string>
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+    <string name="delete_page_title">Delete this page?</string>
+    <string name="delete_last_page_body">It’s the only page, so the whole document will be deleted.</string>
+
+    <!-- Text -->
+    <string name="text_title">Text</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="reading_text">Reading text…</string>
+    <string name="no_text_on_page">No text found on this page.</string>
+    <string name="text_not_read">Text not read yet.</string>
+    <string name="read_text">Read text</string>
+
+    <!-- Settings -->
+    <string name="settings_scanning">Scanning</string>
+    <string name="setting_gallery">Import from gallery</string>
+    <string name="setting_gallery_body">Let the scanner turn photos you already took into scans.</string>
+    <string name="setting_share_after">Share right after scanning</string>
+    <string name="setting_share_after_body">Open the share sheet as soon as a scan is saved.</string>
+    <string name="setting_ocr">Make text searchable</string>
+    <string name="setting_ocr_body">Read the words in each scan, on this phone, so you can search and copy them.</string>
+    <string name="settings_pdf">PDF</string>
+    <string name="setting_paper">Page size</string>
+    <string name="paper_fit">Fit to scan</string>
+    <string name="paper_a4">A4</string>
+    <string name="paper_letter">Letter</string>
+    <string name="settings_about">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_privacy">PlainScan has no ads, no account and no tracking. It doesn’t even have permission to use the internet, so your documents only leave this phone when you share them.</string>
+
+    <!-- Errors -->
+    <string name="error_scanner">The scanner couldn’t start. It needs an up-to-date Google Play services.</string>
+    <string name="error_save">Couldn’t save the scan.</string>
+    <string name="error_generic">Something went wrong.</string>
+    <string name="error_text_model">Getting text recognition ready on this phone. Try again in a minute.</string>
+    <string name="error_text">Couldn’t read the text.</string>
+
+    <!-- Shortcuts -->
+    <string name="shortcut_scan_short">Scan</string>
+    <string name="shortcut_scan_long">Scan a document</string>
+    <string name="shortcut_share_short">Scan &amp; share</string>
+    <string name="shortcut_share_long">Scan and share right away</string>
+</resources>
