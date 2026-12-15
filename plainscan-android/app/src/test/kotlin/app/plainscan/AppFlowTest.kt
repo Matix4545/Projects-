@@ -110,7 +110,7 @@ class AppFlowTest {
     assertEquals("application/pdf", send.type)
     @Suppress("DEPRECATION") val uri = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
     assertEquals("content", uri.scheme)
-    assertEquals("app.plainscan.files", uri.authority)
+    assertEquals("com.escaneaya.app.files", uri.authority)
     assertTrue(uri.toString(), uri.path!!.endsWith("/Recibo de luz.pdf"))
     assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
     // The shared file is a real PDF the receiving app can read.
@@ -189,7 +189,7 @@ class AppFlowTest {
     val capture = shadow.nextStartedActivity
     assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, capture.action)
     @Suppress("DEPRECATION") val output = capture.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT)!!
-    assertEquals("app.plainscan.files", output.authority)
+    assertEquals("com.escaneaya.app.files", output.authority)
     assertTrue(output.toString(), output.path!!.startsWith("/capture/"))
     rule.onNodeWithText("No se pudo abrir el escáner").assertDoesNotExist()
   }

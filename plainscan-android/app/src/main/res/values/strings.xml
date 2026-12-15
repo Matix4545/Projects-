@@ -70,7 +70,7 @@
     <string name="paper_letter">Carta</string>
     <string name="settings_about">Acerca de</string>
     <string name="about_version">Versión %1$s</string>
-    <string name="about_privacy">EscaneaYA no tiene marcas de agua, ni cuenta, ni rastreo. Ni siquiera tiene permiso para usar internet: tus documentos solo salen del celular cuando tú los compartes.</string>
+    <string name="about_privacy">EscaneaYA no tiene marcas de agua, ni cuenta, ni anuncios. Ni siquiera tiene permiso para usar internet: tus documentos solo salen del celular cuando tú los compartes.</string>
 
     <string name="error_save">No se pudo guardar el escaneo.</string>
     <string name="error_generic">Algo salió mal.</string>

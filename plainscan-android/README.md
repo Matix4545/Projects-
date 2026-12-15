@@ -3,8 +3,9 @@
 An ad-free document scanner for Android, built for Mexican and Latin American paperwork. Open
 the app, scan, and send: no ads, no account, no watermark. The app is in Spanish.
 
-(The code and package still use the working name `plainscan`; the package id `app.plainscan`
-stays so updates install over earlier builds.)
+The app id on Google Play is `com.escaneaya.app`. The code still uses the working name
+`plainscan` (Kotlin package `app.plainscan`). Builds up to 1.2.0 used the id `app.plainscan`,
+so 1.2.1 and later install as a separate app next to them.
 
 ## What it does
 
@@ -93,4 +94,9 @@ keyPassword=…
 | `…/share/Sharing.kt` | WhatsApp, share sheet, clipboard and printing |
 | `…/ui/` | Compose screens: library, document, page viewer, signing, text, tools, settings |
 | `app/src/test/` | PDF, storage, naming and data-finder tests, and Robolectric app-flow tests |
-| `docs/play-store-es.md` | Spanish Play Store listing, screenshot captions and pricing notes |
+| `app/src/test/…/StoreScreenshots.kt` | Saves the Play Store screens with made-up documents (`-PscreenshotsDir=…`) |
+| `tools/frame_listing.py` | Frames those screens into 1080×1920 listing images and the 1024×500 feature graphic |
+| `docs/play-store-es.md` | Spanish Play Store listing, screenshots, data safety answers and pricing notes |
+| `docs/publicar-en-play.md` | Step-by-step guide (Spanish) to publish on Google Play, including the closed test |
+| `docs/privacidad.md`, `docs/privacidad.html` | Privacy policy (Spanish) |
+| `docs/play/` | Listing images: six phone screenshots and the feature graphic |

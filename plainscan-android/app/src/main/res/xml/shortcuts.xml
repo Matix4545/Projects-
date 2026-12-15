@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- targetPackage is the applicationId (build.gradle.kts); targetClass is the class name,
+     which keeps the code's package. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="scan"
@@ -8,7 +10,7 @@
         android:shortcutLongLabel="@string/shortcut_scan_long">
         <intent
             android:action="app.plainscan.action.SCAN"
-            android:targetPackage="app.plainscan"
+            android:targetPackage="com.escaneaya.app"
             android:targetClass="app.plainscan.MainActivity" />
     </shortcut>
     <shortcut
@@ -19,7 +21,7 @@
         android:shortcutLongLabel="@string/shortcut_share_long">
         <intent
             android:action="app.plainscan.action.SCAN_AND_SHARE"
-            android:targetPackage="app.plainscan"
+            android:targetPackage="com.escaneaya.app"
             android:targetClass="app.plainscan.MainActivity" />
     </shortcut>
 </shortcuts>

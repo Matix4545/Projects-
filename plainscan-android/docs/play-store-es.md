@@ -64,7 +64,9 @@ Detección automática de bordes, captura automática y recorte. También puedes
 • Abre directo en la cámara para escanear más rápido (lo puedes desactivar)
 
 ★ PRIVACIDAD DE VERDAD
-EscaneaYA ni siquiera tiene permiso para usar internet. Sin cuenta, sin rastreo y sin anuncios. Tus documentos solo salen de tu celular cuando tú los compartes.
+EscaneaYA ni siquiera tiene permiso para usar internet. Sin cuenta, sin anuncios y sin rastreadores de publicidad. Tus documentos solo salen de tu celular cuando tú los compartes.
+
+EscaneaYA es una app independiente: no está afiliada al INE, al SAT, al IMSS, al Infonavit ni a ninguna dependencia de gobierno. Los trámites se hacen en el portal oficial de cada dependencia.
 
 Requiere Android 7.0 o superior con Google Play Services.
 ```
@@ -84,16 +86,23 @@ Google Play no tiene un campo de palabras clave: las toma del nombre, la descrip
 Por eso las más importantes («escáner», «INE», «PDF», «SAT», «sin marca de agua») están en las
 dos primeras.
 
-## Textos para las capturas de pantalla (de 4 a 8)
+## Capturas de pantalla (teléfono, 1080 × 1920)
 
-1. «Escaneos que se ven como copia» (antes y después de un recibo con sombra)
-2. «Tu INE por los dos lados en una hoja» (pantalla del documento INE)
-3. «Marca "Solo para trámite" con un toque» (INE con la marca)
-4. «PDF de menos de 2 MB para el SAT y el IMSS» (selector de tamaño abierto)
-5. «Directo a WhatsApp» (botón Enviar por WhatsApp)
-6. «Recibos viejos, otra vez legibles» (pantalla Mejorar página en B/N Fuerte)
-7. «Copia tu CURP, RFC y CLABE» (pantalla de texto con «Datos encontrados»)
-8. «Sin anuncios, sin cuenta, sin marca de agua» (biblioteca)
+Listas en `docs/play/`, en este orden. Se generan con documentos inventados:
+`./gradlew :app:testDebugUnitTest --tests '*StoreScreenshots*' -PscreenshotsDir=<carpeta>` y luego
+`python3 tools/frame_listing.py <carpeta> docs/play-store-icon-512.png docs/play`.
+
+1. `captura-1.png`: «Sin anuncios ni marca de agua» (biblioteca)
+2. `captura-2.png`: «Escaneos que se ven como copia» (antes y después de un recibo con sombra)
+3. `captura-3.png`: «Tu INE por los dos lados en una hoja» (INE con la marca «Solo para trámite»)
+4. `captura-4.png`: «Mándalo directo por WhatsApp» (documento con el botón de WhatsApp)
+5. `captura-5.png`: «Copia tu CURP, RFC y CLABE» (Datos encontrados)
+6. `captura-6.png`: «Recibos viejos, otra vez legibles» (Mejorar página en B/N Fuerte)
+
+## Gráfico destacado
+
+`docs/play/grafico-destacado-1024x500.png` (1024 × 500): ícono, nombre, «Escanea, limpia y manda
+por WhatsApp en segundos» y el antes y después.
 
 ## Ícono de alta resolución
 
@@ -101,11 +110,20 @@ dos primeras.
 
 ## Seguridad de los datos (formulario de Play Console)
 
-- ¿La app recopila o comparte datos del usuario? **No.**
-- La app no tiene el permiso de internet; el escáner y el reconocimiento de texto son de
-  Google Play Services y funcionan en el dispositivo.
-- Política de privacidad: Play exige un enlace. Basta una página sencilla que diga que la app
-  no recopila, guarda en servidores ni comparte datos personales.
+La app no recopila nada por sí misma ni tiene permiso de internet. Lo que sí se declara es lo que
+envía Google Play Services (ML Kit, el escáner y el lector de texto): datos técnicos de diagnóstico.
+
+- ¿Recopila o comparte datos? **Sí** · ¿Encriptados en tránsito? **Sí** · ¿Forma de pedir que se
+  borren? **No** (no hay cuentas ni servidores).
+- **Información y rendimiento de la app → Diagnóstico:** recopilado, no compartido, no efímero,
+  obligatorio, propósito **Estadísticas**.
+- **ID del dispositivo u otros ID:** recopilado, no compartido, no efímero, obligatorio, propósito
+  **Estadísticas**.
+- Nada más: las fotos, los documentos y su texto se procesan en el celular y no se envían.
+- Política de privacidad: `docs/privacidad.md` (y `docs/privacidad.html` para publicarla como
+  página). Debe decir lo mismo que este formulario.
+
+Paso a paso completo en [`publicar-en-play.md`](publicar-en-play.md).
 
 ## Ideas para videos cortos (TikTok / Reels, 15 s)
 

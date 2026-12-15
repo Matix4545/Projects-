@@ -26,11 +26,13 @@ android {
     version = release(37) { minorApiLevel = 2 }
   }
   defaultConfig {
-    applicationId = "app.plainscan"
+    // The id on Google Play: permanent once published. The Kotlin code keeps the
+    // working name's package (`namespace` above).
+    applicationId = "com.escaneaya.app"
     minSdk = 24
     targetSdk = 37
-    versionCode = 5
-    versionName = "1.2.0"
+    versionCode = 6
+    versionName = "1.2.1"
   }
 
   signingConfigs {
@@ -66,6 +68,10 @@ android {
   testOptions {
     // Robolectric tests start the real app, so they need its resources.
     unitTests.isIncludeAndroidResources = true
+    // `-PscreenshotsDir=/some/folder` makes StoreScreenshots save Google Play screenshots there.
+    unitTests.all { test ->
+      (project.findProperty("screenshotsDir") as String?)?.let { test.systemProperty("screenshots.dir", it) }
+    }
   }
 
   packaging {
