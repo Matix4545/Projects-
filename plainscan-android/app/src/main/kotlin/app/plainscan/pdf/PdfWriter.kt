@@ -80,7 +80,8 @@ class PdfWriter(out: OutputStream, private val paper: PaperSize = PaperSize.FIT)
     val infoObj = nextObject++
     beginObject(infoObj)
     val titleEntry = if (title.isNullOrBlank()) "" else "/Title ${textString(title)} "
-    write("<< $titleEntry/Producer (PlainScan) /Creator (PlainScan) >>\nendobj\n")
+    val producer = textString(APP_NAME)
+    write("<< $titleEntry/Producer $producer /Creator $producer >>\nendobj\n")
 
     val xrefOffset = out.count
     write("xref\n0 $nextObject\n")
@@ -122,6 +123,7 @@ class PdfWriter(out: OutputStream, private val paper: PaperSize = PaperSize.FIT)
     private const val CATALOG_OBJECT = 1
     private const val PAGES_OBJECT = 2
     private const val FIRST_FREE_OBJECT = 3
+    private const val APP_NAME = "Trámite Listo"
 
     /** Plain decimal with a dot, whatever the phone's language: PDF requires it. */
     internal fun num(v: Double): String {

@@ -71,6 +71,7 @@ import app.plainscan.ui.common.ConfirmDeleteDialog
 import app.plainscan.ui.common.PageImage
 import app.plainscan.ui.common.RenameDialog
 import app.plainscan.ui.common.documentSummary
+import app.plainscan.ui.common.nameSuggestions
 import app.plainscan.ui.theme.PlainScanTheme
 import java.io.File
 
@@ -83,6 +84,7 @@ fun LibraryScreen(
   saving: Boolean,
   snackbarHostState: SnackbarHostState,
   onScan: () -> Unit,
+  onIdCard: () -> Unit,
   onTools: () -> Unit,
   onOpen: (ScanDocument) -> Unit,
   onShare: (ScanDocument) -> Unit,
@@ -127,14 +129,25 @@ fun LibraryScreen(
       }
     },
     floatingActionButton = {
-      ExtendedFloatingActionButton(
-        onClick = onScan,
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        modifier = Modifier.testTag("scan"),
-        icon = { Icon(painterResource(R.drawable.ic_scan), contentDescription = null) },
-        text = { Text(stringResource(R.string.scan), style = MaterialTheme.typography.titleMedium) },
-      )
+      Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // Front and back of an INE on one page: the paperwork people scan most in Mexico.
+        ExtendedFloatingActionButton(
+          onClick = onIdCard,
+          containerColor = MaterialTheme.colorScheme.secondaryContainer,
+          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+          modifier = Modifier.testTag("id_card"),
+          icon = { Icon(painterResource(R.drawable.ic_id_card), contentDescription = null) },
+          text = { Text(stringResource(R.string.id_card), style = MaterialTheme.typography.titleSmall) },
+        )
+        ExtendedFloatingActionButton(
+          onClick = onScan,
+          containerColor = MaterialTheme.colorScheme.primary,
+          contentColor = MaterialTheme.colorScheme.onPrimary,
+          modifier = Modifier.testTag("scan"),
+          icon = { Icon(painterResource(R.drawable.ic_scan), contentDescription = null) },
+          text = { Text(stringResource(R.string.scan), style = MaterialTheme.typography.titleMedium) },
+        )
+      }
     },
     snackbarHost = { SnackbarHost(snackbarHostState) },
   ) { padding ->
@@ -154,7 +167,7 @@ fun LibraryScreen(
           )
         else ->
           LazyColumn(
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 104.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 176.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             items(visible, key = { it.id }) { doc ->
@@ -174,7 +187,12 @@ fun LibraryScreen(
   }
 
   documents?.find { it.id == renameId }?.let { doc ->
-    RenameDialog(currentName = doc.name, onDismiss = { renameId = null }, onRename = { onRename(doc, it) })
+    RenameDialog(
+      currentName = doc.name,
+      suggestions = nameSuggestions(doc),
+      onDismiss = { renameId = null },
+      onRename = { onRename(doc, it) },
+    )
   }
   documents?.find { it.id == deleteId }?.let { doc ->
     ConfirmDeleteDialog(
@@ -347,7 +365,7 @@ private fun EmptyLibrary() {
         textAlign = TextAlign.Center,
       )
     }
-    Spacer(Modifier.height(96.dp))
+    Spacer(Modifier.height(160.dp))
   }
 }
 
@@ -357,12 +375,21 @@ internal fun sampleDocuments(): List<ScanDocument> {
   val day = 86_400_000L
   val now = 1_797_340_000_000L
   fun doc(id: String, name: String, pages: Int, age: Int, text: Map<String, String> = emptyMap()) =
-    ScanDocument(id, name, now - age * day, now - age * day, List(pages) { "p$it.jpg" }, text, File("/nonexistent/$id"))
+    ScanDocument(
+      id,
+      name,
+      now - age * day,
+      now - age * day,
+      List(pages) { "p$it.jpg" },
+      text,
+      File("/nonexistent/$id"),
+      size = pages * 640_000L + 2_000,
+    )
   return listOf(
-    doc("1", "Lease agreement", 6, 0),
-    doc("2", "Electric bill – November", 1, 3, mapOf("p0.jpg" to "Account 1234 Amount due $84.20 by December 20")),
-    doc("3", "Passport copy", 2, 12),
-    doc("4", "Receipt – hardware store", 1, 30),
+    doc("1", "Contrato_Arrendamiento_Dic2026", 6, 0),
+    doc("2", "Recibo_Luz_Dic2026", 1, 3, mapOf("p0.jpg" to "CFE Suministrador de Servicios Básicos TOTAL A PAGAR $384 Fecha límite de pago 20 DIC 2026")),
+    doc("3", "INE_Nov2026", 1, 12),
+    doc("4", "Constancia_SAT_Nov2026", 1, 30),
   )
 }
 
@@ -377,6 +404,7 @@ private fun LibraryPreview() {
       saving = false,
       snackbarHostState = remember { SnackbarHostState() },
       onScan = {},
+      onIdCard = {},
       onTools = {},
       onOpen = {},
       onShare = {},
@@ -393,11 +421,12 @@ private fun LibrarySearchPreview() {
   PlainScanTheme {
     LibraryScreen(
       documents = sampleDocuments(),
-      query = "amount",
+      query = "pagar",
       onQueryChange = {},
       saving = false,
       snackbarHostState = remember { SnackbarHostState() },
       onScan = {},
+      onIdCard = {},
       onTools = {},
       onOpen = {},
       onShare = {},
@@ -419,6 +448,7 @@ private fun EmptyLibraryPreview() {
       saving = false,
       snackbarHostState = remember { SnackbarHostState() },
       onScan = {},
+      onIdCard = {},
       onTools = {},
       onOpen = {},
       onShare = {},

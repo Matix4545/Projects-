@@ -14,3 +14,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsKey : NavKey
 
 @Serializable data object ToolsKey : NavKey
+
+/** Placing a signature on [page] of document [id]. */
+@Serializable data class SignKey(val id: String, val page: String) : NavKey

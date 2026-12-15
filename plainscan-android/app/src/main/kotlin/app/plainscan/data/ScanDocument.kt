@@ -3,9 +3,19 @@ package app.plainscan.data
 import java.io.File
 
 /**
+ * The two sides of an ID card, kept next to the page they were laid out on ([sheet]) so the
+ * page can be laid out again, for example to add or remove the [watermark] (null when off).
+ */
+data class IdCard(val front: String, val back: String?, val sheet: String, val watermark: String?, val a4: Boolean)
+
+/**
  * A scanned document: an ordered list of JPEG pages kept in [dir], plus any text read
  * from them. [pageText] is keyed by page file name, so a page that is rotated or
  * replaced simply has no text until it is read again.
+ *
+ * [autoNamed] is true while the name is one the app chose, so it may be replaced by a better
+ * one (such as "Recibo_Luz_Dic2026") once the text has been read. [size] is roughly how big
+ * the PDF is at full quality, in bytes.
  */
 data class ScanDocument(
   val id: String,
@@ -15,9 +25,16 @@ data class ScanDocument(
   val pages: List<String>,
   val pageText: Map<String, String> = emptyMap(),
   val dir: File,
+  val autoNamed: Boolean = false,
+  val idCard: IdCard? = null,
+  val size: Long = 0,
 ) {
   val pageCount: Int
     get() = pages.size
+
+  /** The ID card layout, while its page is still in the document unchanged. */
+  val activeIdCard: IdCard?
+    get() = idCard?.takeIf { it.sheet in pages }
 
   fun pageFile(page: String): File = File(dir, page)
 
@@ -56,7 +73,7 @@ data class ScanDocument(
 }
 
 /** Turns a document name into something every file system and chat app accepts. */
-fun safeFileName(name: String, fallback: String = "Scan"): String {
+fun safeFileName(name: String, fallback: String = "Escaneo"): String {
   val cleaned =
     name
       .replace(':', '.')

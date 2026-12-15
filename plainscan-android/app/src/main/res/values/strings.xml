@@ -1,116 +1,174 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">PlainScan</string>
-    <string name="tagline">No ads. No account. Your scans stay on this phone.</string>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <string name="app_name">Trámite Listo</string>
+    <string name="tagline">Sin anuncios. Sin cuenta. Tus escaneos se quedan en tu celular.</string>
 
-    <!-- Library -->
-    <string name="scan">Scan</string>
-    <string name="search">Search</string>
-    <string name="search_hint">Search names and text</string>
-    <string name="close_search">Close search</string>
-    <string name="settings">Settings</string>
-    <string name="empty_title">No scans yet</string>
-    <string name="empty_body">Tap Scan and point your camera at a page. PlainScan finds the edges, straightens and cleans it up. Keep going for more pages: they’re saved in order as one document.</string>
-    <string name="no_results">Nothing matches “%1$s”</string>
-    <string name="saving_scan">Saving scan…</string>
-    <string name="default_doc_name">Scan %1$s</string>
-    <string name="doc_summary">%1$s · %2$s</string>
+    <string name="scan">Escanear</string>
+    <string name="search">Buscar</string>
+    <string name="search_hint">Busca por nombre o texto</string>
+    <string name="close_search">Cerrar búsqueda</string>
+    <string name="settings">Ajustes</string>
+    <string name="empty_title">Aún no hay escaneos</string>
+    <string name="empty_body">Toca Escanear y apunta la cámara a una hoja. Trámite Listo detecta los bordes, la endereza y la limpia. Sigue con más páginas: se guardan en orden en un solo documento.</string>
+    <string name="no_results">Nada coincide con “%1$s”</string>
+    <string name="saving_scan">Guardando escaneo…</string>
+    <string name="doc_summary">%1$s · %2$s · %3$s</string>
     <plurals name="pages">
-        <item quantity="one">%d page</item>
-        <item quantity="other">%d pages</item>
+        <item quantity="one">%d página</item>
+        <item quantity="many">%d páginas</item>
+        <item quantity="other">%d páginas</item>
     </plurals>
 
-    <!-- Document -->
-    <string name="back">Back</string>
-    <string name="more">More options</string>
-    <string name="share_pdf">Share PDF</string>
-    <string name="share_images">Share as pictures</string>
-    <string name="share">Share</string>
-    <string name="text">Text</string>
-    <string name="add_pages">Add pages</string>
-    <string name="save_to_device">Save to phone</string>
-    <string name="print">Print</string>
-    <string name="rename">Rename</string>
-    <string name="delete">Delete</string>
-    <string name="cancel">Cancel</string>
-    <string name="save">Save</string>
-    <string name="name">Name</string>
-    <string name="page_number">Page %1$d</string>
-    <string name="page_of">Page %1$d of %2$d</string>
-    <string name="delete_doc_title">Delete this document?</string>
-    <string name="delete_doc_body">“%1$s” will be removed from this phone.</string>
-    <string name="saved_to_device">Saved</string>
-    <string name="preparing">Preparing…</string>
+    <string name="back">Atrás</string>
+    <string name="more">Más opciones</string>
+    <string name="share_pdf">Compartir PDF</string>
+    <string name="share_images">Compartir como imágenes</string>
+    <string name="share">Compartir</string>
+    <string name="text">Texto</string>
+    <string name="add_pages">Agregar páginas</string>
+    <string name="save_to_device">Guardar en el celular</string>
+    <string name="print">Imprimir</string>
+    <string name="rename">Cambiar nombre</string>
+    <string name="delete">Eliminar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Guardar</string>
+    <string name="name">Nombre</string>
+    <string name="page_number">Página %1$d</string>
+    <string name="page_of">Página %1$d de %2$d</string>
+    <string name="delete_doc_title">¿Eliminar este documento?</string>
+    <string name="delete_doc_body">“%1$s” se borrará de este celular.</string>
+    <string name="saved_to_device">Guardado</string>
+    <string name="preparing">Preparando…</string>
 
-    <!-- Pages -->
-    <string name="rotate">Rotate</string>
-    <string name="move_earlier">Move earlier</string>
-    <string name="move_later">Move later</string>
-    <string name="delete_page_title">Delete this page?</string>
-    <string name="delete_last_page_body">It’s the only page, so the whole document will be deleted.</string>
+    <string name="rotate">Girar</string>
+    <string name="move_earlier">Mover antes</string>
+    <string name="move_later">Mover después</string>
+    <string name="delete_page_title">¿Eliminar esta página?</string>
+    <string name="delete_last_page_body">Es la única página, así que se eliminará todo el documento.</string>
 
-    <!-- Text -->
-    <string name="text_title">Text</string>
-    <string name="copy">Copy</string>
-    <string name="copied">Copied</string>
-    <string name="reading_text">Reading text…</string>
-    <string name="no_text_on_page">No text found on this page.</string>
-    <string name="text_not_read">Text not read yet.</string>
-    <string name="read_text">Read text</string>
+    <string name="text_title">Texto</string>
+    <string name="copy">Copiar</string>
+    <string name="copied">Copiado</string>
+    <string name="reading_text">Leyendo el texto…</string>
+    <string name="no_text_on_page">No se encontró texto en esta página.</string>
+    <string name="text_not_read">Aún no se ha leído el texto.</string>
+    <string name="read_text">Leer texto</string>
 
-    <!-- Settings -->
-    <string name="settings_scanning">Scanning</string>
-    <string name="setting_gallery">Import from gallery</string>
-    <string name="setting_gallery_body">Let the scanner turn photos you already took into scans.</string>
-    <string name="setting_share_after">Share right after scanning</string>
-    <string name="setting_share_after_body">Open the share sheet as soon as a scan is saved.</string>
-    <string name="setting_ocr">Make text searchable</string>
-    <string name="setting_ocr_body">Read the words in each scan, on this phone, so you can search and copy them.</string>
+    <string name="settings_scanning">Escaneo</string>
+    <string name="setting_gallery">Importar de la galería</string>
+    <string name="setting_gallery_body">Permite convertir en escaneo fotos que ya tomaste.</string>
+    <string name="setting_share_after">Compartir al terminar de escanear</string>
+    <string name="setting_share_after_body">Abre el menú para compartir en cuanto se guarda el escaneo.</string>
+    <string name="setting_ocr">Hacer el texto buscable</string>
+    <string name="setting_ocr_body">Lee las palabras de cada escaneo, en tu celular, para que puedas buscarlas y copiarlas.</string>
     <string name="settings_pdf">PDF</string>
-    <string name="setting_paper">Page size</string>
-    <string name="paper_fit">Fit to scan</string>
+    <string name="setting_paper">Tamaño de página</string>
+    <string name="paper_fit">Igual al escaneo</string>
     <string name="paper_a4">A4</string>
-    <string name="paper_letter">Letter</string>
-    <string name="settings_about">About</string>
-    <string name="about_version">Version %1$s</string>
-    <string name="about_privacy">PlainScan has no ads, no account and no tracking. It doesn’t even have permission to use the internet, so your documents only leave this phone when you share them.</string>
+    <string name="paper_letter">Carta</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="about_version">Versión %1$s</string>
+    <string name="about_privacy">Trámite Listo no tiene marcas de agua, ni cuenta, ni rastreo. Ni siquiera tiene permiso para usar internet: tus documentos solo salen del celular cuando tú los compartes.</string>
 
-    <!-- Errors -->
-    <string name="error_save">Couldn’t save the scan.</string>
-    <string name="error_generic">Something went wrong.</string>
-    <string name="error_text_model">Getting text recognition ready on this phone. Try again in a minute.</string>
-    <string name="error_text">Couldn’t read the text.</string>
+    <string name="error_save">No se pudo guardar el escaneo.</string>
+    <string name="error_generic">Algo salió mal.</string>
+    <string name="error_text_model">Preparando el reconocimiento de texto en tu celular. Intenta de nuevo en un minuto.</string>
+    <string name="error_text">No se pudo leer el texto.</string>
 
-    <!-- Shortcuts -->
-    <string name="shortcut_scan_short">Scan</string>
-    <string name="shortcut_scan_long">Scan a document</string>
-    <string name="shortcut_share_short">Scan &amp; share</string>
-    <string name="shortcut_share_long">Scan and share right away</string>
-    <!-- Scanner availability -->
-    <string name="scanner_preparing_title">Getting the scanner ready</string>
-    <string name="scanner_preparing_body">Google Play services is downloading the scanner. This happens only once and usually takes under a minute.</string>
-    <string name="scanner_problem_title">The scanner couldn’t start</string>
-    <string name="scanner_problem_body">Google’s scanner runs inside Google Play services and isn’t available right now. Make sure you’re online and try again in a minute. You can also take a photo or pick pictures instead.</string>
-    <string name="scanner_missing_body">The scanner needs an up-to-date Google Play services, which this phone doesn’t have. You can still take a photo or pick pictures.</string>
-    <string name="scanner_problem_detail">Details: %1$s</string>
-    <string name="try_again">Try again</string>
-    <string name="take_photo">Take a photo</string>
-    <string name="take_photo_body">Use your camera app for a quick photo of a page, without edge detection.</string>
-    <string name="pick_pictures">Pick pictures</string>
-    <string name="no_camera_app">No camera app found.</string>
+    <string name="shortcut_scan_short">Escanear</string>
+    <string name="shortcut_scan_long">Escanear un documento</string>
+    <string name="shortcut_share_short">Escanear y compartir</string>
+    <string name="shortcut_share_long">Escanear y compartir de inmediato</string>
+    <!-- Disponibilidad del escáner -->
+    <string name="scanner_preparing_title">Preparando el escáner</string>
+    <string name="scanner_preparing_body">Google Play services está descargando el escáner. Solo pasa una vez y suele tardar menos de un minuto.</string>
+    <string name="scanner_problem_title">No se pudo abrir el escáner</string>
+    <string name="scanner_problem_body">El escáner de Google funciona dentro de Google Play services y ahora no está disponible. Revisa que tengas conexión y vuelve a intentarlo en un minuto. También puedes tomar una foto o elegir imágenes.</string>
+    <string name="scanner_missing_body">El escáner necesita Google Play services actualizado, y este celular no lo tiene. Aun así puedes tomar una foto o elegir imágenes.</string>
+    <string name="scanner_problem_detail">Detalles: %1$s</string>
+    <string name="try_again">Reintentar</string>
+    <string name="take_photo">Tomar una foto</string>
+    <string name="take_photo_body">Usa la app de cámara para una foto rápida de una página, sin detección de bordes.</string>
+    <string name="pick_pictures">Elegir imágenes</string>
+    <string name="no_camera_app">No se encontró ninguna app de cámara.</string>
 
-    <!-- Tools -->
-    <string name="tools">Tools</string>
-    <string name="tools_scan">Scan</string>
-    <string name="batch_scan">Batch scan</string>
-    <string name="batch_scan_body">Scan page after page in one go. They’re saved in order as one PDF.</string>
-    <string name="split_scan">One document per page</string>
-    <string name="split_scan_body">For a stack of receipts or cards: each page you scan is saved as its own document.</string>
-    <string name="import_pictures">Import pictures</string>
-    <string name="import_pictures_body">Turn photos already on your phone into one document.</string>
-    <string name="batch_doc_name">%1$s (%2$d)</string>
+    <!-- Herramientas -->
+    <string name="tools">Herramientas</string>
+    <string name="tools_scan">Escanear</string>
+    <string name="batch_scan">Escaneo por lotes</string>
+    <string name="batch_scan_body">Escanea una página tras otra de una vez. Se guardan en orden en un solo PDF.</string>
+    <string name="split_scan">Un documento por página</string>
+    <string name="split_scan_body">Para un montón de recibos o tarjetas: cada página que escanees se guarda como un documento aparte.</string>
+    <string name="import_pictures">Importar imágenes</string>
+    <string name="import_pictures_body">Convierte fotos que ya tienes en el celular en un documento.</string>
     <plurals name="saved_documents">
-        <item quantity="one">Saved %d document</item>
-        <item quantity="other">Saved %d documents</item>
+        <item quantity="one">%d documento guardado</item>
+        <item quantity="many">%d documentos guardados</item>
+        <item quantity="other">%d documentos guardados</item>
     </plurals>
+
+    <!-- INE / identificación -->
+    <string name="id_card">INE / ID</string>
+    <string name="id_card_tool">INE o identificación</string>
+    <string name="id_card_tool_body">Escanea frente y vuelta: quedan juntos en una hoja tamaño carta, al tamaño real de la credencial.</string>
+    <string name="tools_documents">Documentos</string>
+    <string name="watermark">Marca «Solo para trámite»</string>
+    <string name="watermark_body">Cruza la credencial con una marca transparente y la fecha, para que la copia no sirva para otra cosa.</string>
+    <string name="watermark_edit">Editar el texto de la marca</string>
+    <string name="watermark_text">Texto de la marca</string>
+    <string name="watermark_text_hint">La fecha de hoy se agrega sola.</string>
+
+    <!-- Enviar -->
+    <string name="send_whatsapp">Enviar por WhatsApp</string>
+    <string name="share_word">Compartir como Word</string>
+    <string name="compressing">Comprimiendo…</string>
+    <string name="pdf_size">Tamaño del PDF</string>
+    <string name="size_original">Original</string>
+    <string name="size_original_body">Calidad completa · %1$s</string>
+    <string name="size_portal">Portal SAT / IMSS</string>
+    <string name="size_portal_body">Menos de 2 MB, con el texto legible</string>
+    <string name="size_chat">Correo / WhatsApp</string>
+    <string name="size_chat_body">Menos de 1 MB</string>
+    <string name="size_button_original">PDF original · %1$s</string>
+    <string name="size_button_portal">PDF para portal SAT / IMSS (menos de 2 MB)</string>
+    <string name="size_button_chat">PDF para correo / WhatsApp (menos de 1 MB)</string>
+    <string name="compressed_to">PDF comprimido a %1$s</string>
+    <string name="too_big">No cupo en el límite: quedó en %1$s. Quita páginas o envíalo en dos partes.</string>
+
+    <!-- Nombres -->
+    <string name="name_suggestions">Sugerencias</string>
+
+    <!-- Datos encontrados en el texto -->
+    <string name="found_data">Datos encontrados</string>
+    <string name="found_data_hint">Toca un dato para copiarlo.</string>
+    <string name="data_curp">CURP</string>
+    <string name="data_rfc">RFC</string>
+    <string name="data_clabe">CLABE</string>
+    <string name="data_nss">NSS (IMSS)</string>
+    <string name="data_clave_elector">Clave de elector</string>
+    <string name="copied_value">%1$s copiado</string>
+
+    <!-- Firma -->
+    <string name="sign">Firmar</string>
+    <string name="sign_title">Firmar la página %1$d</string>
+    <string name="new_signature">Nueva firma</string>
+    <string name="signature_pad_title">Dibuja tu firma</string>
+    <string name="signature_pad_hint">Firma aquí con el dedo</string>
+    <string name="clear">Borrar</string>
+    <string name="done">Listo</string>
+    <string name="apply_signature">Poner la firma</string>
+    <string name="ink_black">Tinta negra</string>
+    <string name="ink_blue">Tinta azul</string>
+    <string name="sign_help">Arrastra la firma para moverla y pellizca para cambiar su tamaño.</string>
+    <string name="delete_signature">Eliminar esta firma</string>
+    <string name="signature_n">Firma %1$d</string>
+    <string name="signed">Firma agregada</string>
+
+    <!-- Ajustes nuevos -->
+    <string name="setting_scan_on_start">Abrir el escáner al iniciar</string>
+    <string name="setting_scan_on_start_body">Abres la app y ya puedes escanear: sin pasos de más.</string>
+    <string name="settings_sharing">Compartir</string>
+    <string name="setting_export_size">Tamaño del PDF al compartir</string>
+    <string name="setting_export_size_body">También puedes cambiarlo en cada documento, justo arriba del botón de enviar.</string>
+    <string name="size_original_setting">Calidad completa, sin comprimir</string>
 </resources>

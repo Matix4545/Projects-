@@ -104,14 +104,16 @@ private fun ToolsPreview() {
     ToolsScreen(
       sections =
         listOf(
+          ToolSection(R.string.tools_documents, listOf(Tool(R.drawable.ic_id_card, R.string.id_card_tool, R.string.id_card_tool_body) {})),
           ToolSection(
             R.string.tools_scan,
             listOf(
               Tool(R.drawable.ic_batch, R.string.batch_scan, R.string.batch_scan_body) {},
+              Tool(R.drawable.ic_split, R.string.split_scan, R.string.split_scan_body) {},
               Tool(R.drawable.ic_image, R.string.import_pictures, R.string.import_pictures_body) {},
               Tool(R.drawable.ic_camera, R.string.take_photo, R.string.take_photo_body) {},
             ),
-          )
+          ),
         ),
       onBack = {},
     )

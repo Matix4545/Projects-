@@ -18,6 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +56,8 @@ fun PageViewerScreen(
   onRotate: (String) -> Unit,
   onMove: (String, Int) -> Unit,
   onDelete: (String) -> Unit,
+  onSign: (String) -> Unit,
+  snackbarHostState: SnackbarHostState? = null,
   modifier: Modifier = Modifier,
 ) {
   val pager = rememberPagerState(initialPage = initialPage.coerceIn(0, (doc.pageCount - 1).coerceAtLeast(0))) { doc.pageCount }
@@ -71,6 +75,7 @@ fun PageViewerScreen(
 
   Scaffold(
     modifier = modifier,
+    snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
     topBar = {
       TopAppBar(
         navigationIcon = {
@@ -88,6 +93,7 @@ fun PageViewerScreen(
           horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
           val page = currentPage
+          ToolButton(R.drawable.ic_signature, R.string.sign, enabled = page != null) { page?.let(onSign) }
           ToolButton(R.drawable.ic_rotate, R.string.rotate, enabled = page != null) { page?.let(onRotate) }
           ToolButton(R.drawable.ic_chevron_left, R.string.move_earlier, enabled = page != null && current > 0) {
             page?.let {

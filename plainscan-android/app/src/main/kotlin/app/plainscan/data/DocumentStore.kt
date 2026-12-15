@@ -2,8 +2,14 @@ package app.plainscan.data
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RectF
 import android.media.ExifInterface
 import android.net.Uri
+import app.plainscan.export.DocxWriter
 import app.plainscan.pdf.JpegInfo
 import app.plainscan.pdf.PaperSize
 import app.plainscan.pdf.PdfWriter
@@ -11,6 +17,9 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +37,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+
+/** A file ready to share. [fits] is false when it couldn't be made as small as asked. */
+data class Export(val file: File, val bytes: Long, val fits: Boolean)
 
 /**
  * Keeps every document in the app's private storage:
@@ -56,8 +68,11 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   fun get(id: String): ScanDocument? = _documents.value?.find { it.id == id }
 
-  /** Copies freshly scanned pages into a new document. */
-  suspend fun create(sources: List<Uri>, name: String): ScanDocument =
+  /**
+   * Copies freshly scanned pages into a new document. With [autoNamed], [name] is one the app
+   * chose: it gets a _2, _3… suffix if taken, and may be improved once the text is read.
+   */
+  suspend fun create(sources: List<Uri>, name: String, autoNamed: Boolean = true): ScanDocument =
     withContext(Dispatchers.IO) {
       require(sources.isNotEmpty()) { "No pages" }
       val id = UUID.randomUUID().toString()
@@ -65,18 +80,109 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       try {
         val pages = sources.map { importPage(it, dir) }
         val now = System.currentTimeMillis()
-        val doc = ScanDocument(id = id, name = name, createdAt = now, updatedAt = now, pages = pages, dir = dir)
-        mutex.withLock {
-          writeMeta(doc)
-          publish(doc)
-        }
+        val doc = ScanDocument(id = id, name = name, createdAt = now, updatedAt = now, pages = pages, dir = dir, autoNamed = autoNamed)
+        val saved = save(doc)
         sources.forEach(::discardScannerCopy)
-        doc
+        saved
       } catch (e: Exception) {
         dir.deleteRecursively()
         throw e
       }
     }
+
+  /**
+   * Makes an ID card document: [front] and [back] laid out at real size on one letter-size
+   * page (A4 with [a4]), like a photocopier's ID-copy mode.
+   */
+  suspend fun createIdCard(front: Uri, back: Uri?, name: String, a4: Boolean): ScanDocument =
+    withContext(Dispatchers.IO) {
+      val id = UUID.randomUUID().toString()
+      val dir = File(root, id).apply { mkdirs() }
+      try {
+        val frontPage = importPage(front, dir, prefix = "id-front")
+        val backPage = back?.let { importPage(it, dir, prefix = "id-back") }
+        val card = IdCard(front = frontPage, back = backPage, sheet = "", watermark = null, a4 = a4)
+        val sheet = composeSheet(dir, card)
+        val now = System.currentTimeMillis()
+        val doc =
+          ScanDocument(
+            id = id,
+            name = name,
+            createdAt = now,
+            updatedAt = now,
+            pages = listOf(sheet),
+            dir = dir,
+            autoNamed = true,
+            idCard = card.copy(sheet = sheet),
+          )
+        val saved = save(doc)
+        discardScannerCopy(front)
+        back?.let(::discardScannerCopy)
+        saved
+      } catch (e: Exception) {
+        dir.deleteRecursively()
+        throw e
+      }
+    }
+
+  /** Turns the "SOLO PARA TRÁMITE" mark on an ID card page on ([text]) or off (null). */
+  suspend fun setWatermark(id: String, text: String?): ScanDocument? =
+    withContext(Dispatchers.IO) {
+      val doc = get(id) ?: return@withContext null
+      val card = doc.activeIdCard ?: return@withContext null
+      val mark = text?.trim()?.takeIf { it.isNotEmpty() }
+      val sheet = composeSheet(doc.dir, card.copy(watermark = mark))
+      val updated =
+        edit(id) { d ->
+          val index = d.pages.indexOf(card.sheet)
+          if (index < 0) return@edit null
+          val oldText = d.pageText[card.sheet]
+          d.copy(
+            pages = d.pages.toMutableList().apply { set(index, sheet) },
+            pageText = (d.pageText - card.sheet).let { if (oldText != null) it + (sheet to oldText) else it },
+            idCard = card.copy(sheet = sheet, watermark = mark),
+          )
+        }
+      if (updated == null) File(doc.dir, sheet).delete() else File(doc.dir, card.sheet).delete()
+      updated
+    }
+
+  /**
+   * Draws a signature onto a page. [box] is where it goes, as fractions of the page's width
+   * and height; [color] is the ink. The page gets a new file name and keeps its text.
+   */
+  suspend fun stampSignature(id: String, page: String, signature: Bitmap, box: RectF, color: Int): ScanDocument? =
+    withContext(Dispatchers.IO) {
+      val dir = File(root, id)
+      val source = File(dir, page)
+      val decoded = Images.decodeSampled(source, MAX_SIDE) ?: return@withContext null
+      val bitmap = if (decoded.isMutable) decoded else decoded.copy(Bitmap.Config.ARGB_8888, true)
+      val w = bitmap.width.toFloat()
+      val h = bitmap.height.toFloat()
+      val target = RectF(box.left * w, box.top * h, box.right * w, box.bottom * h)
+      val paint =
+        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+          colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
+        }
+      Canvas(bitmap).drawBitmap(signature, null, target, paint)
+      replacePage(id, page) { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out) }
+    }
+
+  /**
+   * If the document still has the name the app gave it, renames it after what its text says
+   * it is: "INE_Dic2026", "Recibo_Luz_Dic2026", "Constancia_SAT_Dic2026"…
+   */
+  suspend fun applyDetectedName(id: String): ScanDocument? {
+    val doc = get(id) ?: return null
+    if (!doc.autoNamed) return null
+    val kind = DocNames.detect(doc.fullText) ?: return null
+    val target = DocNames.typed(kind, doc.createdAt)
+    if (doc.name == target || doc.name.startsWith(target + "_")) return null
+    return edit(id, touch = false) { d ->
+      if (!d.autoNamed) return@edit null
+      d.copy(name = DocNames.unique(target, otherNames(d.id)))
+    }
+  }
 
   suspend fun addPages(id: String, sources: List<Uri>): ScanDocument? =
     withContext(Dispatchers.IO) {
@@ -90,7 +196,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   suspend fun rename(id: String, name: String): ScanDocument? {
     val clean = name.trim()
     if (clean.isEmpty()) return get(id)
-    return edit(id) { it.copy(name = clean) }
+    return edit(id) { it.copy(name = clean, autoNamed = false) }
   }
 
   suspend fun delete(id: String) =
@@ -130,20 +236,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       val source = File(dir, page)
       val bitmap = Images.decodeSampled(source, MAX_SIDE) ?: return@withContext null
       val rotated = Images.rotate(bitmap, 90f)
-      val newName = newPageName()
-      File(dir, newName).outputStream().use { rotated.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-      val updated =
-        edit(id) { doc ->
-          val index = doc.pages.indexOf(page)
-          if (index < 0) return@edit null
-          val text = doc.pageText[page]
-          doc.copy(
-            pages = doc.pages.toMutableList().apply { set(index, newName) },
-            pageText = (doc.pageText - page).let { if (text != null) it + (newName to text) else it },
-          )
-        }
-      if (updated == null) File(dir, newName).delete() else source.delete()
-      updated
+      replacePage(id, page) { out -> rotated.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out) }
     }
 
   /** Saves recognised text for pages that still exist. */
@@ -152,34 +245,40 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   /** Writes the document as a PDF into [out]. */
   suspend fun writePdf(doc: ScanDocument, paper: PaperSize, out: OutputStream) =
+    withContext(Dispatchers.IO) { writePdfPages(doc, paper, doc.pages.map { doc.pageFile(it).readBytes() }.asSequence(), out) }
+
+  /**
+   * Builds a shareable PDF in the cache, named after the document. With a [size] limit the
+   * pages are re-encoded, best quality first, until the whole file fits; if even the smallest
+   * readable step is too big, that step is used and [Export.fits] is false.
+   */
+  suspend fun exportPdf(doc: ScanDocument, paper: PaperSize, size: ExportSize = ExportSize.ORIGINAL): Export =
     withContext(Dispatchers.IO) {
-      val writer = PdfWriter(out, paper)
-      for (page in doc.pages) {
-        val bytes = doc.pageFile(page).readBytes()
-        writer.addJpegPage(bytes, JpegInfo.parse(bytes) ?: throw IOException("Page $page is not a JPEG"))
+      val file = File(shareDir(doc.id), safeFileName(doc.name) + ".pdf")
+      val limit = size.limitBytes
+      if (limit == null || doc.size <= limit) {
+        file.outputStream().buffered().use { writePdf(doc, paper, it) }
+        val bytes = file.length()
+        if (limit == null || bytes <= limit) return@withContext Export(file, bytes, fits = true)
       }
-      writer.finish(doc.name)
+      val pages = smallestFitting(doc, limit!!)
+      file.outputStream().buffered().use { writePdfPages(doc, paper, pages.asSequence(), it) }
+      Export(file, file.length(), fits = file.length() <= limit)
     }
 
-  /** Builds a shareable PDF in the cache, named after the document. */
-  suspend fun exportPdf(doc: ScanDocument, paper: PaperSize): File =
+  /** Writes the text read from the pages as a Word document, one scan page per Word page. */
+  suspend fun exportDocx(doc: ScanDocument, paper: PaperSize): File =
     withContext(Dispatchers.IO) {
-      val dir = File(shareRoot, doc.id).apply {
-        deleteRecursively()
-        mkdirs()
-      }
-      val file = File(dir, safeFileName(doc.name) + ".pdf")
-      file.outputStream().buffered().use { writePdf(doc, paper, it) }
+      val file = File(shareDir(doc.id), safeFileName(doc.name) + ".docx")
+      val size = if (paper == PaperSize.A4) DocxWriter.PageSize.A4 else DocxWriter.PageSize.LETTER
+      file.outputStream().buffered().use { out -> DocxWriter.write(out, doc.name, doc.pages.map { doc.pageText[it].orEmpty() }, size) }
       file
     }
 
   /** Copies the pages into the cache with readable names, ready to share as pictures. */
   suspend fun exportImages(doc: ScanDocument): List<File> =
     withContext(Dispatchers.IO) {
-      val dir = File(shareRoot, doc.id).apply {
-        deleteRecursively()
-        mkdirs()
-      }
+      val dir = shareDir(doc.id)
       val base = safeFileName(doc.name)
       doc.pages.mapIndexed { i, page ->
         val target = if (doc.pages.size == 1) File(dir, "$base.jpg") else File(dir, "$base-${i + 1}.jpg")
@@ -189,12 +288,96 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   // --- internals -------------------------------------------------------------------------
 
+  /** ID card pages are always printed true to size, on the paper they were laid out for. */
+  private fun paperFor(doc: ScanDocument, paper: PaperSize): PaperSize =
+    doc.activeIdCard?.let { if (it.a4) PaperSize.A4 else PaperSize.LETTER } ?: paper
+
+  private fun writePdfPages(doc: ScanDocument, paper: PaperSize, pages: Sequence<ByteArray>, out: OutputStream) {
+    val writer = PdfWriter(out, paperFor(doc, paper))
+    for (bytes in pages) writer.addJpegPage(bytes, JpegInfo.parse(bytes) ?: throw IOException("A page is not a JPEG"))
+    writer.finish(doc.name)
+  }
+
+  /** Searches [PageCompressor.STEPS] for the best-looking step whose PDF fits in [limit]. */
+  private fun smallestFitting(doc: ScanDocument, limit: Long): List<ByteArray> {
+    val steps = PageCompressor.STEPS
+    fun encodeAt(i: Int) = doc.pages.map { PageCompressor.encode(doc.pageFile(it), steps[i]) }
+    fun fits(pages: List<ByteArray>) = PageCompressor.pdfSize(pages.sumOf { it.size.toLong() }, pages.size) <= limit
+    var best: List<ByteArray>? = null
+    var smallest: List<ByteArray>? = null
+    var lo = 0
+    var hi = steps.lastIndex
+    while (lo <= hi) {
+      val mid = (lo + hi) / 2
+      val pages = encodeAt(mid)
+      if (mid == steps.lastIndex) smallest = pages
+      if (fits(pages)) {
+        best = pages
+        hi = mid - 1
+      } else {
+        lo = mid + 1
+      }
+    }
+    return best ?: smallest ?: encodeAt(steps.lastIndex)
+  }
+
+  private fun shareDir(id: String): File =
+    File(shareRoot, id).apply {
+      deleteRecursively()
+      mkdirs()
+    }
+
+  private fun otherNames(id: String): List<String> = _documents.value.orEmpty().filter { it.id != id }.map { it.name }
+
+  /** Writes a new document's meta, giving an app-chosen name a suffix if it is taken. */
+  private suspend fun save(doc: ScanDocument): ScanDocument =
+    mutex.withLock {
+      val named = if (doc.autoNamed) doc.copy(name = DocNames.unique(doc.name, otherNames(doc.id))) else doc
+      writeMeta(named)
+      withSize(named).also(::publish)
+    }
+
+  /** Replaces [page] with a newly written image, keeping its place and its text. */
+  private suspend fun replacePage(id: String, page: String, write: (OutputStream) -> Unit): ScanDocument? {
+    val dir = File(root, id)
+    val newName = newPageName()
+    File(dir, newName).outputStream().use(write)
+    val updated =
+      edit(id) { doc ->
+        val index = doc.pages.indexOf(page)
+        if (index < 0) return@edit null
+        val text = doc.pageText[page]
+        doc.copy(
+          pages = doc.pages.toMutableList().apply { set(index, newName) },
+          pageText = (doc.pageText - page).let { if (text != null) it + (newName to text) else it },
+        )
+      }
+    if (updated == null) File(dir, newName).delete() else File(dir, page).delete()
+    return updated
+  }
+
+  /** Lays out an ID card's sides on a page image and returns the page's file name. */
+  private fun composeSheet(dir: File, card: IdCard): String {
+    val front = Images.decodeSampled(File(dir, card.front), ID_SIDE) ?: throw IOException("Can't read the front")
+    val back = card.back?.let { Images.decodeSampled(File(dir, it), ID_SIDE) ?: throw IOException("Can't read the back") }
+    val date = SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).format(Date())
+    val sheet = IdCardSheet.compose(front, back, card.a4, card.watermark, date)
+    val name = newPageName()
+    File(dir, name).outputStream().use { sheet.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+    sheet.recycle()
+    return name
+  }
+
+  /** Fills in [ScanDocument.size]: the page images plus what the PDF adds around them. */
+  private fun withSize(doc: ScanDocument): ScanDocument =
+    doc.copy(size = PageCompressor.pdfSize(doc.pages.sumOf { File(doc.dir, it).length() }, doc.pages.size))
+
   private suspend fun edit(id: String, touch: Boolean = true, change: (ScanDocument) -> ScanDocument?): ScanDocument? =
     withContext(Dispatchers.IO) {
       mutex.withLock {
         val current = readMeta(File(root, id)) ?: return@withLock null
         val changed = change(current) ?: return@withLock null
-        val updated = if (touch) changed.copy(updatedAt = System.currentTimeMillis()) else changed
+        val updated = withSize(if (touch) changed.copy(updatedAt = System.currentTimeMillis()) else changed)
         writeMeta(updated)
         publish(updated)
         updated
@@ -211,11 +394,11 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
    * Copies one scanned page into [dir]. JPEGs that are already upright are kept
    * byte-for-byte; anything else is decoded, turned upright and saved as a JPEG.
    */
-  private fun importPage(source: Uri, dir: File): String {
+  private fun importPage(source: Uri, dir: File, prefix: String = "p"): String {
     val bytes =
       context.contentResolver.openInputStream(source)?.use { it.readBytes() }
         ?: throw IOException("Can't read $source")
-    val name = newPageName()
+    val name = newPageName(prefix)
     val target = File(dir, name)
     val info = JpegInfo.parse(bytes)
     val orientation =
@@ -243,7 +426,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
     if (file.canonicalPath.startsWith(context.cacheDir.canonicalPath)) file.delete()
   }
 
-  private fun newPageName() = "p-${UUID.randomUUID()}.jpg"
+  private fun newPageName(prefix: String = "p") = "$prefix-${UUID.randomUUID()}.jpg"
 
   private fun readMeta(dir: File): ScanDocument? {
     val file = File(dir, META)
@@ -253,6 +436,16 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
         val pages = json.getJSONArray("pages").let { arr -> List(arr.length()) { arr.getString(it) } }
         val texts = json.optJSONObject("text")
         val pageText = buildMap { if (texts != null) for (key in texts.keys()) put(key, texts.getString(key)) }
+        val card =
+          json.optJSONObject("idCard")?.let {
+            IdCard(
+              front = it.getString("front"),
+              back = it.optString("back").takeIf(String::isNotEmpty),
+              sheet = it.getString("sheet"),
+              watermark = it.optString("watermark").takeIf(String::isNotEmpty),
+              a4 = it.optBoolean("a4"),
+            )
+          }
         ScanDocument(
           id = json.getString("id"),
           name = json.getString("name"),
@@ -261,10 +454,13 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
           pages = pages.filter { File(dir, it).exists() },
           pageText = pageText,
           dir = dir,
+          autoNamed = json.optBoolean("autoNamed"),
+          idCard = card,
         )
       }
       .getOrNull()
       ?.takeIf { it.pages.isNotEmpty() }
+      ?.let(::withSize)
   }
 
   private fun writeMeta(doc: ScanDocument) {
@@ -277,6 +473,18 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
         .put("updatedAt", doc.updatedAt)
         .put("pages", JSONArray(doc.pages))
         .put("text", JSONObject().apply { doc.pageText.forEach { (k, v) -> put(k, v) } })
+        .put("autoNamed", doc.autoNamed)
+    doc.idCard?.let { card ->
+      json.put(
+        "idCard",
+        JSONObject()
+          .put("front", card.front)
+          .put("back", card.back ?: "")
+          .put("sheet", card.sheet)
+          .put("watermark", card.watermark ?: "")
+          .put("a4", card.a4),
+      )
+    }
     doc.dir.mkdirs()
     val tmp = File(doc.dir, "$META.tmp")
     tmp.writeText(json.toString())
@@ -287,5 +495,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
     const val META = "meta.json"
     const val MAX_SIDE = 4000
     const val JPEG_QUALITY = 90
+    /** Plenty for a card printed at 300 dpi (about 1000 px across). */
+    const val ID_SIDE = 2000
   }
 }

@@ -50,6 +50,8 @@ class TextExtractor(private val context: Context, private val store: DocumentSto
           val text = recognize(current.pageFile(page)) ?: continue
           store.setPageText(id, mapOf(page to text))
         }
+        // Now that the text is known, "Escaneo_15Dic2026" can become "Recibo_Luz_Dic2026".
+        store.applyDetectedName(id)
       }
     } finally {
       _working.update { it - id }

@@ -1,5 +1,6 @@
 package app.plainscan
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,10 +16,20 @@ import app.plainscan.ui.theme.PlainScanTheme
 class MainActivity : ComponentActivity() {
   private val launchRequest = mutableStateOf<LaunchRequest?>(null)
 
+  override fun attachBaseContext(newBase: Context) {
+    super.attachBaseContext(inAppLocale(newBase))
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    if (savedInstanceState == null) handleShortcut(intent)
+    if (savedInstanceState == null) {
+      handleShortcut(intent)
+      // Open, scan, send: starting from the home screen goes straight to the scanner.
+      if (launchRequest.value == null && intent?.action == Intent.ACTION_MAIN && container.settings.current.scanOnStart) {
+        launchRequest.value = LaunchRequest(shareAfter = false)
+      }
+    }
     setContent {
       PlainScanTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

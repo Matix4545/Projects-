@@ -1,5 +1,6 @@
 package app.plainscan.share
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -23,17 +24,44 @@ object Sharing {
   private fun uriFor(context: Context, file: File): Uri =
     FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 
-  fun sharePdf(context: Context, pdf: File, title: String) {
-    val uri = uriFor(context, pdf)
-    val send =
-      Intent(Intent.ACTION_SEND).apply {
-        type = "application/pdf"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_TITLE, title)
-        clipData = ClipData.newRawUri(pdf.name, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-      }
-    context.startActivity(Intent.createChooser(send, null))
+  private const val PDF = "application/pdf"
+  const val DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+  /** WhatsApp, then WhatsApp Business. */
+  private val WHATSAPP = listOf("com.whatsapp", "com.whatsapp.w4b")
+
+  private fun sendIntent(context: Context, file: File, mime: String, title: String): Intent {
+    val uri = uriFor(context, file)
+    return Intent(Intent.ACTION_SEND).apply {
+      type = mime
+      putExtra(Intent.EXTRA_STREAM, uri)
+      putExtra(Intent.EXTRA_TITLE, title)
+      clipData = ClipData.newRawUri(file.name, uri)
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+  }
+
+  fun sharePdf(context: Context, pdf: File, title: String) = shareFile(context, pdf, PDF, title)
+
+  fun shareFile(context: Context, file: File, mime: String, title: String) {
+    context.startActivity(Intent.createChooser(sendIntent(context, file, mime, title), null))
+  }
+
+  /** The installed WhatsApp that can receive a PDF, or null if there is none. */
+  fun whatsApp(context: Context): String? =
+    WHATSAPP.firstOrNull { pkg ->
+      Intent(Intent.ACTION_SEND).setType(PDF).setPackage(pkg).resolveActivity(context.packageManager) != null
+    }
+
+  /** Sends [pdf] straight to WhatsApp's chat picker; falls back to the share sheet. */
+  fun sendToWhatsApp(context: Context, pdf: File, title: String) {
+    val pkg = whatsApp(context)
+    if (pkg == null) return sharePdf(context, pdf, title)
+    try {
+      context.startActivity(sendIntent(context, pdf, PDF, title).setPackage(pkg))
+    } catch (e: ActivityNotFoundException) {
+      sharePdf(context, pdf, title)
+    }
   }
 
   fun shareImages(context: Context, images: List<File>, title: String) {

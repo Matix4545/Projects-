@@ -3,8 +3,9 @@ package app.plainscan
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.plainscan.data.DocNames
 import app.plainscan.data.ScanDocument
-import app.plainscan.ui.common.formatDateTime
+import app.plainscan.pdf.PaperSize
 import java.io.File
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,10 +41,9 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     viewModelScope.launch {
       _saving.value = true
       try {
-        val name = container.getString(R.string.default_doc_name, formatDateTime(System.currentTimeMillis()))
-        val doc = container.store.create(pages, name)
+        val doc = container.store.create(pages, DocNames.scan(System.currentTimeMillis()))
         container.indexText(doc.id)
-        val pdf = if (share) container.store.exportPdf(doc, container.settings.current.paperSize) else null
+        val pdf = if (share) exportForSharing(doc) else null
         _events.send(MainEvent.Saved(doc.id, doc.name, pdf))
       } catch (e: Exception) {
         _events.send(MainEvent.Failed(R.string.error_save))
@@ -60,10 +60,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
       _saving.value = true
       var saved = 0
       try {
-        val base = container.getString(R.string.default_doc_name, formatDateTime(System.currentTimeMillis()))
+        val base = DocNames.scan(System.currentTimeMillis())
         // Saved last page first, so the list (newest first) reads 1, 2, 3…
         for (i in pages.indices.reversed()) {
-          val doc = container.store.create(listOf(pages[i]), container.getString(R.string.batch_doc_name, base, i + 1))
+          val doc = container.store.create(listOf(pages[i]), "${base}_${i + 1}")
           container.indexText(doc.id)
           saved++
         }
@@ -75,5 +75,33 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         _saving.value = false
       }
     }
+  }
+
+  /**
+   * Saves an ID card scan: the first page is the front, the second (if any) the back, laid
+   * out together on one page. Named "INE_Dic2026" until its text says otherwise.
+   */
+  fun saveIdCard(pages: List<Uri>) {
+    if (pages.isEmpty()) return
+    viewModelScope.launch {
+      _saving.value = true
+      try {
+        val a4 = container.settings.current.paperSize == PaperSize.A4
+        val doc =
+          container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed("INE", System.currentTimeMillis()), a4)
+        container.indexText(doc.id)
+        _events.send(MainEvent.Saved(doc.id, doc.name, pdf = null))
+      } catch (e: Exception) {
+        _events.send(MainEvent.Failed(R.string.error_save))
+      } finally {
+        _saving.value = false
+      }
+    }
+  }
+
+  /** The PDF to share, at the size the user last picked. */
+  private suspend fun exportForSharing(doc: ScanDocument): File {
+    val settings = container.settings.current
+    return container.store.exportPdf(doc, settings.paperSize, settings.exportSize).file
   }
 }

@@ -7,11 +7,26 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * How big a shared PDF may be. The limits sit a little under the round numbers, so the file
+ * passes whether a portal counts a megabyte as 1,000,000 or 1,048,576 bytes.
+ */
+enum class ExportSize(val limitBytes: Long?) {
+  ORIGINAL(null),
+  /** SAT, IMSS, Infonavit and most school portals take files under 2 MB. */
+  PORTAL(1_900_000),
+  /** Comfortable for email and WhatsApp on a slow connection. */
+  CHAT(950_000),
+}
+
 data class Settings(
   val paperSize: PaperSize = PaperSize.FIT,
   val galleryImport: Boolean = true,
   val shareAfterScan: Boolean = false,
   val recognizeText: Boolean = true,
+  /** Open the scanner as soon as the app starts: open, scan, send. */
+  val scanOnStart: Boolean = true,
+  val exportSize: ExportSize = ExportSize.ORIGINAL,
 )
 
 /** User preferences, kept in a small private preferences file. */
@@ -30,6 +45,8 @@ class AppSettings(context: Context) {
       putBoolean(KEY_GALLERY, next.galleryImport)
       putBoolean(KEY_SHARE_AFTER, next.shareAfterScan)
       putBoolean(KEY_OCR, next.recognizeText)
+      putBoolean(KEY_SCAN_ON_START, next.scanOnStart)
+      putString(KEY_EXPORT_SIZE, next.exportSize.name)
     }
     _state.value = next
   }
@@ -41,6 +58,9 @@ class AppSettings(context: Context) {
       galleryImport = prefs.getBoolean(KEY_GALLERY, defaults.galleryImport),
       shareAfterScan = prefs.getBoolean(KEY_SHARE_AFTER, defaults.shareAfterScan),
       recognizeText = prefs.getBoolean(KEY_OCR, defaults.recognizeText),
+      scanOnStart = prefs.getBoolean(KEY_SCAN_ON_START, defaults.scanOnStart),
+      exportSize =
+        prefs.getString(KEY_EXPORT_SIZE, null)?.let { runCatching { ExportSize.valueOf(it) }.getOrNull() } ?: defaults.exportSize,
     )
   }
 
@@ -49,5 +69,7 @@ class AppSettings(context: Context) {
     const val KEY_GALLERY = "gallery_import"
     const val KEY_SHARE_AFTER = "share_after_scan"
     const val KEY_OCR = "recognize_text"
+    const val KEY_SCAN_ON_START = "scan_on_start"
+    const val KEY_EXPORT_SIZE = "export_size"
   }
 }

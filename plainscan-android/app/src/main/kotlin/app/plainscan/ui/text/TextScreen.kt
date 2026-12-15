@@ -1,5 +1,6 @@
 package app.plainscan.ui.text
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,11 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
 import app.plainscan.data.ScanDocument
+import app.plainscan.ocr.DataFinder
 import app.plainscan.ui.library.sampleDocuments
 import app.plainscan.ui.theme.PlainScanTheme
 
@@ -49,9 +52,11 @@ fun TextScreen(
   onCopy: () -> Unit,
   onShare: () -> Unit,
   onReadText: () -> Unit,
+  onCopyValue: (label: String, value: String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val hasText = doc.fullText.isNotEmpty()
+  val found = remember(doc.fullText) { DataFinder.find(doc.fullText) }
   Scaffold(
     modifier = modifier,
     topBar = {
@@ -79,6 +84,7 @@ fun TextScreen(
       verticalArrangement = Arrangement.spacedBy(16.dp),
       modifier = Modifier.padding(padding).fillMaxSize(),
     ) {
+      if (found.isNotEmpty()) item(key = "found") { FoundData(found, onCopyValue) }
       itemsIndexed(doc.pages, key = { _, page -> page }) { index, page ->
         val text = doc.pageText[page]
         Surface(
@@ -120,11 +126,78 @@ fun TextScreen(
   }
 }
 
+/** CURP, RFC, CLABE… read off the pages, each copied with one tap. */
+@Composable
+private fun FoundData(found: List<DataFinder.Found>, onCopy: (String, String) -> Unit) {
+  Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+    Column(Modifier.padding(vertical = 12.dp)) {
+      Text(
+        stringResource(R.string.found_data),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.padding(horizontal = 16.dp),
+      )
+      Text(
+        stringResource(R.string.found_data_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.padding(horizontal = 16.dp),
+      )
+      for (item in found) {
+        val label = stringResource(item.kind.label)
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.fillMaxWidth().clickable { onCopy(label, item.value) }.padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+          Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(
+              item.value,
+              style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
+              color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+          }
+          Icon(
+            painterResource(R.drawable.ic_copy),
+            contentDescription = stringResource(R.string.copy),
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+          )
+        }
+      }
+    }
+  }
+}
+
+private val DataFinder.Kind.label: Int
+  get() =
+    when (this) {
+      DataFinder.Kind.CURP -> R.string.data_curp
+      DataFinder.Kind.RFC -> R.string.data_rfc
+      DataFinder.Kind.CLABE -> R.string.data_clabe
+      DataFinder.Kind.NSS -> R.string.data_nss
+      DataFinder.Kind.CLAVE_ELECTOR -> R.string.data_clave_elector
+    }
+
 @Preview(showBackground = true, widthDp = 400, heightDp = 700)
 @Composable
 private fun TextPreview() {
-  val doc = sampleDocuments()[1].let { it.copy(pages = it.pages + "p1.jpg") }
+  val doc =
+    sampleDocuments()[1].let {
+      it.copy(
+        pages = it.pages + "p1.jpg",
+        pageText = it.pageText + ("p0.jpg" to "CURP HEGG560427MVZRRL04\nRFC CFE370814QI0\nCLABE 032 180 000118359719"),
+      )
+    }
   PlainScanTheme {
-    TextScreen(doc, working = true, remember { SnackbarHostState() }, onBack = {}, onCopy = {}, onShare = {}, onReadText = {})
+    TextScreen(
+      doc,
+      working = true,
+      snackbarHostState = remember { SnackbarHostState() },
+      onBack = {},
+      onCopy = {},
+      onShare = {},
+      onReadText = {},
+      onCopyValue = { _, _ -> },
+    )
   }
 }

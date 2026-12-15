@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -34,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
+import app.plainscan.data.ExportSize
 import app.plainscan.data.Settings
 import app.plainscan.pdf.PaperSize
 import app.plainscan.ui.theme.PlainScanTheme
@@ -62,6 +65,9 @@ fun SettingsScreen(
   ) { padding ->
     Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
       SectionTitle(R.string.settings_scanning)
+      SwitchRow(R.string.setting_scan_on_start, R.string.setting_scan_on_start_body, settings.scanOnStart) { v ->
+        onChange { it.copy(scanOnStart = v) }
+      }
       SwitchRow(R.string.setting_gallery, R.string.setting_gallery_body, settings.galleryImport) { v ->
         onChange { it.copy(galleryImport = v) }
       }
@@ -70,6 +76,37 @@ fun SettingsScreen(
       }
       SwitchRow(R.string.setting_ocr, R.string.setting_ocr_body, settings.recognizeText) { v ->
         onChange { it.copy(recognizeText = v) }
+      }
+
+      SectionTitle(R.string.settings_sharing)
+      Text(
+        stringResource(R.string.setting_export_size),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+      )
+      Text(
+        stringResource(R.string.setting_export_size_body),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp),
+      )
+      val sizes =
+        listOf(
+          Triple(ExportSize.ORIGINAL, R.string.size_original, stringResource(R.string.size_original_setting)),
+          Triple(ExportSize.PORTAL, R.string.size_portal, stringResource(R.string.size_portal_body)),
+          Triple(ExportSize.CHAT, R.string.size_chat, stringResource(R.string.size_chat_body)),
+        )
+      for ((size, title, body) in sizes) {
+        ListItem(
+          modifier =
+            Modifier.selectable(selected = settings.exportSize == size, role = Role.RadioButton) {
+              onChange { it.copy(exportSize = size) }
+            },
+          leadingContent = { RadioButton(selected = settings.exportSize == size, onClick = null) },
+          supportingContent = { Text(body) },
+        ) {
+          Text(stringResource(title))
+        }
       }
 
       SectionTitle(R.string.settings_pdf)
@@ -146,5 +183,5 @@ private fun SwitchRow(title: Int, body: Int, checked: Boolean, onChange: (Boolea
 @Preview(showBackground = true, widthDp = 400, heightDp = 800)
 @Composable
 private fun SettingsPreview() {
-  PlainScanTheme { SettingsScreen(Settings(), "1.0.0", onChange = {}, onBack = {}) }
+  PlainScanTheme { SettingsScreen(Settings(), "1.1.0", onChange = {}, onBack = {}) }
 }

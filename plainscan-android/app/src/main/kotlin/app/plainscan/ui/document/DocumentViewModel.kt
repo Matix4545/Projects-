@@ -1,14 +1,17 @@
 package app.plainscan.ui.document
 
 import android.content.ContentResolver
+import android.graphics.RectF
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.plainscan.AppContainer
 import app.plainscan.R
+import app.plainscan.data.Export
 import app.plainscan.data.ScanDocument
 import app.plainscan.ocr.TextModelNotReadyException
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,7 +58,28 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
   private val doc: ScanDocument?
     get() = (state.value as? DocState.Ready)?.doc
 
-  suspend fun exportPdf(): File? = work { store.exportPdf(it, container.settings.current.paperSize) }
+  /** The PDF to share, at the size picked on the document screen. */
+  suspend fun exportPdf(): Export? =
+    work { store.exportPdf(it, container.settings.current.paperSize, container.settings.current.exportSize) }
+
+  /** The PDF at full quality, for printing. */
+  suspend fun exportOriginalPdf(): File? = work { store.exportPdf(it, container.settings.current.paperSize).file }
+
+  /** The text as a Word document, reading any pages whose text isn't known yet first. */
+  suspend fun exportDocx(): File? =
+    work {
+      if (it.pagesWithoutText.isNotEmpty()) container.text.readMissing(id)
+      store.exportDocx(store.get(id) ?: it, container.settings.current.paperSize)
+    }
+
+  fun setWatermark(text: String?) = mutate { store.setWatermark(id, text) }
+
+  /** Burns a saved signature into [page]; true when done. */
+  suspend fun sign(page: String, signature: File, box: RectF, color: Int): Boolean =
+    work {
+      val bitmap = container.signatures.load(signature) ?: throw IOException("Can't read the signature")
+      store.stampSignature(id, page, bitmap, box, color) != null
+    } == true
 
   suspend fun exportImages(): List<File>? = work { store.exportImages(it) }
 
@@ -99,6 +123,9 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
     _busy.value = true
     return try {
       block(d)
+    } catch (e: TextModelNotReadyException) {
+      _messages.send(R.string.error_text_model)
+      null
     } catch (e: Exception) {
       _messages.send(R.string.error_generic)
       null

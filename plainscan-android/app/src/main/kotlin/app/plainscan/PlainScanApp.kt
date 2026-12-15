@@ -2,20 +2,23 @@ package app.plainscan
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import app.plainscan.data.AppSettings
 import app.plainscan.data.DocumentStore
+import app.plainscan.data.SignatureStore
 import app.plainscan.ocr.TextExtractor
 import app.plainscan.scan.PlayModules
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.api.OptionalModuleApi
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class PlainScanApp : Application() {
+open class PlainScanApp : Application() {
   lateinit var container: AppContainer
     private set
 
@@ -34,6 +37,7 @@ class AppContainer(context: Context) {
   val settings = AppSettings(context)
   val store = DocumentStore(context, appScope)
   val text = TextExtractor(appContext, store)
+  val signatures = SignatureStore(appContext, appScope)
 
   fun getString(id: Int, vararg args: Any): String = appContext.getString(id, *args)
 
@@ -57,6 +61,16 @@ class AppContainer(context: Context) {
       }
     }
   }
+}
+
+/** The app speaks Mexican Spanish whatever language the phone is set to. */
+val APP_LOCALE: Locale = Locale.forLanguageTag("es-MX")
+
+/** [base] with its resources, dates and Material's built-in labels in [APP_LOCALE]. */
+fun inAppLocale(base: Context): Context {
+  val config = Configuration(base.resources.configuration)
+  config.setLocale(APP_LOCALE)
+  return base.createConfigurationContext(config)
 }
 
 val Context.container: AppContainer
