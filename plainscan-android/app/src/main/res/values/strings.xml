@@ -41,8 +41,8 @@
     <string name="preparing">Preparando…</string>
 
     <string name="rotate">Girar</string>
-    <string name="move_earlier">Mover antes</string>
-    <string name="move_later">Mover después</string>
+    <string name="move_earlier">Antes</string>
+    <string name="move_later">Después</string>
     <string name="delete_page_title">¿Eliminar esta página?</string>
     <string name="delete_last_page_body">Es la única página, así que se eliminará todo el documento.</string>
 
@@ -59,6 +59,8 @@
     <string name="setting_gallery_body">Permite convertir en escaneo fotos que ya tomaste.</string>
     <string name="setting_share_after">Compartir al terminar de escanear</string>
     <string name="setting_share_after_body">Abre el menú para compartir en cuanto se guarda el escaneo.</string>
+    <string name="setting_auto_enhance">Mejorar escaneos automáticamente</string>
+    <string name="setting_auto_enhance_body">Fondo blanco, texto nítido, hoja derecha y sin orillas oscuras. En cada página puedes volver a la foto original.</string>
     <string name="setting_ocr">Hacer el texto buscable</string>
     <string name="setting_ocr_body">Lee las palabras de cada escaneo, en tu celular, para que puedas buscarlas y copiarlas.</string>
     <string name="settings_pdf">PDF</string>
@@ -171,4 +173,20 @@
     <string name="setting_export_size">Tamaño del PDF al compartir</string>
     <string name="setting_export_size_body">También puedes cambiarlo en cada documento, justo arriba del botón de enviar.</string>
     <string name="size_original_setting">Calidad completa, sin comprimir</string>
+
+    <!-- Cleaning up a page -->
+    <string name="enhance">Mejorar</string>
+    <string name="enhance_title">Mejorar página</string>
+    <string name="enhance_original">Original</string>
+    <string name="enhance_color">Color</string>
+    <string name="enhance_gray">B/N</string>
+    <string name="strength_soft">Suave</string>
+    <string name="strength_normal">Normal</string>
+    <string name="strength_strong">Fuerte</string>
+    <string name="enhance_tip">Para recibos viejos, desteñidos o borrosos: B/N y Fuerte. Solo aclara y oscurece lo que ya está en la foto; nunca inventa letras ni números.</string>
+    <string name="enhance_hold_hint">Mantén presionado para ver la foto original</string>
+    <string name="enhance_showing_before">Foto original</string>
+    <string name="enhance_before">Foto original de la página</string>
+    <string name="enhance_after">Vista previa de la página mejorada</string>
+    <string name="enhanced">Página guardada</string>
 </resources>

@@ -242,4 +242,68 @@ class DocumentStoreTest {
     // Letter paper unless A4 is chosen: it's what Mexican offices print on.
     assertTrue(body.contains("w:w=\"12240\""))
   }
+
+  /** A phone photo of a page: greyish paper, darker on the left, with a line of text. */
+  private fun photographedPage(): android.net.Uri {
+    val bitmap = Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    val paper =
+      android.graphics.Paint().apply {
+        shader = android.graphics.LinearGradient(0f, 0f, 900f, 0f, Color.rgb(150, 145, 130), Color.rgb(230, 225, 210), android.graphics.Shader.TileMode.CLAMP)
+      }
+    canvas.drawRect(0f, 0f, 900f, 1200f, paper)
+    val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 28f; color = Color.rgb(70, 70, 70) }
+    for (i in 0 until 12) canvas.drawText("Comprobante de pago 2026 — total \$480.00", 80f, 200f + i * 60f, ink)
+    val dir = File(context.cacheDir, "fake-scanner").apply { mkdirs() }
+    val file = File(dir, "photo-${System.nanoTime()}.jpg")
+    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+    return android.net.Uri.fromFile(file)
+  }
+
+  private fun lumAt(file: File, x: Int, y: Int): Int {
+    val c = BitmapFactory.decodeFile(file.path).getPixel(x, y)
+    return (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000
+  }
+
+  @Test
+  fun cleansUpNewScansAndKeepsThePhoto() = runBlocking {
+    val store = newStore()
+    val doc = store.create(listOf(photographedPage(), fakeScanPage(context, "plain")), "Recibo", enhance = true)
+    assertEquals(2, doc.pageCount)
+    val page = doc.pages[0]
+    val photo = doc.originalFile(page)
+    assertNotNull("the photo is kept", photo)
+    // The shadowed paper on the left comes out white; the photo is still grey there.
+    assertTrue(lumAt(doc.pageFile(page), 30, 1150) > 235)
+    assertTrue(lumAt(photo!!, 30, 1150) < 170)
+
+    // Kept across restarts, and turned along with the page.
+    assertEquals(photo.name, newStore().get(doc.id)!!.originals[page])
+    val rotated = store.rotatePage(doc.id, page)!!
+    val turned = rotated.pages[0]
+    val turnedPhoto = rotated.originalFile(turned)!!
+    assertFalse(photo.exists())
+    assertEquals(1200, BitmapFactory.decodeFile(turnedPhoto.path).width)
+
+    // Black and white, then back to the photo as taken.
+    store.setPageText(doc.id, mapOf(turned to "Comprobante"))
+    val gray = store.restorePage(doc.id, turned, app.plainscan.data.PageEnhancer.Options(app.plainscan.data.PageEnhancer.Look.GRAY))!!
+    val grayPage = gray.pages[0]
+    assertNotEquals(turned, grayPage)
+    assertNull("text is read again", gray.pageText[grayPage])
+    assertEquals(turnedPhoto.name, gray.originals[grayPage])
+    val back = store.restorePage(doc.id, grayPage, null)!!
+    assertEquals(turnedPhoto.name, back.pages[0])
+    assertNull(back.originals[back.pages[0]])
+    assertFalse(File(doc.dir, grayPage).exists())
+
+    // A page that was never cleaned up becomes its own original when cleaned up by hand.
+    val manual = store.restorePage(doc.id, back.pages[0], app.plainscan.data.PageEnhancer.Options())!!
+    assertEquals(back.pages[0], manual.originals[manual.pages[0]])
+
+    // Deleting a page takes its photo with it.
+    val deleted = store.deletePage(doc.id, manual.pages[0])!!
+    assertFalse(File(doc.dir, back.pages[0]).exists())
+    assertEquals(1, deleted.pageCount)
+  }
 }

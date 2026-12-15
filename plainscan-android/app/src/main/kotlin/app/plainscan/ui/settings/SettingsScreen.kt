@@ -74,6 +74,9 @@ fun SettingsScreen(
       SwitchRow(R.string.setting_share_after, R.string.setting_share_after_body, settings.shareAfterScan) { v ->
         onChange { it.copy(shareAfterScan = v) }
       }
+      SwitchRow(R.string.setting_auto_enhance, R.string.setting_auto_enhance_body, settings.autoEnhance) { v ->
+        onChange { it.copy(autoEnhance = v) }
+      }
       SwitchRow(R.string.setting_ocr, R.string.setting_ocr_body, settings.recognizeText) { v ->
         onChange { it.copy(recognizeText = v) }
       }
@@ -183,5 +186,5 @@ private fun SwitchRow(title: Int, body: Int, checked: Boolean, onChange: (Boolea
 @Preview(showBackground = true, widthDp = 400, heightDp = 800)
 @Composable
 private fun SettingsPreview() {
-  PlainScanTheme { SettingsScreen(Settings(), "1.1.1", onChange = {}, onBack = {}) }
+  PlainScanTheme { SettingsScreen(Settings(), "1.2.0", onChange = {}, onBack = {}) }
 }

@@ -17,3 +17,6 @@ import kotlinx.serialization.Serializable
 
 /** Placing a signature on [page] of document [id]. */
 @Serializable data class SignKey(val id: String, val page: String) : NavKey
+
+/** Cleaning up [page] of document [id]: white paper, darker ink, or back to the photo. */
+@Serializable data class EnhanceKey(val id: String, val page: String) : NavKey

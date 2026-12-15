@@ -24,6 +24,12 @@ Escanea, comprime y envía tus documentos para cualquier trámite en segundos. S
 
 EscaneaYA es el escáner hecho para el papeleo de México: abres la app, escaneas y lo mandas por WhatsApp. Todo se procesa en tu celular; tus documentos no se suben a ninguna nube.
 
+★ ESCANEOS QUE SE VEN COMO COPIA
+Cada escaneo sale limpio en automático: fondo blanco parejo, sin sombras ni papel amarillento, texto negro y nítido, la hoja derecha aunque la foto saliera chueca y sin orillas oscuras de la mesa.
+
+★ RESTAURA RECIBOS VIEJOS Y DESTEÑIDOS
+¿Un ticket que ya casi no se lee o una copia borrosa? Toca «Mejorar» y elige B/N Fuerte: el texto vuelve a verse oscuro. La app solo aclara y oscurece lo que ya está en la foto; nunca inventa letras ni números. Siempre puedes volver a la foto original.
+
 ★ INE POR LOS DOS LADOS EN UNA SOLA HOJA
 Escanea el frente y la vuelta de tu INE, licencia, cédula o pasaporte y quedan juntos en una hoja tamaño carta, al tamaño real de la credencial, como la copia de una papelería. Imprímela al 100 % y listo.
 
@@ -49,7 +55,7 @@ Dibuja tu firma una vez y ponla en cualquier página: arrástrala, ajusta el tam
 Escanea 15 páginas seguidas y quedan en un solo PDF, en orden. O guarda cada hoja como un documento aparte, ideal para un montón de tickets.
 
 ★ ESCÁNER INTELIGENTE
-Detección automática de bordes, recorte, enderezado y limpieza de sombras y manchas. También puedes importar fotos de la galería.
+Detección automática de bordes, captura automática y recorte. También puedes importar fotos de la galería.
 
 ★ MÁS
 • Busca tus documentos por el texto que contienen
@@ -80,13 +86,18 @@ dos primeras.
 
 ## Textos para las capturas de pantalla (de 4 a 8)
 
-1. «Tu INE por los dos lados en una hoja» (pantalla del documento INE)
-2. «Marca "Solo para trámite" con un toque» (INE con la marca)
-3. «PDF de menos de 2 MB para el SAT y el IMSS» (selector de tamaño abierto)
-4. «Directo a WhatsApp» (botón Enviar por WhatsApp)
-5. «Copia tu CURP, RFC y CLABE» (pantalla de texto con «Datos encontrados»)
-6. «Firma con el dedo» (pantalla de firma)
-7. «Sin anuncios, sin cuenta, sin marca de agua» (biblioteca)
+1. «Escaneos que se ven como copia» (antes y después de un recibo con sombra)
+2. «Tu INE por los dos lados en una hoja» (pantalla del documento INE)
+3. «Marca "Solo para trámite" con un toque» (INE con la marca)
+4. «PDF de menos de 2 MB para el SAT y el IMSS» (selector de tamaño abierto)
+5. «Directo a WhatsApp» (botón Enviar por WhatsApp)
+6. «Recibos viejos, otra vez legibles» (pantalla Mejorar página en B/N Fuerte)
+7. «Copia tu CURP, RFC y CLABE» (pantalla de texto con «Datos encontrados»)
+8. «Sin anuncios, sin cuenta, sin marca de agua» (biblioteca)
+
+## Ícono de alta resolución
+
+`docs/play-store-icon-512.png` (512 × 512, cuadrado; Play redondea las esquinas).
 
 ## Seguridad de los datos (formulario de Play Console)
 
@@ -105,7 +116,7 @@ dos primeras.
 
 ## Nota sobre precios y anuncios
 
-Esta versión (1.1.0) es **100 % gratuita, sin anuncios y sin compras**. La propuesta de
+Esta versión es **100 % gratuita, sin anuncios y sin compras**. La propuesta de
 cobrar Pro ($199–249 MXN al año o $399–499 MXN de por vida) y mostrar un banner en la versión
 gratuita requiere:
 

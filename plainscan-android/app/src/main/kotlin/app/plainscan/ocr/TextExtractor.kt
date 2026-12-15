@@ -1,6 +1,7 @@
 package app.plainscan.ocr
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import app.plainscan.data.DocumentStore
 import app.plainscan.data.Images
 import app.plainscan.scan.PlayModules
@@ -22,67 +23,148 @@ import kotlinx.coroutines.withContext
 /** The on-device text model isn't on this phone yet; Play services is fetching it. */
 class TextModelNotReadyException : Exception("Text recognition model is not ready yet")
 
+/** Reads the words on a page image. The real one is ML Kit's; tests use a fake. */
+interface PageReader {
+  /** Makes sure the reader can run; false if its model isn't ready in time. */
+  suspend fun prepare(): Boolean
+
+  /** The words on the image in [file], or null if it can't be read. */
+  suspend fun read(file: File): PageWords?
+}
+
 /**
- * Reads the text on each page with ML Kit's on-device text recognition, which runs inside
- * Google Play services. Images never leave the phone. One document is processed at a time.
+ * ML Kit's on-device text recognition, which runs inside Google Play services. Images never
+ * leave the phone.
  */
-class TextExtractor(private val context: Context, private val store: DocumentStore) {
+class MlKitPageReader(private val context: Context) : PageReader {
   private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
-  private val mutex = Mutex()
-  private val _working = MutableStateFlow<Set<String>>(emptySet())
   @Volatile private var modelReady = false
 
-  /** Ids of documents whose text is being read right now. */
-  val working: StateFlow<Set<String>> = _working.asStateFlow()
-
-  /** Reads every page of document [id] that has no text yet, saving after each page. */
-  suspend fun readMissing(id: String) {
-    _working.update { it + id }
-    try {
-      mutex.withLock {
-        val doc = store.get(id) ?: return
-        if (doc.pagesWithoutText.isEmpty()) return
-        if (!ensureModel()) throw TextModelNotReadyException()
-        for (page in doc.pagesWithoutText) {
-          // The document may have changed while earlier pages were read.
-          val current = store.get(id) ?: return
-          if (page !in current.pages || page in current.pageText) continue
-          val text = recognize(current.pageFile(page)) ?: continue
-          store.setPageText(id, mapOf(page to text))
-        }
-        // Now that the text is known, "Escaneo_15Dic2026" can become "Recibo_Luz_Dic2026".
-        store.applyDetectedName(id)
-      }
-    } finally {
-      _working.update { it - id }
-    }
-  }
-
-  private suspend fun recognize(file: File): String? {
-    val bitmap = withContext(Dispatchers.IO) { Images.decodeSampled(file, MAX_SIDE) } ?: return null
-    val result = recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
-    // Keep paragraphs apart with a blank line; lines within a paragraph stay as they are.
-    return result.textBlocks.joinToString("\n\n") { block -> block.lines.joinToString("\n") { it.text } }
-  }
+  /** The recognizer as a Play services module, so it can be fetched ahead of time. */
+  val module: OptionalModuleApi
+    get() = recognizer
 
   /**
    * Makes sure Play services has the text model, asking it to download the model if needed
    * (Play services does the download, not this app). Returns false if it isn't ready in time.
    */
-  private suspend fun ensureModel(): Boolean {
+  override suspend fun prepare(): Boolean {
     if (modelReady) return true
     modelReady = PlayModules.available(context, recognizer) == true ||
       PlayModules.install(context, recognizer, timeoutMs = MODEL_WAIT_MS)
     return modelReady
   }
 
-  /** The recognizer as a Play services module, so it can be fetched ahead of time. */
-  val module: OptionalModuleApi
-    get() = recognizer
+  override suspend fun read(file: File): PageWords? {
+    val bitmap = withContext(Dispatchers.IO) { Images.decodeSampled(file, MAX_SIDE) } ?: return null
+    val result = recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
+    val lines =
+      result.textBlocks.flatMapIndexed { block, textBlock ->
+        textBlock.lines.map { line ->
+          val words =
+            line.elements.mapNotNull { element ->
+              val box = element.boundingBox ?: return@mapNotNull null
+              OcrWord(element.text, box.left, box.top, box.right, box.bottom)
+            }
+          OcrLine(line.text, block, words)
+        }
+      }
+    return PageWords(bitmap.width, bitmap.height, lines)
+  }
 
   private companion object {
-    // Plenty for printed text; larger images only cost time and memory.
+    // Plenty for printed text, small print on bank statements included; larger images only
+    // cost time and memory.
     const val MAX_SIDE = 2600
     const val MODEL_WAIT_MS = 3 * 60_000L
+  }
+}
+
+/**
+ * Reads the text on each page and keeps it with the document, for search, names and the
+ * Text screen. Also hands out the words with their positions, for reading tables such as
+ * bank statements. One document is read at a time, and each page image only once.
+ */
+class TextExtractor(private val store: DocumentStore, reader: PageReader) {
+  @Volatile private var reader: PageReader = reader
+  private val mutex = Mutex()
+  private val _working = MutableStateFlow<Set<String>>(emptySet())
+
+  // The words of recently read pages, by image file. Page files never change (an edited page
+  // gets a new file), so an entry is good for as long as it is kept.
+  private val recent =
+    object : LinkedHashMap<String, PageWords>(16, 0.75f, true) {
+      override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, PageWords>) = size > RECENT_PAGES
+    }
+
+  /** Ids of documents whose text is being read right now. */
+  val working: StateFlow<Set<String>> = _working.asStateFlow()
+
+  /** The ML Kit module to fetch ahead of time, if the reader is ML Kit's. */
+  val module: OptionalModuleApi?
+    get() = (reader as? MlKitPageReader)?.module
+
+  @VisibleForTesting
+  fun useReader(reader: PageReader) {
+    this.reader = reader
+    synchronized(recent) { recent.clear() }
+  }
+
+  /** Reads every page of document [id] that has no text yet, saving after each page. */
+  suspend fun readMissing(id: String) {
+    busy(id) {
+      val doc = store.get(id) ?: return@busy
+      if (doc.pagesWithoutText.isEmpty()) return@busy
+      for (page in doc.pagesWithoutText) {
+        // The document may have changed while earlier pages were read.
+        val current = store.get(id) ?: return@busy
+        if (page !in current.pages || page in current.pageText) continue
+        val words = readPage(current.pageFile(page)) ?: continue
+        store.setPageText(id, mapOf(page to words.text()))
+      }
+      // Now that the text is known, "Escaneo_15Dic2026" can become "Recibo_Luz_Dic2026".
+      store.applyDetectedName(id)
+    }
+  }
+
+  /**
+   * The words on every page of document [id], in page order (null for a page that couldn't
+   * be read). Saves the text of pages that had none. [onProgress] gets pages done and total.
+   */
+  suspend fun readWords(id: String, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): List<PageWords?> =
+    busy(id) {
+      val doc = store.get(id) ?: return@busy emptyList()
+      val result = ArrayList<PageWords?>(doc.pages.size)
+      onProgress(0, doc.pages.size)
+      for ((i, page) in doc.pages.withIndex()) {
+        val words = readPage(doc.pageFile(page))
+        result += words
+        if (words != null && page !in doc.pageText) store.setPageText(id, mapOf(page to words.text()))
+        onProgress(i + 1, doc.pages.size)
+      }
+      store.applyDetectedName(id)
+      result
+    }
+
+  private suspend fun readPage(file: File): PageWords? {
+    synchronized(recent) { recent[file.path] }?.let { return it }
+    if (!reader.prepare()) throw TextModelNotReadyException()
+    val words = reader.read(file) ?: return null
+    synchronized(recent) { recent[file.path] = words }
+    return words
+  }
+
+  private suspend fun <T> busy(id: String, block: suspend () -> T): T {
+    _working.update { it + id }
+    try {
+      return mutex.withLock { block() }
+    } finally {
+      _working.update { it - id }
+    }
+  }
+
+  private companion object {
+    // A long statement's worth of pages; each is a few hundred words.
+    const val RECENT_PAGES = 60
   }
 }

@@ -41,7 +41,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     viewModelScope.launch {
       _saving.value = true
       try {
-        val doc = container.store.create(pages, DocNames.scan(System.currentTimeMillis()))
+        val doc = container.store.create(pages, DocNames.scan(System.currentTimeMillis()), enhance = enhance)
         container.indexText(doc.id)
         val pdf = if (share) exportForSharing(doc) else null
         _events.send(MainEvent.Saved(doc.id, doc.name, pdf))
@@ -63,7 +63,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         val base = DocNames.scan(System.currentTimeMillis())
         // Saved last page first, so the list (newest first) reads 1, 2, 3…
         for (i in pages.indices.reversed()) {
-          val doc = container.store.create(listOf(pages[i]), "${base}_${i + 1}")
+          val doc = container.store.create(listOf(pages[i]), "${base}_${i + 1}", enhance = enhance)
           container.indexText(doc.id)
           saved++
         }
@@ -98,6 +98,9 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
       }
     }
   }
+
+  private val enhance: Boolean
+    get() = container.settings.current.autoEnhance
 
   /** The PDF to share, at the size the user last picked. */
   private suspend fun exportForSharing(doc: ScanDocument): File {

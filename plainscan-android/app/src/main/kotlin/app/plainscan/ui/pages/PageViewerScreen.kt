@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +58,7 @@ fun PageViewerScreen(
   onMove: (String, Int) -> Unit,
   onDelete: (String) -> Unit,
   onSign: (String) -> Unit,
+  onEnhance: (String) -> Unit,
   snackbarHostState: SnackbarHostState? = null,
   modifier: Modifier = Modifier,
 ) {
@@ -93,6 +95,7 @@ fun PageViewerScreen(
           horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
           val page = currentPage
+          ToolButton(R.drawable.ic_enhance, R.string.enhance, enabled = page != null) { page?.let(onEnhance) }
           ToolButton(R.drawable.ic_signature, R.string.sign, enabled = page != null) { page?.let(onSign) }
           ToolButton(R.drawable.ic_rotate, R.string.rotate, enabled = page != null) { page?.let(onRotate) }
           ToolButton(R.drawable.ic_chevron_left, R.string.move_earlier, enabled = page != null && current > 0) {
@@ -137,7 +140,8 @@ fun PageViewerScreen(
 
 @Composable
 private fun ToolButton(icon: Int, label: Int, enabled: Boolean, onClick: () -> Unit) {
-  TextButton(onClick = onClick, enabled = enabled) {
+  // Six tools share the bar, so they keep their padding small.
+  TextButton(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
       Icon(painterResource(icon), contentDescription = null)
       Text(stringResource(label), style = MaterialTheme.typography.labelSmall, maxLines = 1)

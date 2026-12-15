@@ -13,6 +13,9 @@ data class IdCard(val front: String, val back: String?, val sheet: String, val w
  * from them. [pageText] is keyed by page file name, so a page that is rotated or
  * replaced simply has no text until it is read again.
  *
+ * [originals] maps a page that was cleaned up (see [PageEnhancer]) to the untouched photo it
+ * was made from, kept in [dir] so the page can be cleaned up differently or put back.
+ *
  * [autoNamed] is true while the name is one the app chose, so it may be replaced by a better
  * one (such as "Recibo_Luz_Dic2026") once the text has been read. [size] is roughly how big
  * the PDF is at full quality, in bytes.
@@ -28,6 +31,7 @@ data class ScanDocument(
   val autoNamed: Boolean = false,
   val idCard: IdCard? = null,
   val size: Long = 0,
+  val originals: Map<String, String> = emptyMap(),
 ) {
   val pageCount: Int
     get() = pages.size
@@ -37,6 +41,9 @@ data class ScanDocument(
     get() = idCard?.takeIf { it.sheet in pages }
 
   fun pageFile(page: String): File = File(dir, page)
+
+  /** The photo [page] was cleaned up from, if it was and the photo is still kept. */
+  fun originalFile(page: String): File? = originals[page]?.let(::pageFile)
 
   val firstPage: File?
     get() = pages.firstOrNull()?.let(::pageFile)

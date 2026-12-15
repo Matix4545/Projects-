@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import app.plainscan.data.AppSettings
 import app.plainscan.data.DocumentStore
 import app.plainscan.data.SignatureStore
+import app.plainscan.ocr.MlKitPageReader
 import app.plainscan.ocr.TextExtractor
 import app.plainscan.scan.PlayModules
 import com.google.android.gms.common.ConnectionResult
@@ -36,7 +37,7 @@ class AppContainer(context: Context) {
   val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   val settings = AppSettings(context)
   val store = DocumentStore(context, appScope)
-  val text = TextExtractor(appContext, store)
+  val text = TextExtractor(store, MlKitPageReader(appContext))
   val signatures = SignatureStore(appContext, appScope)
 
   fun getString(id: Int, vararg args: Any): String = appContext.getString(id, *args)
@@ -56,7 +57,8 @@ class AppContainer(context: Context) {
       runCatching {
         if (PlayModules.playServicesStatus(appContext) != ConnectionResult.SUCCESS) return@runCatching
         val scanner = GmsDocumentScanning.getClient(GmsDocumentScannerOptions.Builder().build())
-        val modules = if (settings.current.recognizeText) arrayOf<OptionalModuleApi>(scanner, text.module) else arrayOf<OptionalModuleApi>(scanner)
+        val textModule = text.module.takeIf { settings.current.recognizeText }
+        val modules = listOfNotNull<OptionalModuleApi>(scanner, textModule).toTypedArray()
         PlayModules.prefetch(appContext, *modules)
       }
     }

@@ -27,6 +27,8 @@ data class Settings(
   /** Open the scanner as soon as the app starts: open, scan, send. */
   val scanOnStart: Boolean = true,
   val exportSize: ExportSize = ExportSize.ORIGINAL,
+  /** Clean up new scans: white paper, dark ink, straight, no dark edges. */
+  val autoEnhance: Boolean = true,
 )
 
 /** User preferences, kept in a small private preferences file. */
@@ -47,6 +49,7 @@ class AppSettings(context: Context) {
       putBoolean(KEY_OCR, next.recognizeText)
       putBoolean(KEY_SCAN_ON_START, next.scanOnStart)
       putString(KEY_EXPORT_SIZE, next.exportSize.name)
+      putBoolean(KEY_AUTO_ENHANCE, next.autoEnhance)
     }
     _state.value = next
   }
@@ -61,6 +64,7 @@ class AppSettings(context: Context) {
       scanOnStart = prefs.getBoolean(KEY_SCAN_ON_START, defaults.scanOnStart),
       exportSize =
         prefs.getString(KEY_EXPORT_SIZE, null)?.let { runCatching { ExportSize.valueOf(it) }.getOrNull() } ?: defaults.exportSize,
+      autoEnhance = prefs.getBoolean(KEY_AUTO_ENHANCE, defaults.autoEnhance),
     )
   }
 
@@ -71,5 +75,6 @@ class AppSettings(context: Context) {
     const val KEY_OCR = "recognize_text"
     const val KEY_SCAN_ON_START = "scan_on_start"
     const val KEY_EXPORT_SIZE = "export_size"
+    const val KEY_AUTO_ENHANCE = "auto_enhance"
   }
 }

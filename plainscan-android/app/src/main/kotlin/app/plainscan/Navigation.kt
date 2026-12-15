@@ -32,6 +32,8 @@ import app.plainscan.share.Sharing
 import app.plainscan.ui.document.DocState
 import app.plainscan.ui.document.DocumentScreen
 import app.plainscan.ui.document.DocumentViewModel
+import app.plainscan.ui.enhance.EnhanceScreen
+import app.plainscan.ui.enhance.EnhanceViewModel
 import app.plainscan.ui.library.LibraryScreen
 import app.plainscan.ui.pages.PageViewerScreen
 import app.plainscan.ui.common.formatSize
@@ -178,9 +180,30 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
               onMove = vm::move,
               onDelete = vm::deletePage,
               onSign = { page -> backStack.add(SignKey(key.id, page)) },
+              onEnhance = { page -> backStack.add(EnhanceKey(key.id, page)) },
               snackbarHostState = snackbar,
             )
           }
+        }
+        entry<EnhanceKey> { key ->
+          val vm: EnhanceViewModel = viewModel { EnhanceViewModel(container, key.id, key.page) }
+          val state by vm.state.collectAsStateWithLifecycle()
+          EnhanceScreen(
+            state = state,
+            onBack = { backStack.removeLastOrNull() },
+            onChoose = vm::choose,
+            onStrength = vm::setStrength,
+            onSave = {
+              scope.launch {
+                if (vm.save()) {
+                  backStack.remove(key)
+                  snackbar.showSnackbar(context.getString(R.string.enhanced))
+                } else {
+                  snackbar.showSnackbar(context.getString(R.string.error_generic))
+                }
+              }
+            },
+          )
         }
         entry<TextKey> { key ->
           TextRoute(id = key.id, snackbar = snackbar, onBack = { backStack.removeLastOrNull() }, onClose = { backStack.remove(key) })

@@ -70,17 +70,30 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   /**
    * Copies freshly scanned pages into a new document. With [autoNamed], [name] is one the app
-   * chose: it gets a _2, _3… suffix if taken, and may be improved once the text is read.
+   * chose: it gets a _2, _3… suffix if taken, and may be improved once the text is read. With
+   * [enhance], pages that look like paper are cleaned up (see [PageEnhancer]); the untouched
+   * photos are kept so a page can be put back as it was.
    */
-  suspend fun create(sources: List<Uri>, name: String, autoNamed: Boolean = true): ScanDocument =
+  suspend fun create(sources: List<Uri>, name: String, autoNamed: Boolean = true, enhance: Boolean = false): ScanDocument =
     withContext(Dispatchers.IO) {
       require(sources.isNotEmpty()) { "No pages" }
       val id = UUID.randomUUID().toString()
       val dir = File(root, id).apply { mkdirs() }
       try {
-        val pages = sources.map { importPage(it, dir) }
+        val originals = mutableMapOf<String, String>()
+        val pages = sources.map { importPage(it, dir) }.map { page -> enhanceIfAsked(dir, page, enhance, originals) }
         val now = System.currentTimeMillis()
-        val doc = ScanDocument(id = id, name = name, createdAt = now, updatedAt = now, pages = pages, dir = dir, autoNamed = autoNamed)
+        val doc =
+          ScanDocument(
+            id = id,
+            name = name,
+            createdAt = now,
+            updatedAt = now,
+            pages = pages,
+            dir = dir,
+            autoNamed = autoNamed,
+            originals = originals,
+          )
         val saved = save(doc)
         sources.forEach(::discardScannerCopy)
         saved
@@ -184,13 +197,71 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
     }
   }
 
-  suspend fun addPages(id: String, sources: List<Uri>): ScanDocument? =
+  suspend fun addPages(id: String, sources: List<Uri>, enhance: Boolean = false): ScanDocument? =
     withContext(Dispatchers.IO) {
       val dir = File(root, id)
-      val added = sources.map { importPage(it, dir) }
-      val result = edit(id) { it.copy(pages = it.pages + added) }
-      if (result == null) added.forEach { File(dir, it).delete() } else sources.forEach(::discardScannerCopy)
+      val originals = mutableMapOf<String, String>()
+      val added = sources.map { importPage(it, dir) }.map { page -> enhanceIfAsked(dir, page, enhance, originals) }
+      val result = edit(id) { it.copy(pages = it.pages + added, originals = it.originals + originals) }
+      if (result == null) (added + originals.values).forEach { File(dir, it).delete() } else sources.forEach(::discardScannerCopy)
       result
+    }
+
+  /**
+   * Cleans [page] up again from its untouched photo with [options], or puts the photo back
+   * when [options] is null. A page that was never cleaned up becomes its own "original". The
+   * page's text is dropped, to be read again from the new image.
+   */
+  suspend fun restorePage(id: String, page: String, options: PageEnhancer.Options?): ScanDocument? =
+    withContext(Dispatchers.IO) {
+      val doc = get(id) ?: return@withContext null
+      val dir = File(root, id)
+      val original = doc.originals[page]
+      if (options == null) {
+        if (original == null) return@withContext doc
+        val updated =
+          edit(id) { d ->
+            val index = d.pages.indexOf(page)
+            if (index < 0 || d.originals[page] != original) return@edit null
+            d.copy(
+              pages = d.pages.toMutableList().apply { set(index, original) },
+              pageText = d.pageText - page,
+              originals = d.originals - page,
+            )
+          }
+        if (updated != null) File(dir, page).delete()
+        return@withContext updated
+      }
+      val source = original ?: page
+      val bitmap = Images.decodeSampled(File(dir, source), MAX_SIDE) ?: return@withContext null
+      val clean =
+        try {
+          PageEnhancer.enhance(bitmap, options)
+        } finally {
+          bitmap.recycle()
+        } ?: return@withContext null
+      val name = newPageName()
+      try {
+        File(dir, name).outputStream().use { clean.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+      } finally {
+        clean.recycle()
+      }
+      val updated =
+        edit(id) { d ->
+          val index = d.pages.indexOf(page)
+          if (index < 0 || d.originals[page] != original) return@edit null
+          d.copy(
+            pages = d.pages.toMutableList().apply { set(index, name) },
+            pageText = d.pageText - page,
+            originals = d.originals - page + (name to source),
+          )
+        }
+      when {
+        updated == null -> File(dir, name).delete()
+        // The previous clean-up is replaced; without one, the old page is now the original.
+        original != null -> File(dir, page).delete()
+      }
+      updated
     }
 
   suspend fun rename(id: String, name: String): ScanDocument? {
@@ -215,8 +286,11 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       delete(id)
       return null
     }
-    val updated = edit(id) { it.copy(pages = it.pages - page, pageText = it.pageText - page) }
-    withContext(Dispatchers.IO) { File(File(root, id), page).delete() }
+    val updated = edit(id) { it.copy(pages = it.pages - page, pageText = it.pageText - page, originals = it.originals - page) }
+    withContext(Dispatchers.IO) {
+      File(File(root, id), page).delete()
+      current.originals[page]?.let { File(File(root, id), it).delete() }
+    }
     return updated
   }
 
@@ -236,7 +310,16 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       val source = File(dir, page)
       val bitmap = Images.decodeSampled(source, MAX_SIDE) ?: return@withContext null
       val rotated = Images.rotate(bitmap, 90f)
-      replacePage(id, page) { out -> rotated.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out) }
+      // The untouched photo turns with the page, so it can still be put back.
+      val original =
+        get(id)?.originals?.get(page)?.let { old ->
+          val photo = Images.decodeSampled(File(dir, old), MAX_SIDE) ?: return@let null
+          val name = newPageName()
+          File(dir, name).outputStream().use { Images.rotate(photo, 90f).compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+          name
+        }
+      replacePage(id, page, original) { out -> rotated.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out) }
+        .also { if (it == null && original != null) File(dir, original).delete() }
     }
 
   /** Saves recognised text for pages that still exist. */
@@ -337,23 +420,58 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       withSize(named).also(::publish)
     }
 
-  /** Replaces [page] with a newly written image, keeping its place and its text. */
-  private suspend fun replacePage(id: String, page: String, write: (OutputStream) -> Unit): ScanDocument? {
+  /**
+   * Replaces [page] with a newly written image, keeping its place and its text. The page's
+   * untouched photo is replaced by [original], or dropped: once a signature is drawn on a
+   * page, going back to the photo would lose it.
+   */
+  private suspend fun replacePage(id: String, page: String, original: String? = null, write: (OutputStream) -> Unit): ScanDocument? {
     val dir = File(root, id)
     val newName = newPageName()
     File(dir, newName).outputStream().use(write)
+    var oldOriginal: String? = null
     val updated =
       edit(id) { doc ->
         val index = doc.pages.indexOf(page)
         if (index < 0) return@edit null
         val text = doc.pageText[page]
+        oldOriginal = doc.originals[page]
         doc.copy(
           pages = doc.pages.toMutableList().apply { set(index, newName) },
           pageText = (doc.pageText - page).let { if (text != null) it + (newName to text) else it },
+          originals = (doc.originals - page).let { if (original != null) it + (newName to original) else it },
         )
       }
-    if (updated == null) File(dir, newName).delete() else File(dir, page).delete()
+    if (updated == null) {
+      File(dir, newName).delete()
+    } else {
+      File(dir, page).delete()
+      oldOriginal?.takeIf { it != original }?.let { File(dir, it).delete() }
+    }
     return updated
+  }
+
+  /** Cleans up [page] when asked and it looks like paper; returns the page to keep. */
+  private fun enhanceIfAsked(dir: File, page: String, enhance: Boolean, originals: MutableMap<String, String>): String {
+    if (!enhance) return page
+    val bitmap = Images.decodeSampled(File(dir, page), MAX_SIDE) ?: return page
+    val clean =
+      try {
+        PageEnhancer.enhance(bitmap, onlyDocuments = true)
+      } catch (e: OutOfMemoryError) {
+        // A huge photo on a small phone: keep it as it is rather than fail the scan.
+        null
+      } finally {
+        bitmap.recycle()
+      } ?: return page
+    val name = newPageName()
+    try {
+      File(dir, name).outputStream().use { clean.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+    } finally {
+      clean.recycle()
+    }
+    originals[name] = page
+    return name
   }
 
   /** Lays out an ID card's sides on a page image and returns the page's file name. */
@@ -446,16 +564,27 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
               a4 = it.optBoolean("a4"),
             )
           }
+        val kept = pages.filter { File(dir, it).exists() }
+        val originals =
+          json.optJSONObject("originals")?.let { o ->
+            buildMap {
+              for (key in o.keys()) {
+                val photo = o.getString(key)
+                if (key in kept && File(dir, photo).exists()) put(key, photo)
+              }
+            }
+          } ?: emptyMap()
         ScanDocument(
           id = json.getString("id"),
           name = json.getString("name"),
           createdAt = json.getLong("createdAt"),
           updatedAt = json.optLong("updatedAt", json.getLong("createdAt")),
-          pages = pages.filter { File(dir, it).exists() },
+          pages = kept,
           pageText = pageText,
           dir = dir,
           autoNamed = json.optBoolean("autoNamed"),
           idCard = card,
+          originals = originals,
         )
       }
       .getOrNull()
@@ -474,6 +603,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
         .put("pages", JSONArray(doc.pages))
         .put("text", JSONObject().apply { doc.pageText.forEach { (k, v) -> put(k, v) } })
         .put("autoNamed", doc.autoNamed)
+        .put("originals", JSONObject().apply { doc.originals.forEach { (k, v) -> put(k, v) } })
     doc.idCard?.let { card ->
       json.put(
         "idCard",

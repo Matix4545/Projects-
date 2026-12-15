@@ -93,7 +93,7 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
   fun delete() = mutate { store.delete(id) }
 
   fun addPages(pages: List<Uri>) = mutate {
-    store.addPages(id, pages)
+    store.addPages(id, pages, enhance = container.settings.current.autoEnhance)
     container.indexText(id)
   }
 

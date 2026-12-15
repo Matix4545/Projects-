@@ -11,6 +11,15 @@ stays so updates install over earlier builds.)
 - **Open and scan**: the app opens straight into the scanner (can be turned off in Ajustes).
   Live edge detection, automatic capture, crop, straighten and clean-up come from Google's
   on-device ML Kit document scanner, which runs inside Google Play services.
+- **Automatic clean-up**: every new scan comes out like a clean copy: white, even paper
+  (no shadows, yellowing or stains), darker and sharper ink, a crooked page turned straight,
+  and dark slivers of table along the edges wiped. It all runs on the phone and only lightens or
+  darkens what is in the photo, so it never invents a letter or digit. Photos that aren't
+  paper are left alone. Can be turned off in Ajustes.
+- **Mejorar / restore**: on any page, pick *Original*, *Color* or *B/N* and *Suave*, *Normal*
+  or *Fuerte*, with a live preview (hold to compare with the photo). *B/N, Fuerte* brings back
+  faded thermal receipts and pale photocopies. The untouched photo is kept, so a page can always
+  go back to how it was taken.
 - **INE / ID mode**: scan the front and back of an INE, licence, cédula or passport; both sides
   are laid out at real size on one letter-size page (A4 if that's the paper setting), like a
   photocopier's ID-copy mode. Prints true to size at 100%.
@@ -70,6 +79,10 @@ keyPassword=…
 | --- | --- |
 | `app/src/main/kotlin/app/plainscan/pdf/` | Plain-Kotlin PDF writer that embeds JPEGs as-is |
 | `…/data/DocumentStore.kt` | Documents on disk (`files/docs/<id>/meta.json` + page JPEGs), exports, signatures, ID pages |
+| `…/data/PageEnhancer.kt` | On-device clean-up: paper flattening, faint-ink recovery, straightening, edge wiping |
+| `…/ui/enhance/` | The *Mejorar página* screen |
+| `…/statement/` | Reads bank statement movements from the OCR word layout (Excel export comes next) |
+| `…/export/XlsxWriter.kt` | Minimal Excel (.xlsx) writer |
 | `…/data/PageCompressor.kt` | The resolution/quality ladder used to fit portal size limits |
 | `…/data/IdCardSheet.kt` | Lays out ID card sides at real size, draws the «Solo para trámite» mark |
 | `…/data/DocNames.kt` | `INE_Dic2026`-style names and document type detection |
