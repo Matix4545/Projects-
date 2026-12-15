@@ -1,4 +1,4 @@
-# Trámite Listo
+# EscaneaYA
 
 An ad-free document scanner for Android, built for Mexican and Latin American paperwork. Open
 the app, scan, and send: no ads, no account, no watermark. The app is in Spanish.

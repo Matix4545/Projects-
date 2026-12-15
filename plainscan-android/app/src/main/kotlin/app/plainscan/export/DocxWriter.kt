@@ -39,7 +39,7 @@ internal object OfficeFiles {
   fun coreProperties(title: String): String =
     XML_HEADER +
       "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" " +
-      "xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>${xml(title)}</dc:title><dc:creator>Trámite Listo</dc:creator>" +
+      "xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>${xml(title)}</dc:title><dc:creator>EscaneaYA</dc:creator>" +
       "</cp:coreProperties>"
 }
 

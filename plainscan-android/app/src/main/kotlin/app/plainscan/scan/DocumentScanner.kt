@@ -214,10 +214,14 @@ private fun problemFor(e: Exception): ScannerProblem {
     when (e) {
       is PlayServicesUnavailable -> "Google Play services: ${statusName(e.status)}"
       is MlKitException -> "${e.message} (code ${e.errorCode})"
-      else -> "${e.javaClass.simpleName}: ${e.message}"
+      else -> "${e.javaClass.simpleName}: ${e.message}" + where(e)
     }
   return ScannerProblem(playServicesMissing = e is PlayServicesUnavailable, detail = detail)
 }
+
+/** Where an unexpected error happened, e.g. " (MlKitContext.get)", so a screenshot of it says enough. */
+private fun where(e: Exception): String =
+  e.stackTrace.firstOrNull()?.let { " (${it.className.substringAfterLast('.')}.${it.methodName})" }.orEmpty()
 
 private fun statusName(status: Int): String =
   when (status) {

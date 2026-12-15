@@ -183,5 +183,5 @@ private fun SwitchRow(title: Int, body: Int, checked: Boolean, onChange: (Boolea
 @Preview(showBackground = true, widthDp = 400, heightDp = 800)
 @Composable
 private fun SettingsPreview() {
-  PlainScanTheme { SettingsScreen(Settings(), "1.1.0", onChange = {}, onBack = {}) }
+  PlainScanTheme { SettingsScreen(Settings(), "1.1.1", onChange = {}, onBack = {}) }
 }

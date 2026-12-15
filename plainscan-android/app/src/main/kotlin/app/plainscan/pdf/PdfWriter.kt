@@ -123,7 +123,7 @@ class PdfWriter(out: OutputStream, private val paper: PaperSize = PaperSize.FIT)
     private const val CATALOG_OBJECT = 1
     private const val PAGES_OBJECT = 2
     private const val FIRST_FREE_OBJECT = 3
-    private const val APP_NAME = "Trámite Listo"
+    private const val APP_NAME = "EscaneaYA"
 
     /** Plain decimal with a dot, whatever the phone's language: PDF requires it. */
     internal fun num(v: Double): String {

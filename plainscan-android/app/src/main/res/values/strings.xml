@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
-    <string name="app_name">Trámite Listo</string>
+    <string name="app_name">EscaneaYA</string>
     <string name="tagline">Sin anuncios. Sin cuenta. Tus escaneos se quedan en tu celular.</string>
 
     <string name="scan">Escanear</string>
@@ -9,7 +9,7 @@
     <string name="close_search">Cerrar búsqueda</string>
     <string name="settings">Ajustes</string>
     <string name="empty_title">Aún no hay escaneos</string>
-    <string name="empty_body">Toca Escanear y apunta la cámara a una hoja. Trámite Listo detecta los bordes, la endereza y la limpia. Sigue con más páginas: se guardan en orden en un solo documento.</string>
+    <string name="empty_body">Toca Escanear y apunta la cámara a una hoja. EscaneaYA detecta los bordes, la endereza y la limpia. Sigue con más páginas: se guardan en orden en un solo documento.</string>
     <string name="no_results">Nada coincide con “%1$s”</string>
     <string name="saving_scan">Guardando escaneo…</string>
     <string name="doc_summary">%1$s · %2$s · %3$s</string>
@@ -68,7 +68,7 @@
     <string name="paper_letter">Carta</string>
     <string name="settings_about">Acerca de</string>
     <string name="about_version">Versión %1$s</string>
-    <string name="about_privacy">Trámite Listo no tiene marcas de agua, ni cuenta, ni rastreo. Ni siquiera tiene permiso para usar internet: tus documentos solo salen del celular cuando tú los compartes.</string>
+    <string name="about_privacy">EscaneaYA no tiene marcas de agua, ni cuenta, ni rastreo. Ni siquiera tiene permiso para usar internet: tus documentos solo salen del celular cuando tú los compartes.</string>
 
     <string name="error_save">No se pudo guardar el escaneo.</string>
     <string name="error_generic">Algo salió mal.</string>

@@ -6,10 +6,10 @@ Idioma de la ficha: **Español (Latinoamérica) – es-419**. Puedes añadir tam
 ## Nombre de la app (máx. 30 caracteres)
 
 ```
-Trámite Listo: Escáner e INE
+EscaneaYA: Escáner INE y PDF
 ```
 
-(28 caracteres. Debajo del ícono del celular aparece solo «Trámite Listo».)
+(28 caracteres. Debajo del ícono del celular aparece solo «EscaneaYA».)
 
 ## Descripción breve (máx. 80 caracteres)
 
@@ -22,7 +22,7 @@ Escanea tu INE por los dos lados y crea PDF para el SAT. Sin marca de agua.
 ```
 Escanea, comprime y envía tus documentos para cualquier trámite en segundos. Sin marca de agua, sin anuncios y sin crear cuenta.
 
-Trámite Listo es el escáner hecho para el papeleo de México: abres la app, escaneas y lo mandas por WhatsApp. Todo se procesa en tu celular; tus documentos no se suben a ninguna nube.
+EscaneaYA es el escáner hecho para el papeleo de México: abres la app, escaneas y lo mandas por WhatsApp. Todo se procesa en tu celular; tus documentos no se suben a ninguna nube.
 
 ★ INE POR LOS DOS LADOS EN UNA SOLA HOJA
 Escanea el frente y la vuelta de tu INE, licencia, cédula o pasaporte y quedan juntos en una hoja tamaño carta, al tamaño real de la credencial, como la copia de una papelería. Imprímela al 100 % y listo.
@@ -58,7 +58,7 @@ Detección automática de bordes, recorte, enderezado y limpieza de sombras y ma
 • Abre directo en la cámara para escanear más rápido (lo puedes desactivar)
 
 ★ PRIVACIDAD DE VERDAD
-Trámite Listo ni siquiera tiene permiso para usar internet. Sin cuenta, sin rastreo y sin anuncios. Tus documentos solo salen de tu celular cuando tú los compartes.
+EscaneaYA ni siquiera tiene permiso para usar internet. Sin cuenta, sin rastreo y sin anuncios. Tus documentos solo salen de tu celular cuando tú los compartes.
 
 Requiere Android 7.0 o superior con Google Play Services.
 ```
@@ -99,7 +99,7 @@ dos primeras.
 ## Ideas para videos cortos (TikTok / Reels, 15 s)
 
 1. «Te piden copia de tu INE por los dos lados y no hay papelería cerca»: escanear frente,
-   vuelta, activar «Solo para trámite» y mandarla por WhatsApp. Cerrar con «Trámite Listo, gratis».
+   vuelta, activar «Solo para trámite» y mandarla por WhatsApp. Cerrar con «EscaneaYA, gratis».
 2. «El portal del SAT dice que tu PDF pesa más de 2 MB»: elegir «Portal SAT / IMSS» y subirlo.
 3. «Nunca más copies tu CURP letra por letra»: tocar la CURP y pegarla en un formulario.
 
