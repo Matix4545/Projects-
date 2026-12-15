@@ -83,6 +83,7 @@ fun LibraryScreen(
   saving: Boolean,
   snackbarHostState: SnackbarHostState,
   onScan: () -> Unit,
+  onTools: () -> Unit,
   onOpen: (ScanDocument) -> Unit,
   onShare: (ScanDocument) -> Unit,
   onRename: (ScanDocument, String) -> Unit,
@@ -113,6 +114,9 @@ fun LibraryScreen(
           actions = {
             IconButton(onClick = { searching = true }) {
               Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
+            }
+            IconButton(onClick = onTools) {
+              Icon(painterResource(R.drawable.ic_tools), contentDescription = stringResource(R.string.tools))
             }
             IconButton(onClick = onSettings) {
               Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings))
@@ -373,6 +377,7 @@ private fun LibraryPreview() {
       saving = false,
       snackbarHostState = remember { SnackbarHostState() },
       onScan = {},
+      onTools = {},
       onOpen = {},
       onShare = {},
       onRename = { _, _ -> },
@@ -393,6 +398,7 @@ private fun LibrarySearchPreview() {
       saving = false,
       snackbarHostState = remember { SnackbarHostState() },
       onScan = {},
+      onTools = {},
       onOpen = {},
       onShare = {},
       onRename = { _, _ -> },
@@ -413,6 +419,7 @@ private fun EmptyLibraryPreview() {
       saving = false,
       snackbarHostState = remember { SnackbarHostState() },
       onScan = {},
+      onTools = {},
       onOpen = {},
       onShare = {},
       onRename = { _, _ -> },

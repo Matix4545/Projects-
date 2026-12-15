@@ -12,3 +12,5 @@ import kotlinx.serialization.Serializable
 @Serializable data class TextKey(val id: String) : NavKey
 
 @Serializable data object SettingsKey : NavKey
+
+@Serializable data object ToolsKey : NavKey

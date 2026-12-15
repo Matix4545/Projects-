@@ -5,6 +5,11 @@ import android.content.Context
 import app.plainscan.data.AppSettings
 import app.plainscan.data.DocumentStore
 import app.plainscan.ocr.TextExtractor
+import app.plainscan.scan.PlayModules
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.api.OptionalModuleApi
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -17,21 +22,40 @@ class PlainScanApp : Application() {
   override fun onCreate() {
     super.onCreate()
     container = AppContainer(this)
+    container.prefetchModels()
   }
 }
 
 /** The app's long-lived objects. */
 class AppContainer(context: Context) {
+  private val appContext = context.applicationContext
   /** Work that should finish even if the screen that started it goes away. */
   val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   val settings = AppSettings(context)
   val store = DocumentStore(context, appScope)
-  val text = TextExtractor(context.applicationContext, store)
+  val text = TextExtractor(appContext, store)
+
+  fun getString(id: Int, vararg args: Any): String = appContext.getString(id, *args)
 
   /** Reads the text of a document in the background, if the user wants searchable text. */
   fun indexText(id: String, force: Boolean = false) {
     if (!force && !settings.current.recognizeText) return
     appScope.launch { runCatching { text.readMissing(id) } }
+  }
+
+  /**
+   * Asks Play services to fetch the scanner (and the text model) now if this phone doesn't
+   * have them yet, so the first tap on Scan doesn't have to wait for the download.
+   */
+  fun prefetchModels() {
+    appScope.launch {
+      runCatching {
+        if (PlayModules.playServicesStatus(appContext) != ConnectionResult.SUCCESS) return@runCatching
+        val scanner = GmsDocumentScanning.getClient(GmsDocumentScannerOptions.Builder().build())
+        val modules = if (settings.current.recognizeText) arrayOf<OptionalModuleApi>(scanner, text.module) else arrayOf<OptionalModuleApi>(scanner)
+        PlayModules.prefetch(appContext, *modules)
+      }
+    }
   }
 }
 

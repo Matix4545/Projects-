@@ -85,10 +85,13 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
   fun readText() {
     container.appScope.launch {
       runCatching { container.text.readMissing(id) }
-        .onFailure { e ->
-          _messages.send(if (e is TextModelNotReadyException) R.string.error_text_model else R.string.error_text)
-        }
+        .onFailure { e -> tell(if (e is TextModelNotReadyException) R.string.error_text_model else R.string.error_text) }
     }
+  }
+
+  /** Messages go out on the main thread, where the screen listens. */
+  private fun tell(message: Int) {
+    viewModelScope.launch { _messages.send(message) }
   }
 
   private suspend fun <T> work(block: suspend (ScanDocument) -> T): T? {
@@ -105,6 +108,6 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
   }
 
   private fun mutate(block: suspend () -> Unit) {
-    container.appScope.launch { runCatching { block() }.onFailure { _messages.send(R.string.error_generic) } }
+    container.appScope.launch { runCatching { block() }.onFailure { tell(R.string.error_generic) } }
   }
 }

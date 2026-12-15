@@ -26,6 +26,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.plainscan.data.safeFileName
+import app.plainscan.scan.ScannerDialogs
 import app.plainscan.scan.rememberDocumentScanner
 import app.plainscan.share.Sharing
 import app.plainscan.ui.document.DocState
@@ -35,6 +36,9 @@ import app.plainscan.ui.library.LibraryScreen
 import app.plainscan.ui.pages.PageViewerScreen
 import app.plainscan.ui.settings.SettingsScreen
 import app.plainscan.ui.text.TextScreen
+import app.plainscan.ui.tools.Tool
+import app.plainscan.ui.tools.ToolSection
+import app.plainscan.ui.tools.ToolsScreen
 import kotlinx.coroutines.launch
 
 /** A request from a home-screen shortcut to start scanning straight away. */
@@ -47,24 +51,28 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   val backStack = rememberNavBackStack(LibraryKey)
   val snackbar = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
-  val main: MainViewModel = viewModel()
+  val main: MainViewModel = viewModel { MainViewModel(container) }
   val settings by container.settings.state.collectAsStateWithLifecycle()
   val saving by main.saving.collectAsStateWithLifecycle()
 
   // Whether the scan in progress came from the "Scan & share" shortcut.
   var shareNext by rememberSaveable { mutableStateOf(false) }
+  // Whether each page of the scan in progress becomes its own document.
+  var eachPageNext by rememberSaveable { mutableStateOf(false) }
   val scanNew =
-    rememberDocumentScanner(
-      galleryImport = settings.galleryImport,
-      onScanned = { pages -> main.saveScan(pages, share = shareNext || settings.shareAfterScan) },
-      onError = { scope.launch { snackbar.showSnackbar(context.getString(R.string.error_scanner)) } },
-    )
+    rememberDocumentScanner(galleryImport = settings.galleryImport) { pages ->
+      if (eachPageNext) main.saveEachPage(pages) else main.saveScan(pages, share = shareNext || settings.shareAfterScan)
+    }
+  fun startScan(share: Boolean = false, eachPage: Boolean = false, action: () -> Unit = scanNew::launch) {
+    shareNext = share
+    eachPageNext = eachPage
+    action()
+  }
 
   LaunchedEffect(launchRequest) {
     val request = launchRequest ?: return@LaunchedEffect
     while (backStack.size > 1) backStack.removeLastOrNull()
-    shareNext = request.shareAfter
-    scanNew()
+    startScan(share = request.shareAfter)
     onLaunchHandled()
   }
 
@@ -73,8 +81,14 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
       when (event) {
         is MainEvent.Saved -> {
           shareNext = false
+          while (backStack.size > 1) backStack.removeLastOrNull()
           backStack.add(DocumentKey(event.id))
           event.pdf?.let { Sharing.sharePdf(context, it, event.name) }
+        }
+        is MainEvent.SavedMany -> {
+          eachPageNext = false
+          while (backStack.size > 1) backStack.removeLastOrNull()
+          snackbar.showSnackbar(context.resources.getQuantityString(R.plurals.saved_documents, event.count, event.count))
         }
         is MainEvent.Failed -> snackbar.showSnackbar(context.getString(event.message))
       }
@@ -89,17 +103,15 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
       entryProvider {
         entry<LibraryKey> {
           var query by rememberSaveable { mutableStateOf("") }
-          val documents by container.store.documents.collectAsStateWithLifecycle()
+          val documents by main.documents.collectAsStateWithLifecycle()
           LibraryScreen(
             documents = documents,
             query = query,
             onQueryChange = { query = it },
             saving = saving,
             snackbarHostState = snackbar,
-            onScan = {
-              shareNext = false
-              scanNew()
-            },
+            onScan = { startScan() },
+            onTools = { backStack.add(ToolsKey) },
             onOpen = { backStack.add(DocumentKey(it.id)) },
             onShare = { doc ->
               scope.launch {
@@ -138,6 +150,27 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
         entry<TextKey> { key ->
           TextRoute(id = key.id, snackbar = snackbar, onBack = { backStack.removeLastOrNull() }, onClose = { backStack.remove(key) })
         }
+        entry<ToolsKey> {
+          ToolsScreen(
+            sections =
+              listOf(
+                ToolSection(
+                  R.string.tools_scan,
+                  listOf(
+                    Tool(R.drawable.ic_batch, R.string.batch_scan, R.string.batch_scan_body) { startScan() },
+                    Tool(R.drawable.ic_split, R.string.split_scan, R.string.split_scan_body) { startScan(eachPage = true) },
+                    Tool(R.drawable.ic_image, R.string.import_pictures, R.string.import_pictures_body) {
+                      startScan(action = scanNew::pickPictures)
+                    },
+                    Tool(R.drawable.ic_camera, R.string.take_photo, R.string.take_photo_body) {
+                      startScan(action = scanNew::takePhoto)
+                    },
+                  ),
+                )
+              ),
+            onBack = { backStack.removeLastOrNull() },
+          )
+        }
         entry<SettingsKey> {
           SettingsScreen(
             settings = settings,
@@ -148,6 +181,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
         }
       },
   )
+  ScannerDialogs(scanNew)
 }
 
 /** Shows [content] once document [id] is loaded; calls [onMissing] if it no longer exists. */
@@ -184,12 +218,8 @@ private fun DocumentRoute(
   DocumentLoader(id, onMissing = onClose) { vm, doc ->
     val busy by vm.busy.collectAsStateWithLifecycle()
     LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(context.getString(it)) } }
-    val addPages =
-      rememberDocumentScanner(
-        galleryImport = settings.galleryImport,
-        onScanned = vm::addPages,
-        onError = { scope.launch { snackbar.showSnackbar(context.getString(R.string.error_scanner)) } },
-      )
+    val addPages = rememberDocumentScanner(galleryImport = settings.galleryImport, onScanned = vm::addPages)
+    ScannerDialogs(addPages)
     val saveToDevice =
       rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null) {
@@ -207,7 +237,7 @@ private fun DocumentRoute(
       onSharePdf = { scope.launch { vm.exportPdf()?.let { Sharing.sharePdf(context, it, doc.name) } } },
       onShareImages = { scope.launch { vm.exportImages()?.let { Sharing.shareImages(context, it, doc.name) } } },
       onText = onText,
-      onAddPages = addPages,
+      onAddPages = addPages::launch,
       onSave = { saveToDevice.launch(safeFileName(doc.name) + ".pdf") },
       onPrint = { scope.launch { vm.exportPdf()?.let { Sharing.print(context, it, doc.name, doc.pageCount) } } },
       onRename = vm::rename,

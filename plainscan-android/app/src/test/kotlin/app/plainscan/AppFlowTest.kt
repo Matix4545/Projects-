@@ -2,6 +2,8 @@ package app.plainscan
 
 import android.content.Intent
 import android.net.Uri
+import android.provider.MediaStore
+import androidx.lifecycle.ViewModelProvider
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -150,11 +152,53 @@ class AppFlowTest {
   }
 
   @Test
-  fun scannerErrorIsShownInsteadOfCrashing() {
-    // Robolectric has no Google Play services, so the scanner can't open: the user gets a message.
+  fun withoutPlayServicesYouCanStillTakeAPhoto() {
+    // Robolectric has no working Google Play services, so the scanner can't open. Instead of a dead
+    // end, the user is told why and can use the camera app or pick pictures.
     waitForText("No scans yet")
     scanButton().performClick()
-    waitForText("The scanner couldn’t start. It needs an up-to-date Google Play services.")
+    waitForText("The scanner couldn’t start")
+    // The technical reason is shown too, so it can be reported.
+    rule.onNodeWithText("Details: ", substring = true).assertExists()
+    rule.onNodeWithText("Pick pictures").assertExists()
+
+    rule.onNodeWithText("Take a photo").performClick()
+    val shadow = shadowOf(rule.activity)
+    rule.waitUntil(5_000) { shadow.peekNextStartedActivity() != null }
+    val capture = shadow.nextStartedActivity
+    assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, capture.action)
+    @Suppress("DEPRECATION") val output = capture.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT)!!
+    assertEquals("app.plainscan.files", output.authority)
+    assertTrue(output.toString(), output.path!!.startsWith("/capture/"))
+    rule.onNodeWithText("The scanner couldn’t start").assertDoesNotExist()
+  }
+
+  @Test
+  fun toolsOfferBatchScanAndImport() {
+    waitForText("No scans yet")
+    rule.onNodeWithContentDescription("Tools").performClick()
+    waitForText("Batch scan")
+    rule.onNodeWithText("One document per page").assertExists()
+    rule.onNodeWithText("Import pictures").assertExists()
+    rule.onNodeWithText("Take a photo").assertExists()
+    rule.onNodeWithText("Batch scan").performClick()
+    // No Play services here, so the scanner explains itself rather than crashing.
+    waitForText("The scanner couldn’t start")
+  }
+
+  @Test
+  fun oneDocumentPerPage() {
+    waitForText("No scans yet")
+    // The screen has already created it, so no factory is needed to fetch it.
+    val main = ViewModelProvider(rule.activity)[MainViewModel::class.java]
+    val pages = List(3) { fakeScanPage(rule.activity, "receipt-$it") }
+    rule.runOnUiThread { main.saveEachPage(pages) }
+    waitForText("Saved 3 documents")
+    val docs = container.store.documents.value!!
+    assertEquals(3, docs.size)
+    assertTrue(docs.all { it.pageCount == 1 })
+    // Newest first, so the list reads (1), (2), (3) from the top.
+    assertEquals(listOf("(1)", "(2)", "(3)"), docs.map { it.name.substringAfterLast(' ') })
   }
 
   @Test

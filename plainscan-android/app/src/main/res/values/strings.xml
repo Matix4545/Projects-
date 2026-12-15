@@ -10,7 +10,7 @@
     <string name="close_search">Close search</string>
     <string name="settings">Settings</string>
     <string name="empty_title">No scans yet</string>
-    <string name="empty_body">Tap Scan and point your camera at a page. PlainScan finds the edges, straightens and cleans it up, and saves it here.</string>
+    <string name="empty_body">Tap Scan and point your camera at a page. PlainScan finds the edges, straightens and cleans it up. Keep going for more pages: they’re saved in order as one document.</string>
     <string name="no_results">Nothing matches “%1$s”</string>
     <string name="saving_scan">Saving scan…</string>
     <string name="default_doc_name">Scan %1$s</string>
@@ -76,7 +76,6 @@
     <string name="about_privacy">PlainScan has no ads, no account and no tracking. It doesn’t even have permission to use the internet, so your documents only leave this phone when you share them.</string>
 
     <!-- Errors -->
-    <string name="error_scanner">The scanner couldn’t start. It needs an up-to-date Google Play services.</string>
     <string name="error_save">Couldn’t save the scan.</string>
     <string name="error_generic">Something went wrong.</string>
     <string name="error_text_model">Getting text recognition ready on this phone. Try again in a minute.</string>
@@ -87,4 +86,31 @@
     <string name="shortcut_scan_long">Scan a document</string>
     <string name="shortcut_share_short">Scan &amp; share</string>
     <string name="shortcut_share_long">Scan and share right away</string>
+    <!-- Scanner availability -->
+    <string name="scanner_preparing_title">Getting the scanner ready</string>
+    <string name="scanner_preparing_body">Google Play services is downloading the scanner. This happens only once and usually takes under a minute.</string>
+    <string name="scanner_problem_title">The scanner couldn’t start</string>
+    <string name="scanner_problem_body">Google’s scanner runs inside Google Play services and isn’t available right now. Make sure you’re online and try again in a minute. You can also take a photo or pick pictures instead.</string>
+    <string name="scanner_missing_body">The scanner needs an up-to-date Google Play services, which this phone doesn’t have. You can still take a photo or pick pictures.</string>
+    <string name="scanner_problem_detail">Details: %1$s</string>
+    <string name="try_again">Try again</string>
+    <string name="take_photo">Take a photo</string>
+    <string name="take_photo_body">Use your camera app for a quick photo of a page, without edge detection.</string>
+    <string name="pick_pictures">Pick pictures</string>
+    <string name="no_camera_app">No camera app found.</string>
+
+    <!-- Tools -->
+    <string name="tools">Tools</string>
+    <string name="tools_scan">Scan</string>
+    <string name="batch_scan">Batch scan</string>
+    <string name="batch_scan_body">Scan page after page in one go. They’re saved in order as one PDF.</string>
+    <string name="split_scan">One document per page</string>
+    <string name="split_scan_body">For a stack of receipts or cards: each page you scan is saved as its own document.</string>
+    <string name="import_pictures">Import pictures</string>
+    <string name="import_pictures_body">Turn photos already on your phone into one document.</string>
+    <string name="batch_doc_name">%1$s (%2$d)</string>
+    <plurals name="saved_documents">
+        <item quantity="one">Saved %d document</item>
+        <item quantity="other">Saved %d documents</item>
+    </plurals>
 </resources>

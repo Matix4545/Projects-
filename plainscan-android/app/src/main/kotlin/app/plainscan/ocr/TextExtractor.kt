@@ -3,27 +3,21 @@ package app.plainscan.ocr
 import android.content.Context
 import app.plainscan.data.DocumentStore
 import app.plainscan.data.Images
-import com.google.android.gms.common.moduleinstall.InstallStatusListener
-import com.google.android.gms.common.moduleinstall.ModuleInstall
-import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
-import com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate
-import com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate.InstallState
+import app.plainscan.scan.PlayModules
+import com.google.android.gms.common.api.OptionalModuleApi
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
-import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** The on-device text model isn't on this phone yet; Play services is fetching it. */
 class TextModelNotReadyException : Exception("Text recognition model is not ready yet")
@@ -64,7 +58,9 @@ class TextExtractor(private val context: Context, private val store: DocumentSto
 
   private suspend fun recognize(file: File): String? {
     val bitmap = withContext(Dispatchers.IO) { Images.decodeSampled(file, MAX_SIDE) } ?: return null
-    return recognizer.process(InputImage.fromBitmap(bitmap, 0)).await().text
+    val result = recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
+    // Keep paragraphs apart with a blank line; lines within a paragraph stay as they are.
+    return result.textBlocks.joinToString("\n\n") { block -> block.lines.joinToString("\n") { it.text } }
   }
 
   /**
@@ -73,45 +69,14 @@ class TextExtractor(private val context: Context, private val store: DocumentSto
    */
   private suspend fun ensureModel(): Boolean {
     if (modelReady) return true
-    val client = ModuleInstall.getClient(context)
-    if (client.areModulesAvailable(recognizer).await().areModulesAvailable()) {
-      modelReady = true
-      return true
-    }
-    val installed =
-      withTimeoutOrNull(MODEL_WAIT_MS) {
-        suspendCancellableCoroutine { cont ->
-          val listener =
-            object : InstallStatusListener {
-              override fun onInstallStatusUpdated(update: ModuleInstallStatusUpdate) {
-                val done =
-                  when (update.installState) {
-                    InstallState.STATE_COMPLETED -> true
-                    InstallState.STATE_FAILED, InstallState.STATE_CANCELED -> false
-                    else -> return
-                  }
-                client.unregisterListener(this)
-                if (cont.isActive) cont.resume(done)
-              }
-            }
-          cont.invokeOnCancellation { client.unregisterListener(listener) }
-          client
-            .installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).setListener(listener).build())
-            .addOnSuccessListener { response ->
-              if (response.areModulesAlreadyInstalled()) {
-                client.unregisterListener(listener)
-                if (cont.isActive) cont.resume(true)
-              }
-            }
-            .addOnFailureListener {
-              client.unregisterListener(listener)
-              if (cont.isActive) cont.resume(false)
-            }
-        }
-      } ?: false
-    modelReady = installed
-    return installed
+    modelReady = PlayModules.available(context, recognizer) == true ||
+      PlayModules.install(context, recognizer, timeoutMs = MODEL_WAIT_MS)
+    return modelReady
   }
+
+  /** The recognizer as a Play services module, so it can be fetched ahead of time. */
+  val module: OptionalModuleApi
+    get() = recognizer
 
   private companion object {
     // Plenty for printed text; larger images only cost time and memory.
