@@ -36,6 +36,10 @@ data class ScanDocument(
   val pageCount: Int
     get() = pages.size
 
+  /** The name as shown on screen, without underscores. */
+  val title: String
+    get() = DocNames.pretty(name)
+
   /** The ID card layout, while its page is still in the document unchanged. */
   val activeIdCard: IdCard?
     get() = idCard?.takeIf { it.sheet in pages }
@@ -56,16 +60,19 @@ data class ScanDocument(
   val fullText: String
     get() = pages.mapNotNull { pageText[it]?.trim()?.takeIf(String::isNotEmpty) }.joinToString("\n\n")
 
-  fun matches(query: String): Boolean {
+  /** Whether the name (or, with [inText], the text on the pages) contains [query]. */
+  fun matches(query: String, inText: Boolean = true): Boolean {
     val q = query.trim()
     if (q.isEmpty()) return true
-    return name.contains(q, ignoreCase = true) || pageText.values.any { it.contains(q, ignoreCase = true) }
+    return nameMatches(q) || (inText && pageText.values.any { it.contains(q, ignoreCase = true) })
   }
+
+  private fun nameMatches(q: String) = name.contains(q, ignoreCase = true) || title.contains(q, ignoreCase = true)
 
   /** A short piece of the page text around [query], or null when only the name matches. */
   fun snippet(query: String, radius: Int = 40): String? {
     val q = query.trim()
-    if (q.isEmpty() || name.contains(q, ignoreCase = true)) return null
+    if (q.isEmpty() || nameMatches(q)) return null
     for (page in pages) {
       val text = pageText[page] ?: continue
       val at = text.indexOf(q, ignoreCase = true)

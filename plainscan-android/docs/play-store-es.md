@@ -14,59 +14,43 @@ EscaneaYA: Escáner INE y PDF
 ## Descripción breve (máx. 80 caracteres)
 
 ```
-Escanea tu INE por los dos lados y crea PDF para el SAT. Sin marca de agua.
+Escanea y manda PDF por WhatsApp. Sin anuncios ni marca de agua. INE y banco.
 ```
 
 ## Descripción completa (máx. 4000 caracteres)
 
 ```
-Escanea, comprime y envía tus documentos para cualquier trámite en segundos. Sin marca de agua, sin anuncios y sin crear cuenta.
+Escanea tus documentos y mándalos por WhatsApp en segundos. Sin anuncios, sin marca de agua y sin crear cuenta.
 
-EscaneaYA es el escáner hecho para el papeleo de México: abres la app, escaneas y lo mandas por WhatsApp. Todo se procesa en tu celular; tus documentos no se suben a ninguna nube.
+EscaneaYA es el escáner hecho para el papeleo de México y Latinoamérica. Todo se procesa en tu celular: tus documentos no se suben a ninguna nube.
 
-★ ESCANEOS QUE SE VEN COMO COPIA
-Cada escaneo sale limpio en automático: fondo blanco parejo, sin sombras ni papel amarillento, texto negro y nítido, la hoja derecha aunque la foto saliera chueca y sin orillas oscuras de la mesa.
+GRATIS, SIN LÍMITE DE PÁGINAS
+★ Escanea con detección automática de bordes, una hoja o veinte seguidas en un solo PDF.
+★ Cada escaneo sale limpio: fondo blanco parejo, sin sombras ni papel amarillento, texto nítido, la hoja derecha y sin orillas de la mesa.
+★ Nombres claros: Recibo_Luz_Dic2026.pdf en lugar de Scan_20261215_001. Reconoce recibos, constancias, actas, estados de cuenta y más.
+★ Manda el PDF directo por WhatsApp, compártelo, guárdalo o imprímelo.
+★ Ordena, gira y borra páginas. Busca por nombre y filtra por identidad, recibos, banco, fiscal o trabajo.
 
-★ RESTAURA RECIBOS VIEJOS Y DESTEÑIDOS
-¿Un ticket que ya casi no se lee o una copia borrosa? Toca «Mejorar» y elige B/N Fuerte: el texto vuelve a verse oscuro. La app solo aclara y oscurece lo que ya está en la foto; nunca inventa letras ni números. Siempre puedes volver a la foto original.
+CON ESCANEAYA PRO (SUSCRIPCIÓN)
+★ ESTADOS DE CUENTA A EXCEL: escanea el estado de cuenta o importa el PDF del banco. Los movimientos salen en columnas: fecha, descripción, referencia, cargo, abono y saldo, con totales. La app comprueba que saldo inicial, cargos y abonos cuadren con el saldo final y te marca los renglones que conviene revisar. Pensado para contadores y negocios.
+★ INE Y PASAPORTE: frente y vuelta en una sola hoja, al tamaño real de la credencial, como la copia de una papelería.
+★ MARCA «SOLO PARA TRÁMITE»: cruza tu identificación con una marca y la fecha para que la copia no sirva para otra cosa.
+★ RESCATA RECIBOS VIEJOS: oscurece la tinta desteñida de tickets y copias borrosas. Solo aclara y oscurece lo que ya está en la foto; nunca inventa letras ni números.
+★ EDITA PÁGINAS: marcador, pluma, texto, tapa datos privados para siempre y limpia manchas.
+★ FIRMA con el dedo y ponla donde haga falta.
+★ COPIA TU CURP, RFC Y CLABE con un toque. Solo muestra datos que pasan la validación del dígito verificador.
+★ PDF LIGERO: menos de 2 MB para portales o menos de 1 MB para correo, sin que el texto deje de leerse.
+★ IMPORTA PDF Y FOTOS, une documentos y sepáralos por página.
+★ CONVIERTE a Word o a imágenes JPG, y busca dentro del texto de tus documentos.
+★ CANDADO: abre la app con tu huella, tu rostro o el PIN del celular.
 
-★ INE POR LOS DOS LADOS EN UNA SOLA HOJA
-Escanea el frente y la vuelta de tu INE, licencia, cédula o pasaporte y quedan juntos en una hoja tamaño carta, al tamaño real de la credencial, como la copia de una papelería. Imprímela al 100 % y listo.
-
-★ MARCA «SOLO PARA TRÁMITE»
-Con un toque, cruza la credencial con una marca transparente y la fecha del día. Así tu copia no sirve para otra cosa y proteges tu identidad. Puedes cambiar el texto, por ejemplo «SOLO PARA TRÁMITE BANCARIO».
-
-★ COMPRIME EL PDF PARA EL PORTAL
-¿El portal del SAT, IMSS, Infonavit o tu escuela solo acepta archivos de menos de 2 MB? Elige «Portal SAT / IMSS» y la app reduce el PDF lo justo, sin que el texto deje de leerse. También hay un modo «Correo / WhatsApp» de menos de 1 MB.
-
-★ ENVÍO DIRECTO POR WHATSAPP
-El botón principal manda el PDF directo al chat de WhatsApp. Sin menús de más.
-
-★ NOMBRES CLAROS, NO «Scan_20261215_001»
-Tus archivos se llaman INE_Dic2026.pdf, Recibo_Luz_Dic2026.pdf o Constancia_SAT_Dic2026.pdf. La app reconoce recibos de CFE, Telmex, agua y gas, constancias del SAT, actas, CURP, estados de cuenta, facturas y más. Los nombres no llevan acentos ni espacios, así que todos los portales los aceptan.
-
-★ COPIA TU CURP, RFC Y CLABE CON UN TOQUE
-La app lee el texto de tus documentos y encuentra tu CURP, RFC, CLABE interbancaria, NSS del IMSS y clave de elector. Toca el dato y queda copiado, sin errores de dedo. Solo muestra datos que pasan la validación oficial (dígito verificador).
-
-★ FIRMA CON EL DEDO
-Dibuja tu firma una vez y ponla en cualquier página: arrástrala, ajusta el tamaño y elige tinta negra o azul.
-
-★ ESCANEO POR LOTES
-Escanea 15 páginas seguidas y quedan en un solo PDF, en orden. O guarda cada hoja como un documento aparte, ideal para un montón de tickets.
-
-★ ESCÁNER INTELIGENTE
-Detección automática de bordes, captura automática y recorte. También puedes importar fotos de la galería.
-
-★ MÁS
-• Busca tus documentos por el texto que contienen
-• Exporta a Word para editar el texto
-• Comparte como imágenes, guarda en el celular o imprime
-• Abre directo en la cámara para escanear más rápido (lo puedes desactivar)
-
-★ PRIVACIDAD DE VERDAD
+PRIVACIDAD DE VERDAD
 EscaneaYA ni siquiera tiene permiso para usar internet. Sin cuenta, sin anuncios y sin rastreadores de publicidad. Tus documentos solo salen de tu celular cuando tú los compartes.
 
-EscaneaYA es una app independiente: no está afiliada al INE, al SAT, al IMSS, al Infonavit ni a ninguna dependencia de gobierno. Los trámites se hacen en el portal oficial de cada dependencia.
+SOBRE LA SUSCRIPCIÓN
+EscaneaYA Pro es opcional, mensual o anual. El precio de tu país aparece en la app antes de pagar. Google Play hace el cobro y la suscripción se renueva sola hasta que la canceles en Google Play → Pagos y suscripciones. Si la cancelas, tus documentos se quedan en tu celular.
+
+EscaneaYA es una app independiente: no está afiliada al INE, al SAT, al IMSS, a ningún banco ni a ninguna dependencia de gobierno. Los trámites se hacen en el portal oficial de cada dependencia.
 
 Requiere Android 7.0 o superior con Google Play Services.
 ```
@@ -80,11 +64,12 @@ Requiere Android 7.0 o superior con Google Play Services.
 
 escáner sin marca de agua · escanear INE dos lados · INE frente y vuelta · comprimir PDF para trámite ·
 PDF menos de 2 MB · portal SAT · IMSS · Infonavit · constancia de situación fiscal · CURP · RFC · CLABE ·
-comprobante de domicilio · recibo de luz · firma digital · escáner PDF · enviar por WhatsApp
+comprobante de domicilio · recibo de luz · firma · escáner PDF · enviar por WhatsApp ·
+estado de cuenta a Excel · PDF a Excel · escáner para contadores
 
 Google Play no tiene un campo de palabras clave: las toma del nombre, la descripción breve y la completa.
-Por eso las más importantes («escáner», «INE», «PDF», «SAT», «sin marca de agua») están en las
-dos primeras.
+Por eso las más importantes («escáner», «INE», «PDF», «sin marca de agua», «WhatsApp») están en
+las dos primeras.
 
 ## Capturas de pantalla (teléfono, 1080 × 1920)
 
@@ -92,17 +77,20 @@ Listas en `docs/play/`, en este orden. Se generan con documentos inventados:
 `./gradlew :app:testDebugUnitTest --tests '*StoreScreenshots*' -PscreenshotsDir=<carpeta>` y luego
 `python3 tools/frame_listing.py <carpeta> docs/play-store-icon-512.png docs/play`.
 
-1. `captura-1.png`: «Sin anuncios ni marca de agua» (biblioteca)
-2. `captura-2.png`: «Escaneos que se ven como copia» (antes y después de un recibo con sombra)
-3. `captura-3.png`: «Tu INE por los dos lados en una hoja» (INE con la marca «Solo para trámite»)
-4. `captura-4.png`: «Mándalo directo por WhatsApp» (documento con el botón de WhatsApp)
-5. `captura-5.png`: «Copia tu CURP, RFC y CLABE» (Datos encontrados)
-6. `captura-6.png`: «Recibos viejos, otra vez legibles» (Mejorar página en B/N Fuerte)
+1. `captura-1.png`: «Escanea tu papeleo y mándalo ya» (inicio)
+2. `captura-2.png`: «Fotos chuecas, copias limpias» (antes y después de un recibo con sombra)
+3. `captura-3.png`: «Tu estado de cuenta en Excel» (movimientos y «Cuadra al centavo»)
+4. `captura-4.png`: «Tu INE completa en una sola hoja» (con la marca «Solo para trámite»)
+5. `captura-5.png`: «Recibos viejos, otra vez legibles» (Mejorar página en B/N Fuerte)
+6. `captura-6.png`: «Tapa tus datos antes de mandar» (editor de páginas)
+7. `captura-7.png`: «Copia tu CURP, RFC y CLABE» (datos encontrados)
+
+Las que muestran funciones de pago llevan la etiqueta «Con EscaneaYA Pro», como pide Google.
 
 ## Gráfico destacado
 
-`docs/play/grafico-destacado-1024x500.png` (1024 × 500): ícono, nombre, «Escanea, limpia y manda
-por WhatsApp en segundos» y el antes y después.
+`docs/play/grafico-destacado-1024x500.png` (1024 × 500): ícono, nombre, «Tu papeleo, limpio y
+enviado por WhatsApp en segundos» y el antes y después.
 
 ## Ícono de alta resolución
 
@@ -119,7 +107,8 @@ envía Google Play Services (ML Kit, el escáner y el lector de texto): datos t�
   obligatorio, propósito **Estadísticas**.
 - **ID del dispositivo u otros ID:** recopilado, no compartido, no efímero, obligatorio, propósito
   **Estadísticas**.
-- Nada más: las fotos, los documentos y su texto se procesan en el celular y no se envían.
+- Nada más: las fotos, los documentos y su texto se procesan en el celular y no se envían. El cobro
+  de Pro lo hace Google Play; la app solo consulta en el celular si la suscripción está activa.
 - Política de privacidad: `docs/privacidad.md` (y `docs/privacidad.html` para publicarla como
   página). Debe decir lo mismo que este formulario.
 
@@ -128,22 +117,25 @@ Paso a paso completo en [`publicar-en-play.md`](publicar-en-play.md).
 ## Ideas para videos cortos (TikTok / Reels, 15 s)
 
 1. «Te piden copia de tu INE por los dos lados y no hay papelería cerca»: escanear frente,
-   vuelta, activar «Solo para trámite» y mandarla por WhatsApp. Cerrar con «EscaneaYA, gratis».
-2. «El portal del SAT dice que tu PDF pesa más de 2 MB»: elegir «Portal SAT / IMSS» y subirlo.
+   vuelta, activar «Solo para trámite» y mandarla por WhatsApp. Cerrar con «EscaneaYA».
+2. «El portal del SAT dice que tu PDF pesa más de 2 MB»: elegir «SAT / IMSS» y subirlo.
 3. «Nunca más copies tu CURP letra por letra»: tocar la CURP y pegarla en un formulario.
+4. «Contador: deja de capturar estados de cuenta a mano»: importar el PDF, ver «Cuadra al centavo»
+   y abrir el Excel.
 
-## Nota sobre precios y anuncios
+## Gratis y Pro
 
-Esta versión es **100 % gratuita, sin anuncios y sin compras**. La propuesta de
-cobrar Pro ($199–249 MXN al año o $399–499 MXN de por vida) y mostrar un banner en la versión
-gratuita requiere:
+| Gratis | EscaneaYA Pro |
+| --- | --- |
+| Escanear sin límite de páginas, tomar una foto | Estados de cuenta a Excel |
+| Limpieza automática y nombres automáticos | INE y pasaporte en una hoja, marca «Solo para trámite» |
+| Sin marca de agua ni anuncios | Rescatar recibos, editar páginas, firmar |
+| Mandar por WhatsApp, compartir, guardar, imprimir | Texto, CURP/RFC/CLABE, Word y JPG |
+| Ordenar, girar y borrar páginas | PDF ligero, importar PDF y fotos, unir y separar |
+| Buscar por nombre | Buscar dentro del texto, candado |
 
-1. Una cuenta de Google Play Console con perfil de pagos (comerciante) para México.
-2. Integrar Google Play Billing (los productos se crean en Play Console).
-3. Para anuncios: un SDK de anuncios y el **permiso de internet**, que hoy la app no tiene a
-   propósito. Agregarlo rompe la promesa «ni siquiera tiene permiso para usar internet» y
-   obliga a cambiar el formulario de Seguridad de los datos.
-
-Si se agrega Pro más adelante, la recomendación es dejar gratis todo lo que diferencia a la app
-frente a CamScanner (sin marca de agua, INE en una hoja, compresión para portales, envío por
-WhatsApp) y quitar de esta ficha la frase «sin anuncios» solo si de verdad se agregan.
+- La lista vive en `app/src/main/kotlin/app/plainscan/pro/ProFeature.kt` y las puertas en
+  `Navigation.kt`: pasar una función a gratis es quitar su `withPro(…)`.
+- No pongas precios en la descripción: cambian por país y Google los muestra en la ficha.
+- No agregues anuncios: necesitan el permiso de internet y romperían la promesa «ni siquiera tiene
+  permiso para usar internet».

@@ -5,26 +5,14 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,16 +27,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
 import app.plainscan.data.ScanDocument
+import app.plainscan.ui.common.BarIcon
+import app.plainscan.ui.common.BottomPanel
 import app.plainscan.ui.common.ConfirmDeleteDialog
+import app.plainscan.ui.common.InkTopBar
+import app.plainscan.ui.common.LightTable
 import app.plainscan.ui.common.PageImage
+import app.plainscan.ui.common.TableTool
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageViewerScreen(
   doc: ScanDocument,
@@ -59,6 +50,8 @@ fun PageViewerScreen(
   onDelete: (String) -> Unit,
   onSign: (String) -> Unit,
   onEnhance: (String) -> Unit,
+  onEdit: (String) -> Unit,
+  pro: Boolean,
   snackbarHostState: SnackbarHostState? = null,
   modifier: Modifier = Modifier,
 ) {
@@ -75,55 +68,69 @@ fun PageViewerScreen(
   val current = pager.currentPage.coerceIn(0, (doc.pageCount - 1).coerceAtLeast(0))
   val currentPage = doc.pages.getOrNull(current)
 
-  Scaffold(
-    modifier = modifier,
-    snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
-    topBar = {
-      TopAppBar(
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+  LightTable {
+    Scaffold(
+      modifier = modifier,
+      snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
+      topBar = {
+        InkTopBar(title = stringResource(R.string.page_of, current + 1, doc.pageCount), subtitle = doc.title, onBack = onBack) {
+          if (doc.pageCount > 1) {
+            BarIcon(
+              R.drawable.ic_chevron_left,
+              stringResource(R.string.move_earlier),
+              {
+                currentPage?.let {
+                  follow = it
+                  onMove(it, -1)
+                }
+              },
+              enabled = current > 0,
+            )
+            BarIcon(
+              R.drawable.ic_chevron_right,
+              stringResource(R.string.move_later),
+              {
+                currentPage?.let {
+                  follow = it
+                  onMove(it, 1)
+                }
+              },
+              enabled = current < doc.pageCount - 1,
+            )
           }
-        },
-        title = { Text(stringResource(R.string.page_of, current + 1, doc.pageCount)) },
-      )
-    },
-    bottomBar = {
-      Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(
-          Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
-          horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-          val page = currentPage
-          ToolButton(R.drawable.ic_enhance, R.string.enhance, enabled = page != null) { page?.let(onEnhance) }
-          ToolButton(R.drawable.ic_signature, R.string.sign, enabled = page != null) { page?.let(onSign) }
-          ToolButton(R.drawable.ic_rotate, R.string.rotate, enabled = page != null) { page?.let(onRotate) }
-          ToolButton(R.drawable.ic_chevron_left, R.string.move_earlier, enabled = page != null && current > 0) {
-            page?.let {
-              follow = it
-              onMove(it, -1)
-            }
-          }
-          ToolButton(R.drawable.ic_chevron_right, R.string.move_later, enabled = page != null && current < doc.pageCount - 1) {
-            page?.let {
-              follow = it
-              onMove(it, 1)
-            }
-          }
-          ToolButton(R.drawable.ic_delete, R.string.delete, enabled = page != null) { deleting = page }
         }
-      }
-    },
-  ) { padding ->
-    HorizontalPager(
-      state = pager,
-      key = { doc.pages.getOrNull(it) ?: it },
-      beyondViewportPageCount = 1,
-      modifier = Modifier.padding(padding).fillMaxSize(),
-    ) { index ->
-      val page = doc.pages.getOrNull(index)
-      if (page != null) {
-        ZoomablePage { PageImage(doc.pageFile(page), maxSide = 2400, contentDescription = stringResource(R.string.page_number, index + 1), modifier = Modifier.fillMaxSize().padding(12.dp)) }
+      },
+      bottomBar = {
+        BottomPanel {
+          Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            val page = currentPage
+            val tool = Modifier.weight(1f)
+            TableTool(R.drawable.ic_enhance, stringResource(R.string.enhance), { page?.let(onEnhance) }, tool, enabled = page != null, pro = !pro)
+            TableTool(R.drawable.ic_marker, stringResource(R.string.edit), { page?.let(onEdit) }, tool, enabled = page != null, pro = !pro)
+            TableTool(R.drawable.ic_signature, stringResource(R.string.sign), { page?.let(onSign) }, tool, enabled = page != null, pro = !pro)
+            TableTool(R.drawable.ic_rotate, stringResource(R.string.rotate), { page?.let(onRotate) }, tool, enabled = page != null)
+            TableTool(R.drawable.ic_delete, stringResource(R.string.delete), { deleting = page }, tool, enabled = page != null)
+          }
+        }
+      },
+    ) { padding ->
+      HorizontalPager(
+        state = pager,
+        key = { doc.pages.getOrNull(it) ?: it },
+        beyondViewportPageCount = 1,
+        modifier = Modifier.padding(padding).fillMaxSize(),
+      ) { index ->
+        val page = doc.pages.getOrNull(index)
+        if (page != null) {
+          ZoomablePage {
+            PageImage(
+              doc.pageFile(page),
+              maxSide = 2400,
+              contentDescription = stringResource(R.string.page_number, index + 1),
+              modifier = Modifier.fillMaxSize().padding(14.dp),
+            )
+          }
+        }
       }
     }
   }
@@ -135,17 +142,6 @@ fun PageViewerScreen(
       onDismiss = { deleting = null },
       onConfirm = { onDelete(page) },
     )
-  }
-}
-
-@Composable
-private fun ToolButton(icon: Int, label: Int, enabled: Boolean, onClick: () -> Unit) {
-  // Six tools share the bar, so they keep their padding small.
-  TextButton(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      Icon(painterResource(icon), contentDescription = null)
-      Text(stringResource(label), style = MaterialTheme.typography.labelSmall, maxLines = 1)
-    }
   }
 }
 

@@ -20,6 +20,16 @@ val keystoreProps =
     if (f.exists()) f.inputStream().use { load(it) }
   }
 
+val proUnlocked = (project.findProperty("proUnlocked") as String?).toBoolean()
+
+// What goes to Google Play must never have Pro open for everyone.
+if (proUnlocked) {
+  gradle.taskGraph.whenReady {
+    val bundle = allTasks.firstOrNull { it.project == project && it.name.startsWith("bundle") && it.name.endsWith("Release") }
+    if (bundle != null) throw GradleException("Don't build a bundle for Google Play with -PproUnlocked=true")
+  }
+}
+
 android {
   namespace = "app.plainscan"
   compileSdk {
@@ -31,8 +41,12 @@ android {
     applicationId = "com.escaneaya.app"
     minSdk = 24
     targetSdk = 37
-    versionCode = 6
-    versionName = "1.2.1"
+    versionCode = 7
+    versionName = "1.3.0"
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    // `-PproUnlocked=true` makes a copy with EscaneaYA Pro open, for trying it by hand before
+    // the subscription exists in Play Console. Bundles for Google Play refuse it (see below).
+    buildConfigField("boolean", "PRO_UNLOCKED", proUnlocked.toString())
   }
 
   signingConfigs {
@@ -70,6 +84,7 @@ android {
     unitTests.isIncludeAndroidResources = true
     // `-PscreenshotsDir=/some/folder` makes StoreScreenshots save Google Play screenshots there.
     unitTests.all { test ->
+      test.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 3)
       (project.findProperty("screenshotsDir") as String?)?.let { test.systemProperty("screenshots.dir", it) }
     }
   }
@@ -106,6 +121,9 @@ dependencies {
   implementation(libs.mlkit.text.recognition)
   implementation(libs.play.services.base)
   implementation(libs.kotlinx.coroutines.play.services)
+  // EscaneaYA Pro, sold through Google Play. The Play Store app does the talking; this app
+  // still has no internet permission.
+  implementation(libs.play.billing)
 
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
@@ -114,4 +132,9 @@ dependencies {
   testImplementation(composeBom)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
+  // On a real phone or emulator: what Robolectric can't do, like drawing PDFs.
+  androidTestImplementation(libs.junit)
+  androidTestImplementation(libs.androidx.test.core)
+  androidTestImplementation(libs.androidx.test.runner)
+  androidTestImplementation(libs.androidx.test.ext.junit)
 }

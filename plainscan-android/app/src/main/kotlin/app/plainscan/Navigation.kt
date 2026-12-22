@@ -1,12 +1,24 @@
 package app.plainscan
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,31 +30,51 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.plainscan.data.ExportSize
+import app.plainscan.data.ScanDocument
 import app.plainscan.data.safeFileName
+import app.plainscan.pro.PlayProStore
+import app.plainscan.pro.ProFeature
+import app.plainscan.pro.ProOutcome
 import app.plainscan.scan.ScannerDialogs
 import app.plainscan.scan.rememberDocumentScanner
 import app.plainscan.share.Sharing
+import app.plainscan.ui.common.MainButton
+import app.plainscan.ui.common.formatSize
 import app.plainscan.ui.document.DocState
 import app.plainscan.ui.document.DocumentScreen
 import app.plainscan.ui.document.DocumentViewModel
+import app.plainscan.ui.edit.EditScreen
+import app.plainscan.ui.edit.EditViewModel
 import app.plainscan.ui.enhance.EnhanceScreen
 import app.plainscan.ui.enhance.EnhanceViewModel
+import app.plainscan.ui.library.Errand
 import app.plainscan.ui.library.LibraryScreen
+import app.plainscan.ui.merge.MergeScreen
 import app.plainscan.ui.pages.PageViewerScreen
-import app.plainscan.ui.common.formatSize
+import app.plainscan.ui.pro.ProScreen
 import app.plainscan.ui.settings.SettingsScreen
 import app.plainscan.ui.sign.SignScreen
+import app.plainscan.ui.statement.StatementScreen
+import app.plainscan.ui.statement.StatementViewModel
 import app.plainscan.ui.text.TextScreen
 import app.plainscan.ui.tools.Tool
 import app.plainscan.ui.tools.ToolSection
 import app.plainscan.ui.tools.ToolsScreen
+import java.io.File
 import kotlinx.coroutines.launch
 
 /** A request from a home-screen shortcut to start scanning straight away. */
@@ -51,6 +83,7 @@ data class LaunchRequest(val shareAfter: Boolean, val stamp: Long = System.nanoT
 @Composable
 fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Unit) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val container = context.container
   val backStack = rememberNavBackStack(LibraryKey)
   val snackbar = remember { SnackbarHostState() }
@@ -58,27 +91,47 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   val main: MainViewModel = viewModel { MainViewModel(container) }
   val settings by container.settings.state.collectAsStateWithLifecycle()
   val saving by main.saving.collectAsStateWithLifecycle()
+  val proState by container.pro.state.collectAsStateWithLifecycle()
+  val pro = proState.active
 
-  // Whether the scan in progress came from the "Scan & share" shortcut.
-  var shareNext by rememberSaveable { mutableStateOf(false) }
-  // Whether each page of the scan in progress becomes its own document.
-  var eachPageNext by rememberSaveable { mutableStateOf(false) }
-  val scanNew =
-    rememberDocumentScanner(galleryImport = settings.galleryImport) { pages ->
-      if (eachPageNext) main.saveEachPage(pages) else main.saveScan(pages, share = shareNext || settings.shareAfterScan)
-    }
-  fun startScan(share: Boolean = false, eachPage: Boolean = false, action: () -> Unit = scanNew::launch) {
-    shareNext = share
-    eachPageNext = eachPage
-    action()
+  /** Runs [action] for people with Pro; for the rest, shows what [feature] is and what it costs. */
+  fun withPro(feature: ProFeature, action: () -> Unit) {
+    if (container.pro.state.value.active) action() else backStack.add(ProKey(feature))
   }
-  // INE mode: at most two pages, the front then the back.
-  val scanIdCard = rememberDocumentScanner(galleryImport = settings.galleryImport, pageLimit = 2, onScanned = main::saveIdCard)
+  val back: () -> Unit = { backStack.removeLastOrNull() }
+
+  // What the scan in progress is for. Saved, because the scanner is another app and this one
+  // may be cleared from memory while it is open.
+  var purpose by rememberSaveable { mutableStateOf(ScanPurpose.DOCUMENT) }
+  val gallery = pro && settings.galleryImport
+  val scanPages = rememberDocumentScanner(galleryImport = gallery) { main.saveScan(it, purpose) }
+  val scanCard = rememberDocumentScanner(galleryImport = gallery, pageLimit = 2) { main.saveScan(it, purpose) }
+  val scanOne = rememberDocumentScanner(galleryImport = gallery, pageLimit = 1) { main.saveScan(it, purpose) }
+  fun scan(next: ScanPurpose) {
+    purpose = next
+    when (next) {
+      ScanPurpose.ID_CARD -> scanCard
+      ScanPurpose.PASSPORT,
+      ScanPurpose.RESTORE -> scanOne
+      else -> scanPages
+    }.launch()
+  }
+  val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { main.importFiles(it, purpose) }
+  fun import(next: ScanPurpose) {
+    purpose = next
+    try {
+      pickFiles.launch(arrayOf("application/pdf", "image/*"))
+    } catch (e: ActivityNotFoundException) {
+      scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_files_app)) }
+    }
+  }
+  // "Scan it or pick the PDF?", asked when a bank statement is about to be read.
+  var choosingStatement by rememberSaveable { mutableStateOf(false) }
 
   LaunchedEffect(launchRequest) {
     val request = launchRequest ?: return@LaunchedEffect
-    while (backStack.size > 1) backStack.removeLastOrNull()
-    startScan(share = request.shareAfter)
+    backStack.home()
+    scan(if (request.shareAfter || settings.shareAfterScan) ScanPurpose.SHARE else ScanPurpose.DOCUMENT)
     onLaunchHandled()
   }
 
@@ -86,17 +139,20 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
     main.events.collect { event ->
       when (event) {
         is MainEvent.Saved -> {
-          shareNext = false
-          while (backStack.size > 1) backStack.removeLastOrNull()
+          backStack.home()
           backStack.add(DocumentKey(event.id))
+          when (event.purpose) {
+            ScanPurpose.STATEMENT -> backStack.add(StatementKey(event.id))
+            ScanPurpose.RESTORE -> event.firstPage?.let { backStack.add(EnhanceKey(event.id, it, restore = true)) }
+            else -> Unit
+          }
           event.pdf?.let { Sharing.sharePdf(context, it, event.name) }
         }
         is MainEvent.SavedMany -> {
-          eachPageNext = false
-          while (backStack.size > 1) backStack.removeLastOrNull()
-          snackbar.showSnackbar(context.resources.getQuantityString(R.plurals.saved_documents, event.count, event.count))
+          backStack.home()
+          snackbar.showSnackbar(resources.getQuantityString(R.plurals.saved_documents, event.count, event.count))
         }
-        is MainEvent.Failed -> snackbar.showSnackbar(context.getString(event.message))
+        is MainEvent.Failed -> snackbar.showSnackbar(resources.getString(event.message))
       }
     }
   }
@@ -115,17 +171,27 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             query = query,
             onQueryChange = { query = it },
             saving = saving,
+            pro = pro,
             snackbarHostState = snackbar,
-            onScan = { startScan() },
-            onIdCard = scanIdCard::launch,
+            onScan = { scan(if (settings.shareAfterScan) ScanPurpose.SHARE else ScanPurpose.DOCUMENT) },
+            onErrand = { errand ->
+              withPro(errand.feature) {
+                when (errand) {
+                  Errand.ID_CARD -> scan(ScanPurpose.ID_CARD)
+                  Errand.STATEMENT -> choosingStatement = true
+                  Errand.RESTORE -> scan(ScanPurpose.RESTORE)
+                  Errand.IMPORT -> import(ScanPurpose.DOCUMENT)
+                }
+              }
+            },
             onTools = { backStack.add(ToolsKey) },
+            onPro = { backStack.add(ProKey()) },
             onOpen = { backStack.add(DocumentKey(it.id)) },
             onShare = { doc ->
               scope.launch {
-                val current = container.settings.current
-                runCatching { container.store.exportPdf(doc, current.paperSize, current.exportSize) }
-                  .onSuccess { Sharing.sharePdf(context, it.file, doc.name) }
-                  .onFailure { snackbar.showSnackbar(context.getString(R.string.error_generic)) }
+                runCatching { container.store.exportPdf(doc, container.settings.current.paperSize, container.exportSize) }
+                  .onSuccess { Sharing.sharePdf(context, it.file, doc.title) }
+                  .onFailure { snackbar.showSnackbar(resources.getString(R.string.error_generic)) }
               }
             },
             onRename = { doc, name -> container.appScope.launch { container.store.rename(doc.id, name) } },
@@ -137,33 +203,30 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
           DocumentRoute(
             id = key.id,
             snackbar = snackbar,
-            onBack = { backStack.removeLastOrNull() },
+            onBack = back,
             onClose = { backStack.remove(key) },
             onOpenPage = { backStack.add(PagesKey(key.id, it)) },
-            onText = { backStack.add(TextKey(key.id)) },
+            onOpen = { backStack.add(it) },
+            withPro = ::withPro,
           )
         }
         entry<SignKey> { key ->
-          DocumentLoader(key.id, onMissing = { backStack.remove(key) }) { vm, doc ->
+          PageRoute(key.id, key.page, onMissing = { backStack.remove(key) }) { vm, doc ->
             val signatures by container.signatures.signatures.collectAsStateWithLifecycle()
             val busy by vm.busy.collectAsStateWithLifecycle()
-            if (key.page !in doc.pages) {
-              LaunchedEffect(Unit) { backStack.remove(key) }
-              return@DocumentLoader
-            }
             SignScreen(
               doc = doc,
               page = key.page,
               signatures = signatures,
               busy = busy,
-              onBack = { backStack.removeLastOrNull() },
+              onBack = back,
               onNewSignature = { bitmap -> container.appScope.launch { container.signatures.save(bitmap) } },
               onDeleteSignature = { file -> container.appScope.launch { container.signatures.delete(file) } },
               onApply = { file, box, color ->
                 scope.launch {
                   if (vm.sign(key.page, file, box, color)) {
                     backStack.remove(key)
-                    snackbar.showSnackbar(context.getString(R.string.signed))
+                    snackbar.showSnackbar(resources.getString(R.string.signed))
                   }
                 }
               },
@@ -175,85 +238,196 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             PageViewerScreen(
               doc = doc,
               initialPage = key.index,
-              onBack = { backStack.removeLastOrNull() },
+              onBack = back,
               onRotate = vm::rotate,
               onMove = vm::move,
               onDelete = vm::deletePage,
-              onSign = { page -> backStack.add(SignKey(key.id, page)) },
-              onEnhance = { page -> backStack.add(EnhanceKey(key.id, page)) },
+              onSign = { page -> withPro(ProFeature.SIGN) { backStack.add(SignKey(key.id, page)) } },
+              onEnhance = { page -> withPro(ProFeature.RESTORE) { backStack.add(EnhanceKey(key.id, page)) } },
+              onEdit = { page -> withPro(ProFeature.EDIT) { backStack.add(EditKey(key.id, page)) } },
+              pro = pro,
               snackbarHostState = snackbar,
             )
           }
         }
         entry<EnhanceKey> { key ->
-          val vm: EnhanceViewModel = viewModel { EnhanceViewModel(container, key.id, key.page) }
+          val vm: EnhanceViewModel = viewModel { EnhanceViewModel(container, key.id, key.page, key.restore) }
           val state by vm.state.collectAsStateWithLifecycle()
           EnhanceScreen(
             state = state,
-            onBack = { backStack.removeLastOrNull() },
+            onBack = back,
             onChoose = vm::choose,
             onStrength = vm::setStrength,
             onSave = {
               scope.launch {
                 if (vm.save()) {
                   backStack.remove(key)
-                  snackbar.showSnackbar(context.getString(R.string.enhanced))
+                  snackbar.showSnackbar(resources.getString(R.string.enhanced))
                 } else {
-                  snackbar.showSnackbar(context.getString(R.string.error_generic))
+                  snackbar.showSnackbar(resources.getString(R.string.error_generic))
                 }
               }
             },
+            restoring = key.restore,
+          )
+        }
+        entry<EditKey> { key ->
+          val vm: EditViewModel = viewModel { EditViewModel(container, key.id, key.page) }
+          val state by vm.state.collectAsStateWithLifecycle()
+          EditScreen(
+            state = state,
+            snackbarHostState = snackbar,
+            onAdd = vm::add,
+            onReplace = vm::replace,
+            onUndo = vm::undo,
+            onSave = {
+              scope.launch {
+                if (vm.save()) {
+                  backStack.remove(key)
+                  snackbar.showSnackbar(resources.getString(R.string.enhanced))
+                } else {
+                  snackbar.showSnackbar(resources.getString(R.string.error_generic))
+                }
+              }
+            },
+            onBack = back,
           )
         }
         entry<TextKey> { key ->
-          TextRoute(id = key.id, snackbar = snackbar, onBack = { backStack.removeLastOrNull() }, onClose = { backStack.remove(key) })
+          TextRoute(id = key.id, snackbar = snackbar, onBack = back, onClose = { backStack.remove(key) })
         }
+        entry<StatementKey> { key ->
+          StatementRoute(key.id, snackbar, onBack = back, onClose = { backStack.remove(key) }, onOpenPage = { backStack.add(PagesKey(key.id, it)) })
+        }
+        entry<MergeKey> {
+          val documents by main.documents.collectAsStateWithLifecycle()
+          MergeScreen(documents = documents.orEmpty(), busy = saving, onBack = back, onMerge = main::merge)
+        }
+        entry<ProKey> { key -> ProRoute(key.feature, snackbar, onClose = { backStack.remove(key) }) }
         entry<ToolsKey> {
+          fun tool(icon: Int, title: Int, body: Int, feature: ProFeature?, action: () -> Unit) =
+            Tool(icon, title, body, pro = feature != null && !pro) { if (feature == null) action() else withPro(feature, action) }
           ToolsScreen(
             sections =
               listOf(
                 ToolSection(
-                  R.string.tools_documents,
-                  listOf(Tool(R.drawable.ic_id_card, R.string.id_card_tool, R.string.id_card_tool_body) { scanIdCard.launch() }),
-                ),
-                ToolSection(
                   R.string.tools_scan,
                   listOf(
-                    Tool(R.drawable.ic_batch, R.string.batch_scan, R.string.batch_scan_body) { startScan() },
-                    Tool(R.drawable.ic_split, R.string.split_scan, R.string.split_scan_body) { startScan(eachPage = true) },
-                    Tool(R.drawable.ic_image, R.string.import_pictures, R.string.import_pictures_body) {
-                      startScan(action = scanNew::pickPictures)
+                    tool(R.drawable.ic_batch, R.string.batch_scan, R.string.batch_scan_body, null) { scan(ScanPurpose.DOCUMENT) },
+                    tool(R.drawable.ic_camera, R.string.take_photo, R.string.take_photo_body, null) {
+                      purpose = ScanPurpose.DOCUMENT
+                      scanPages.takePhoto()
                     },
-                    Tool(R.drawable.ic_camera, R.string.take_photo, R.string.take_photo_body) {
-                      startScan(action = scanNew::takePhoto)
+                    tool(R.drawable.ic_split, R.string.split_scan, R.string.split_scan_body, ProFeature.SPLIT) { scan(ScanPurpose.EACH_PAGE) },
+                  ),
+                ),
+                ToolSection(
+                  R.string.tools_documents,
+                  listOf(
+                    tool(R.drawable.ic_id_card, R.string.id_card_tool, R.string.id_card_tool_body, ProFeature.ID_CARD) {
+                      scan(ScanPurpose.ID_CARD)
+                    },
+                    tool(R.drawable.ic_passport, R.string.passport_tool, R.string.passport_tool_body, ProFeature.ID_CARD) {
+                      scan(ScanPurpose.PASSPORT)
+                    },
+                    tool(R.drawable.ic_bank, R.string.statement_tool, R.string.statement_tool_body, ProFeature.STATEMENT) {
+                      choosingStatement = true
+                    },
+                    tool(R.drawable.ic_enhance, R.string.restore_tool, R.string.restore_tool_body, ProFeature.RESTORE) {
+                      scan(ScanPurpose.RESTORE)
                     },
                   ),
-                )
+                ),
+                ToolSection(
+                  R.string.tools_files,
+                  listOf(
+                    tool(R.drawable.ic_import, R.string.import_tool, R.string.import_tool_body, ProFeature.IMPORT) {
+                      import(ScanPurpose.DOCUMENT)
+                    },
+                    tool(R.drawable.ic_merge, R.string.merge_tool, R.string.merge_tool_body, ProFeature.MERGE) { backStack.add(MergeKey) },
+                  ),
+                ),
               ),
-            onBack = { backStack.removeLastOrNull() },
+            onBack = back,
           )
         }
         entry<SettingsKey> {
           SettingsScreen(
             settings = settings,
             version = BuildConfig.VERSION_NAME,
+            pro = pro,
+            snackbarHostState = snackbar,
             onChange = container.settings::update,
-            onBack = { backStack.removeLastOrNull() },
+            onExportSizeChange = { size -> pickExportSize(size, container, ::withPro) },
+            onLockChange = { on ->
+              when {
+                !on -> container.settings.update { it.copy(lock = false) }
+                else ->
+                  withPro(ProFeature.LOCK) {
+                    if (container.lock.available) container.settings.update { it.copy(lock = true) }
+                    else scope.launch { snackbar.showSnackbar(resources.getString(R.string.lock_needs_pin)) }
+                  }
+              }
+            },
+            onGalleryChange = { on -> withPro(ProFeature.IMPORT) { container.settings.update { it.copy(galleryImport = on) } } },
+            onPro = { backStack.add(ProKey()) },
+            onBack = back,
           )
         }
       },
   )
-  ScannerDialogs(scanNew)
-  ScannerDialogs(scanIdCard)
+  if (choosingStatement) {
+    StatementSource(
+      onDismiss = { choosingStatement = false },
+      onScan = {
+        choosingStatement = false
+        scan(ScanPurpose.STATEMENT)
+      },
+      onPick = {
+        choosingStatement = false
+        import(ScanPurpose.STATEMENT)
+      },
+    )
+  }
+  ScannerDialogs(scanPages)
+  ScannerDialogs(scanCard)
+  ScannerDialogs(scanOne)
+}
+
+/** Back to the library, whatever was open on top of it. */
+private fun NavBackStack<NavKey>.home() {
+  while (size > 1) removeLastOrNull()
+}
+
+/** Sending the original is free; making a PDF lighter is part of Pro. */
+private fun pickExportSize(size: ExportSize, container: AppContainer, withPro: (ProFeature, () -> Unit) -> Unit) {
+  val pick = { container.settings.update { it.copy(exportSize = size) } }
+  if (size == ExportSize.ORIGINAL) pick() else withPro(ProFeature.LIGHT_PDF, pick)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StatementSource(onDismiss: () -> Unit, onScan: () -> Unit, onPick: () -> Unit) {
+  ModalBottomSheet(onDismissRequest = onDismiss) {
+    Column(
+      Modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Text(stringResource(R.string.statement_source), style = MaterialTheme.typography.headlineSmall)
+      Text(
+        stringResource(R.string.statement_source_body),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      MainButton(stringResource(R.string.statement_pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_import)
+      MainButton(stringResource(R.string.statement_scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
+    }
+  }
 }
 
 /** Shows [content] once document [id] is loaded; calls [onMissing] if it no longer exists. */
 @Composable
-private fun DocumentLoader(
-  id: String,
-  onMissing: () -> Unit,
-  content: @Composable (DocumentViewModel, app.plainscan.data.ScanDocument) -> Unit,
-) {
+private fun DocumentLoader(id: String, onMissing: () -> Unit, content: @Composable (DocumentViewModel, ScanDocument) -> Unit) {
   val container = LocalContext.current.container
   val vm: DocumentViewModel = viewModel { DocumentViewModel(container, id) }
   val state by vm.state.collectAsStateWithLifecycle()
@@ -264,6 +438,12 @@ private fun DocumentLoader(
   }
 }
 
+/** Like [DocumentLoader], for a screen about one [page] that may have been replaced or deleted. */
+@Composable
+private fun PageRoute(id: String, page: String, onMissing: () -> Unit, content: @Composable (DocumentViewModel, ScanDocument) -> Unit) {
+  DocumentLoader(id, onMissing) { vm, doc -> if (page in doc.pages) content(vm, doc) else LaunchedEffect(Unit) { onMissing() } }
+}
+
 @Composable
 private fun DocumentRoute(
   id: String,
@@ -271,55 +451,67 @@ private fun DocumentRoute(
   onBack: () -> Unit,
   onClose: () -> Unit,
   onOpenPage: (Int) -> Unit,
-  onText: () -> Unit,
+  onOpen: (NavKey) -> Unit,
+  withPro: (ProFeature, () -> Unit) -> Unit,
 ) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   val container = context.container
   val scope = rememberCoroutineScope()
   val settings by container.settings.state.collectAsStateWithLifecycle()
+  val proState by container.pro.state.collectAsStateWithLifecycle()
 
   DocumentLoader(id, onMissing = onClose) { vm, doc ->
     val busy by vm.busy.collectAsStateWithLifecycle()
-    LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(context.getString(it)) } }
-    val addPages = rememberDocumentScanner(galleryImport = settings.galleryImport, onScanned = vm::addPages)
+    LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(resources.getString(it)) } }
+    val addPages = rememberDocumentScanner(galleryImport = proState.active && settings.galleryImport, onScanned = vm::addPages)
     ScannerDialogs(addPages)
     val saveToDevice =
-      rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+      rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Sharing.PDF)) { uri ->
         if (uri != null) {
           scope.launch {
-            if (vm.writePdf(uri, context.contentResolver)) snackbar.showSnackbar(context.getString(R.string.saved_to_device))
+            if (vm.writePdf(uri, context.contentResolver)) snackbar.showSnackbar(resources.getString(R.string.saved_to_device))
           }
         }
       }
 
     val hasWhatsApp = remember { Sharing.whatsApp(context) != null }
     /** Builds the PDF at the picked size, hands it to [send], then says if it was shrunk. */
-    fun sharePdf(send: (java.io.File) -> Unit) {
+    fun sharePdf(send: (File) -> Unit) {
       scope.launch {
+        val limit = container.exportSize.limitBytes
         val export = vm.exportPdf() ?: return@launch
         send(export.file)
-        val limit = settings.exportSize.limitBytes ?: return@launch
-        if (!export.fits) snackbar.showSnackbar(context.getString(R.string.too_big, formatSize(export.bytes)))
-        else if (doc.size > limit) snackbar.showSnackbar(context.getString(R.string.compressed_to, formatSize(export.bytes)))
+        if (limit == null) return@launch
+        if (!export.fits) snackbar.showSnackbar(resources.getString(R.string.too_big, formatSize(export.bytes)))
+        else if (doc.size > limit) snackbar.showSnackbar(resources.getString(R.string.compressed_to, formatSize(export.bytes)))
       }
     }
 
     DocumentScreen(
       doc = doc,
       busy = busy,
-      exportSize = settings.exportSize,
+      pro = proState.active,
+      exportSize = if (proState.active) settings.exportSize else ExportSize.ORIGINAL,
       hasWhatsApp = hasWhatsApp,
       snackbarHostState = snackbar,
       onBack = onBack,
-      onSend = { sharePdf { Sharing.sendToWhatsApp(context, it, doc.name) } },
-      onShare = { sharePdf { Sharing.sharePdf(context, it, doc.name) } },
-      onExportSizeChange = { size -> container.settings.update { it.copy(exportSize = size) } },
-      onShareImages = { scope.launch { vm.exportImages()?.let { Sharing.shareImages(context, it, doc.name) } } },
-      onShareWord = { scope.launch { vm.exportDocx()?.let { Sharing.shareFile(context, it, Sharing.DOCX, doc.name) } } },
-      onText = onText,
+      onSend = { sharePdf { Sharing.sendToWhatsApp(context, it, doc.title) } },
+      onShare = { sharePdf { Sharing.sharePdf(context, it, doc.title) } },
+      onExportSizeChange = { size -> pickExportSize(size, container, withPro) },
+      onShareImages = {
+        withPro(ProFeature.CONVERT) { scope.launch { vm.exportImages()?.let { Sharing.shareImages(context, it, doc.title) } } }
+      },
+      onShareWord = {
+        withPro(ProFeature.CONVERT) {
+          scope.launch { vm.exportDocx()?.let { Sharing.shareFile(context, it, Sharing.DOCX, doc.title) } }
+        }
+      },
+      onStatement = { withPro(ProFeature.STATEMENT) { onOpen(StatementKey(id)) } },
+      onText = { withPro(ProFeature.TEXT) { onOpen(TextKey(id)) } },
       onAddPages = addPages::launch,
       onSave = { saveToDevice.launch(safeFileName(doc.name) + ".pdf") },
-      onPrint = { scope.launch { vm.exportOriginalPdf()?.let { Sharing.print(context, it, doc.name, doc.pageCount) } } },
+      onPrint = { scope.launch { vm.exportOriginalPdf()?.let { Sharing.print(context, it, doc.title, doc.pageCount) } } },
       onRename = vm::rename,
       onDelete = {
         vm.delete()
@@ -332,11 +524,105 @@ private fun DocumentRoute(
 }
 
 @Composable
+private fun StatementRoute(id: String, snackbar: SnackbarHostState, onBack: () -> Unit, onClose: () -> Unit, onOpenPage: (Int) -> Unit) {
+  val context = LocalContext.current
+  val resources = LocalResources.current
+  val container = context.container
+  val scope = rememberCoroutineScope()
+  DocumentLoader(id, onMissing = onClose) { _, doc ->
+    val vm: StatementViewModel = viewModel { StatementViewModel(container, id) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    var busy by remember { mutableStateOf(false) }
+    val hasWhatsApp = remember { Sharing.whatsApp(context) != null }
+    fun withWorkbook(send: (File) -> Unit) {
+      scope.launch {
+        busy = true
+        val file = vm.export()
+        busy = false
+        if (file != null) send(file) else snackbar.showSnackbar(resources.getString(R.string.error_generic))
+      }
+    }
+    val saveToDevice =
+      rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Sharing.XLSX)) { uri ->
+        if (uri != null) {
+          scope.launch {
+            val saved = vm.save(uri, context.contentResolver)
+            snackbar.showSnackbar(resources.getString(if (saved) R.string.saved_to_device else R.string.error_generic))
+          }
+        }
+      }
+    StatementScreen(
+      title = doc.title,
+      state = state,
+      hasWhatsApp = hasWhatsApp,
+      busy = busy,
+      snackbarHostState = snackbar,
+      onBack = onBack,
+      onRetry = vm::read,
+      onOpenPage = onOpenPage,
+      onSend = { withWorkbook { Sharing.sendToWhatsApp(context, it, doc.title, Sharing.XLSX) } },
+      onShare = { withWorkbook { Sharing.shareFile(context, it, Sharing.XLSX, doc.title) } },
+      onSave = { saveToDevice.launch(safeFileName(doc.name) + ".xlsx") },
+    )
+  }
+}
+
+@Composable
+private fun ProRoute(feature: ProFeature?, snackbar: SnackbarHostState, onClose: () -> Unit) {
+  val context = LocalContext.current
+  val resources = LocalResources.current
+  val activity = LocalActivity.current
+  val store = context.container.pro
+  val scope = rememberCoroutineScope()
+  val state by store.state.collectAsStateWithLifecycle()
+  var busy by remember { mutableStateOf(false) }
+  LaunchedEffect(store) { store.loadPlans() }
+  fun work(block: suspend () -> Int?) {
+    if (busy) return
+    scope.launch {
+      busy = true
+      val message = runCatching { block() }.getOrDefault(R.string.pro_failed)
+      busy = false
+      if (message != null) snackbar.showSnackbar(resources.getString(message))
+    }
+  }
+  ProScreen(
+    state = state,
+    feature = feature,
+    busy = busy,
+    snackbarHostState = snackbar,
+    onBuy = { plan ->
+      val host = activity ?: return@ProScreen
+      work {
+        when (store.buy(host, plan)) {
+          ProOutcome.ACTIVE -> R.string.pro_active_now
+          ProOutcome.PENDING -> R.string.pro_pending
+          ProOutcome.CANCELLED -> null
+          ProOutcome.FAILED -> R.string.pro_failed
+        }
+      }
+    },
+    onRestore = { work { if (store.restore()) R.string.pro_active_now else R.string.pro_not_found } },
+    onManage = {
+      val page = "https://play.google.com/store/account/subscriptions?sku=${PlayProStore.PRODUCT}&package=${context.packageName}"
+      try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, page.toUri()))
+      } catch (e: ActivityNotFoundException) {
+        work { R.string.pro_failed }
+      }
+    },
+    onRetry = store::loadPlans,
+    onClose = onClose,
+  )
+}
+
+@Composable
 private fun TextRoute(id: String, snackbar: SnackbarHostState, onBack: () -> Unit, onClose: () -> Unit) {
   val context = LocalContext.current
+  val resources = LocalResources.current
   DocumentLoader(id, onMissing = onClose) { vm, doc ->
     val reading by vm.readingText.collectAsStateWithLifecycle()
-    LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(context.getString(it)) } }
+    LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(resources.getString(it)) } }
     // Opening this screen is a clear request for the text, whatever the background setting.
     LaunchedEffect(vm) { if (doc.pagesWithoutText.isNotEmpty()) vm.readText() }
     val scope = rememberCoroutineScope()
@@ -346,18 +632,18 @@ private fun TextRoute(id: String, snackbar: SnackbarHostState, onBack: () -> Uni
       snackbarHostState = snackbar,
       onBack = onBack,
       onCopy = {
-        Sharing.copyText(context, doc.fullText, doc.name)
+        Sharing.copyText(context, doc.fullText, doc.title)
         // Android 13+ shows its own confirmation when something is copied.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-          scope.launch { snackbar.showSnackbar(context.getString(R.string.copied)) }
+          scope.launch { snackbar.showSnackbar(resources.getString(R.string.copied)) }
         }
       },
-      onShare = { Sharing.shareText(context, doc.fullText, doc.name) },
+      onShare = { Sharing.shareText(context, doc.fullText, doc.title) },
       onReadText = vm::readText,
       onCopyValue = { label, value ->
         Sharing.copyText(context, value, label)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-          scope.launch { snackbar.showSnackbar(context.getString(R.string.copied_value, label)) }
+          scope.launch { snackbar.showSnackbar(resources.getString(R.string.copied_value, label)) }
         }
       },
     )

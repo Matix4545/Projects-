@@ -1,45 +1,51 @@
 package app.plainscan.ui.library
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,43 +55,73 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import app.plainscan.R
+import app.plainscan.data.DocKind
 import app.plainscan.data.ScanDocument
+import app.plainscan.pro.ProFeature
+import app.plainscan.ui.common.BarIcon
 import app.plainscan.ui.common.ConfirmDeleteDialog
+import app.plainscan.ui.common.InkSurface
 import app.plainscan.ui.common.PageImage
+import app.plainscan.ui.common.PaperArt
+import app.plainscan.ui.common.Pill
+import app.plainscan.ui.common.ProTag
 import app.plainscan.ui.common.RenameDialog
-import app.plainscan.ui.common.documentSummary
+import app.plainscan.ui.common.ScanButton
+import app.plainscan.ui.common.ScanLine
+import app.plainscan.ui.common.SectionTitle
+import app.plainscan.ui.common.color
+import app.plainscan.ui.common.formatDate
 import app.plainscan.ui.common.nameSuggestions
+import app.plainscan.ui.common.pagesLabel
+import app.plainscan.ui.common.sheet
 import app.plainscan.ui.theme.PlainScanTheme
+import app.plainscan.ui.theme.Tint
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The errands people open the app for, one tap away on the home screen. */
+enum class Errand(@param:DrawableRes val art: Int, @param:StringRes val title: Int, val feature: ProFeature, val tag: String) {
+  ID_CARD(R.drawable.art_ine, R.string.errand_id_card, ProFeature.ID_CARD, "id_card"),
+  STATEMENT(R.drawable.art_bank, R.string.errand_statement, ProFeature.STATEMENT, "statement"),
+  RESTORE(R.drawable.art_restore, R.string.errand_restore, ProFeature.RESTORE, "restore"),
+  IMPORT(R.drawable.art_import, R.string.errand_import, ProFeature.IMPORT, "import"),
+}
+
 @Composable
 fun LibraryScreen(
   documents: List<ScanDocument>?,
   query: String,
   onQueryChange: (String) -> Unit,
   saving: Boolean,
+  pro: Boolean,
   snackbarHostState: SnackbarHostState,
   onScan: () -> Unit,
-  onIdCard: () -> Unit,
+  onErrand: (Errand) -> Unit,
   onTools: () -> Unit,
+  onPro: () -> Unit,
   onOpen: (ScanDocument) -> Unit,
   onShare: (ScanDocument) -> Unit,
   onRename: (ScanDocument, String) -> Unit,
@@ -94,6 +130,7 @@ fun LibraryScreen(
   modifier: Modifier = Modifier,
 ) {
   var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
+  var filter by rememberSaveable { mutableStateOf<DocKind?>(null) }
   var renameId by rememberSaveable { mutableStateOf<String?>(null) }
   var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
   val closeSearch = {
@@ -102,78 +139,59 @@ fun LibraryScreen(
   }
   BackHandler(enabled = searching, onBack = closeSearch)
 
-  val visible = documents?.filter { it.matches(query) }
-  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+  val kinds = remember(documents) { documents.orEmpty().associate { it.id to DocKind.of(it) } }
+  val present = remember(kinds) { DocKind.entries.filter { it in kinds.values } }
+  // A filter whose last document is gone no longer applies.
+  val active = filter?.takeIf { it in present && !searching }
+  val visible = documents?.filter { (active == null || kinds[it.id] == active) && it.matches(query, inText = pro) }
 
   Scaffold(
-    modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    modifier = modifier,
     topBar = {
       if (searching) {
-        SearchBar(query = query, onQueryChange = onQueryChange, onClose = closeSearch)
+        SearchBar(query, onQueryChange, closeSearch, busy = saving)
       } else {
-        TopAppBar(
-          title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold) },
-          actions = {
-            IconButton(onClick = { searching = true }) {
-              Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
-            }
-            IconButton(onClick = onTools) {
-              Icon(painterResource(R.drawable.ic_tools), contentDescription = stringResource(R.string.tools))
-            }
-            IconButton(onClick = onSettings) {
-              Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings))
-            }
-          },
-          scrollBehavior = scrollBehavior,
-        )
+        HomeBar(pro = pro, onSearch = { searching = true }, onSettings = onSettings, onPro = onPro)
       }
     },
-    floatingActionButton = {
-      Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // Front and back of an INE on one page: the paperwork people scan most in Mexico.
-        ExtendedFloatingActionButton(
-          onClick = onIdCard,
-          containerColor = MaterialTheme.colorScheme.secondaryContainer,
-          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-          modifier = Modifier.testTag("id_card"),
-          icon = { Icon(painterResource(R.drawable.ic_id_card), contentDescription = null) },
-          text = { Text(stringResource(R.string.id_card), style = MaterialTheme.typography.titleSmall) },
-        )
-        ExtendedFloatingActionButton(
-          onClick = onScan,
-          containerColor = MaterialTheme.colorScheme.primary,
-          contentColor = MaterialTheme.colorScheme.onPrimary,
-          modifier = Modifier.testTag("scan"),
-          icon = { Icon(painterResource(R.drawable.ic_scan), contentDescription = null) },
-          text = { Text(stringResource(R.string.scan), style = MaterialTheme.typography.titleMedium) },
-        )
-      }
-    },
+    bottomBar = { if (!searching) ScanDock(saving = saving, onScan = onScan) },
     snackbarHost = { SnackbarHost(snackbarHostState) },
   ) { padding ->
-    Column(Modifier.padding(padding).fillMaxSize()) {
-      if (saving) LinearProgressIndicator(Modifier.fillMaxWidth())
+    LazyVerticalGrid(
+      columns = GridCells.Adaptive(minSize = 134.dp),
+      contentPadding =
+        PaddingValues(start = SIDE, end = SIDE, top = padding.calculateTopPadding() + (if (searching) 14.dp else 0.dp), bottom = padding.calculateBottomPadding() + 16.dp),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+      modifier = Modifier.fillMaxSize().testTag("library"),
+    ) {
+      val full: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+      if (!searching) {
+        item(key = "errands", span = full) { Errands(pro = pro, busy = saving, onErrand = onErrand, onTools = onTools, modifier = Modifier.bleed(SIDE)) }
+      }
       when {
         visible == null ->
-          Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        documents.isEmpty() -> EmptyLibrary()
-        visible.isEmpty() ->
-          Text(
-            stringResource(R.string.no_results, query),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(32.dp),
-          )
-        else ->
-          LazyColumn(
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 176.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
+          item(key = "loading", span = full) {
+            Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+          }
+        documents.isEmpty() -> item(key = "empty", span = full) { EmptyLibrary() }
+        else -> {
+          if (!searching) {
+            item(key = "heading", span = full) {
+              Column {
+                SectionTitle(stringResource(R.string.your_documents), Modifier.padding(top = 8.dp))
+                if (present.size > 1) KindFilters(present, active, onChange = { filter = it }, modifier = Modifier.bleed(SIDE).padding(top = 12.dp))
+              }
+            }
+          }
+          if (visible.isEmpty()) {
+            item(key = "none", span = full) { NoResults(query, pro = pro, onPro = onPro) }
+          } else {
             items(visible, key = { it.id }) { doc ->
-              DocumentRow(
+              DocumentCard(
                 doc = doc,
-                snippet = doc.snippet(query),
+                kind = kinds[doc.id] ?: DocKind.OTHER,
+                snippet = if (pro) doc.snippet(query) else null,
                 onOpen = { onOpen(doc) },
                 onShare = { onShare(doc) },
                 onRename = { renameId = doc.id },
@@ -182,6 +200,7 @@ fun LibraryScreen(
               )
             }
           }
+        }
       }
     }
   }
@@ -197,54 +216,143 @@ fun LibraryScreen(
   documents?.find { it.id == deleteId }?.let { doc ->
     ConfirmDeleteDialog(
       title = stringResource(R.string.delete_doc_title),
-      body = stringResource(R.string.delete_doc_body, doc.name),
+      body = stringResource(R.string.delete_doc_body, doc.title),
       onDismiss = { deleteId = null },
       onConfirm = { onDelete(doc) },
     )
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
-  val focus = remember { FocusRequester() }
-  TopAppBar(
-    navigationIcon = {
-      IconButton(onClick = onClose) {
-        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.close_search))
-      }
-    },
-    title = {
-      TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        placeholder = { Text(stringResource(R.string.search_hint)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        colors =
-          TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-          ),
-        modifier = Modifier.fillMaxWidth().focusRequester(focus),
-      )
-    },
-    actions = {
-      if (query.isNotEmpty()) {
-        IconButton(onClick = { onQueryChange("") }) {
-          Icon(painterResource(R.drawable.ic_close), contentDescription = null)
-        }
-      }
-    },
-  )
-  LaunchedEffect(Unit) { focus.requestFocus() }
+private val SIDE = 16.dp
+
+/** Lets an item reach the screen's edges, past the list's own [side] margins. */
+private fun Modifier.bleed(side: Dp): Modifier = layout { measurable, constraints ->
+  val extra = side.roundToPx()
+  val placeable = measurable.measure(constraints.offset(horizontal = extra * 2))
+  layout(placeable.width - extra * 2, placeable.height) { placeable.place(-extra, 0) }
 }
 
 @Composable
-private fun DocumentRow(
+private fun HomeBar(pro: Boolean, onSearch: () -> Unit, onSettings: () -> Unit, onPro: () -> Unit) {
+  InkSurface {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.statusBarsPadding().heightIn(min = 64.dp).padding(start = SIDE, end = 4.dp),
+    ) {
+      Text(
+        buildAnnotatedString {
+          append("Escanea")
+          withStyle(SpanStyle(color = Tint.Light)) { append("YA") }
+        },
+        style = MaterialTheme.typography.headlineMedium,
+        maxLines = 1,
+        modifier = Modifier.semantics { heading() },
+      )
+      Spacer(Modifier.weight(1f))
+      if (!pro) {
+        Surface(onClick = onPro, color = Color.Transparent, contentColor = Tint.Marigold, shape = RoundedCornerShape(10.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 44.dp).padding(horizontal = 10.dp)) {
+            Icon(painterResource(R.drawable.ic_star), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(stringResource(R.string.get_pro), style = MaterialTheme.typography.labelLarge)
+          }
+        }
+      }
+      BarIcon(R.drawable.ic_search, stringResource(R.string.search), onSearch)
+      BarIcon(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
+    }
+  }
+}
+
+@Composable
+private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit, busy: Boolean) {
+  val focus = remember { FocusRequester() }
+  InkSurface {
+    Column(Modifier.statusBarsPadding()) {
+      Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 64.dp).padding(horizontal = 4.dp)) {
+        BarIcon(R.drawable.ic_arrow_back, stringResource(R.string.close_search), onClose)
+        BasicTextField(
+          value = query,
+          onValueChange = onQueryChange,
+          singleLine = true,
+          textStyle = MaterialTheme.typography.titleMedium.copy(color = Tint.OnInk),
+          cursorBrush = SolidColor(Tint.Light),
+          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+          modifier = Modifier.weight(1f).padding(horizontal = 8.dp).focusRequester(focus),
+          decorationBox = { field ->
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+              if (query.isEmpty()) {
+                Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.titleMedium, color = Tint.OnInkSoft, maxLines = 1)
+              }
+              field()
+            }
+          },
+        )
+        if (query.isNotEmpty()) BarIcon(R.drawable.ic_close, stringResource(R.string.clear), { onQueryChange("") })
+      }
+      ScanLine(busy = busy)
+    }
+  }
+  LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+/** "What paper is it today?": the errands that take more than a plain scan. */
+@Composable
+private fun Errands(pro: Boolean, busy: Boolean, onErrand: (Errand) -> Unit, onTools: () -> Unit, modifier: Modifier = Modifier) {
+  InkSurface(modifier) {
+    Column {
+      Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(start = SIDE, end = 6.dp, top = 6.dp)) {
+        Text(
+          stringResource(R.string.home_question),
+          style = MaterialTheme.typography.displaySmall,
+          modifier = Modifier.weight(1f).padding(bottom = 10.dp).semantics { heading() },
+        )
+        TextButton(onClick = onTools, colors = ButtonDefaults.textButtonColors(contentColor = Tint.Light)) {
+          Text(stringResource(R.string.see_all_tools))
+        }
+      }
+      Column(Modifier.padding(start = SIDE, end = SIDE, top = 6.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (pair in Errand.entries.chunked(2)) {
+          Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+            for (errand in pair) {
+              ErrandTile(errand, showPro = !pro, onClick = { onErrand(errand) }, modifier = Modifier.weight(1f).fillMaxHeight())
+            }
+          }
+        }
+      }
+      ScanLine(busy = busy)
+    }
+  }
+}
+
+@Composable
+private fun ErrandTile(errand: Errand, showPro: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  Surface(onClick = onClick, color = Tint.InkRaised, contentColor = Tint.OnInk, shape = RoundedCornerShape(16.dp), modifier = modifier.testTag(errand.tag)) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 82.dp).padding(start = 12.dp, end = 10.dp)) {
+      Image(painterResource(errand.art), contentDescription = null, modifier = Modifier.size(46.dp))
+      Spacer(Modifier.width(10.dp))
+      Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(errand.title), style = MaterialTheme.typography.titleSmall, maxLines = 3)
+        if (showPro) ProTag()
+      }
+    }
+  }
+}
+
+@Composable
+private fun KindFilters(kinds: List<DocKind>, selected: DocKind?, onChange: (DocKind?) -> Unit, modifier: Modifier = Modifier) {
+  Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = SIDE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Pill(stringResource(R.string.kind_all), selected = selected == null, onClick = { onChange(null) })
+    for (kind in kinds) {
+      Pill(stringResource(kind.label), selected = kind == selected, onClick = { onChange(kind) }, dot = kind.color())
+    }
+  }
+}
+
+@Composable
+private fun DocumentCard(
   doc: ScanDocument,
+  kind: DocKind,
   snippet: String?,
   onOpen: () -> Unit,
   onShare: () -> Unit,
@@ -253,119 +361,143 @@ private fun DocumentRow(
   modifier: Modifier = Modifier,
 ) {
   var menuOpen by remember { mutableStateOf(false) }
-  ListItem(
-    onClick = onOpen,
-    onLongClick = { menuOpen = true },
-    onLongClickLabel = stringResource(R.string.more),
-    modifier = modifier.fillMaxWidth(),
-    shapes = ListItemDefaults.shapes(shape = RoundedCornerShape(16.dp)),
-    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    leadingContent = {
+  Box(modifier) {
+    Column(
+      Modifier.sheet(kind.color())
+        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .combinedClickable(onClick = onOpen, onLongClick = { menuOpen = true }, onLongClickLabel = stringResource(R.string.more))
+    ) {
       PageImage(
         file = doc.firstPage,
-        maxSide = 320,
+        maxSide = 480,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         alignment = Alignment.TopCenter,
-        modifier =
-          Modifier.size(width = 52.dp, height = 68.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(6.dp)),
+        modifier = Modifier.fillMaxWidth().aspectRatio(1.22f),
       )
-    },
-    supportingContent = {
-      Column {
-        Text(documentSummary(doc))
+      Column(Modifier.padding(start = 12.dp, top = 10.dp)) {
+        Text(
+          doc.title,
+          style = MaterialTheme.typography.titleSmall,
+          minLines = if (snippet == null) 2 else 1,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.padding(end = 12.dp),
+        )
         if (snippet != null) {
           Text(
             snippet,
-            maxLines = 2,
+            maxLines = 4,
             overflow = TextOverflow.Ellipsis,
             fontStyle = FontStyle.Italic,
             style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 4.dp, end = 12.dp),
           )
         }
-      }
-    },
-    trailingContent = {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onShare) {
-          Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share_pdf))
-        }
-        Box {
-          IconButton(onClick = { menuOpen = true }) {
-            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.more))
-          }
-          DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.rename)) },
-              leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
-              onClick = {
-                menuOpen = false
-                onRename()
-              },
-            )
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.delete)) },
-              leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
-              onClick = {
-                menuOpen = false
-                onDelete()
-              },
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text(
+            stringResource(R.string.card_summary, pagesLabel(doc.pageCount), formatDate(doc.createdAt)),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            modifier = Modifier.weight(1f),
+          )
+          IconButton(onClick = onShare) {
+            Icon(
+              painterResource(R.drawable.ic_share),
+              contentDescription = stringResource(R.string.share_pdf),
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp),
             )
           }
         }
       }
-    },
+    }
+    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+      DropdownMenuItem(
+        text = { Text(stringResource(R.string.rename)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
+        onClick = {
+          menuOpen = false
+          onRename()
+        },
+      )
+      DropdownMenuItem(
+        text = { Text(stringResource(R.string.delete)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
+        onClick = {
+          menuOpen = false
+          onDelete()
+        },
+      )
+    }
+  }
+}
+
+@Composable
+private fun ScanDock(saving: Boolean, onScan: () -> Unit) {
+  val page = MaterialTheme.colorScheme.background
+  Column(
+    horizontalAlignment = Alignment.CenterHorizontally,
+    modifier =
+      Modifier.fillMaxWidth()
+        .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.35f to page.copy(alpha = 0.92f), 1f to page))
+        .navigationBarsPadding()
+        .padding(start = SIDE, end = SIDE, top = 26.dp, bottom = 14.dp),
   ) {
-    Text(doc.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+    if (saving) {
+      Text(
+        stringResource(R.string.saving_scan),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(bottom = 10.dp),
+      )
+    }
+    ScanButton(onClick = onScan, modifier = Modifier.fillMaxWidth().testTag("scan"))
+  }
+}
+
+@Composable
+private fun NoResults(query: String, pro: Boolean, onPro: () -> Unit) {
+  Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(stringResource(R.string.no_results, query), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    if (!pro) {
+      Text(
+        stringResource(R.string.search_inside_pro),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 8.dp),
+      )
+      TextButton(onClick = onPro) { Text(stringResource(R.string.see_pro)) }
+    }
   }
 }
 
 @Composable
 private fun EmptyLibrary() {
-  Column(
-    modifier = Modifier.fillMaxSize().padding(horizontal = 40.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.Center,
-  ) {
-    Box(
-      Modifier.size(112.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-        painterResource(R.drawable.ic_scan),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.size(52.dp),
-      )
-    }
-    Spacer(Modifier.height(24.dp))
-    Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-    Spacer(Modifier.height(12.dp))
+  Column(modifier = Modifier.fillMaxWidth().padding(top = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    PaperArt()
+    Spacer(Modifier.height(22.dp))
+    SectionTitle(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall)
+    Spacer(Modifier.height(8.dp))
     Text(
       stringResource(R.string.empty_body),
-      style = MaterialTheme.typography.bodyLarge,
+      style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
+      modifier = Modifier.padding(horizontal = 20.dp),
     )
-    Spacer(Modifier.height(20.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
       Icon(
         painterResource(R.drawable.ic_lock),
         contentDescription = null,
         tint = MaterialTheme.colorScheme.tertiary,
-        modifier = Modifier.size(16.dp),
+        modifier = Modifier.size(18.dp),
       )
-      Spacer(Modifier.width(6.dp))
-      Text(
-        stringResource(R.string.tagline),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.tertiary,
-        textAlign = TextAlign.Center,
-      )
+      Spacer(Modifier.width(8.dp))
+      Text(stringResource(R.string.tagline), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
     }
-    Spacer(Modifier.height(160.dp))
   }
 }
 
@@ -393,19 +525,20 @@ internal fun sampleDocuments(): List<ScanDocument> {
   )
 }
 
-@Preview(showBackground = true, widthDp = 400, heightDp = 800)
 @Composable
-private fun LibraryPreview() {
-  PlainScanTheme {
+private fun PreviewLibrary(documents: List<ScanDocument>, query: String = "", pro: Boolean = false, dark: Boolean = false) {
+  PlainScanTheme(darkTheme = dark) {
     LibraryScreen(
-      documents = sampleDocuments(),
-      query = "",
+      documents = documents,
+      query = query,
       onQueryChange = {},
       saving = false,
+      pro = pro,
       snackbarHostState = remember { SnackbarHostState() },
       onScan = {},
-      onIdCard = {},
+      onErrand = {},
       onTools = {},
+      onPro = {},
       onOpen = {},
       onShare = {},
       onRename = { _, _ -> },
@@ -415,46 +548,14 @@ private fun LibraryPreview() {
   }
 }
 
-@Preview(showBackground = true, widthDp = 400, heightDp = 800)
+@Preview(showBackground = true, widthDp = 400, heightDp = 860)
 @Composable
-private fun LibrarySearchPreview() {
-  PlainScanTheme {
-    LibraryScreen(
-      documents = sampleDocuments(),
-      query = "pagar",
-      onQueryChange = {},
-      saving = false,
-      snackbarHostState = remember { SnackbarHostState() },
-      onScan = {},
-      onIdCard = {},
-      onTools = {},
-      onOpen = {},
-      onShare = {},
-      onRename = { _, _ -> },
-      onDelete = {},
-      onSettings = {},
-    )
-  }
-}
+private fun LibraryPreview() = PreviewLibrary(sampleDocuments())
 
-@Preview(showBackground = true, widthDp = 400, heightDp = 800)
+@Preview(showBackground = true, widthDp = 400, heightDp = 860)
 @Composable
-private fun EmptyLibraryPreview() {
-  PlainScanTheme(darkTheme = true) {
-    LibraryScreen(
-      documents = emptyList(),
-      query = "",
-      onQueryChange = {},
-      saving = false,
-      snackbarHostState = remember { SnackbarHostState() },
-      onScan = {},
-      onIdCard = {},
-      onTools = {},
-      onOpen = {},
-      onShare = {},
-      onRename = { _, _ -> },
-      onDelete = {},
-      onSettings = {},
-    )
-  }
-}
+private fun LibrarySearchPreview() = PreviewLibrary(sampleDocuments(), query = "pagar", pro = true)
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 780)
+@Composable
+private fun EmptyLibraryPreview() = PreviewLibrary(emptyList(), dark = true)

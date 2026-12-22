@@ -1,0 +1,533 @@
+package app.plainscan.ui.common
+
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import app.plainscan.R
+import app.plainscan.data.DocKind
+import app.plainscan.ui.theme.PlainScanTheme
+import app.plainscan.ui.theme.Tint
+import app.plainscan.ui.theme.accents
+
+// The pieces that make a screen look like EscaneaYA: ink on top, a line of scanner light under
+// it, and paper with a folded corner.
+
+/** A sheet of paper: rounded corners, with the top right one folded over. */
+class SheetShape(private val corner: Dp, private val fold: Dp) : Shape {
+  override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+    with(density) {
+      val r = corner.toPx().coerceAtMost(size.minDimension / 2)
+      val f = fold.toPx().coerceAtMost(size.minDimension - r)
+      val w = size.width
+      val h = size.height
+      Outline.Generic(
+        Path().apply {
+          moveTo(0f, r)
+          quadraticTo(0f, 0f, r, 0f)
+          lineTo(w - f, 0f)
+          lineTo(w, f)
+          lineTo(w, h - r)
+          quadraticTo(w, h, w - r, h)
+          lineTo(r, h)
+          quadraticTo(0f, h, 0f, h - r)
+          close()
+        }
+      )
+    }
+}
+
+/** Clips to a sheet of paper and colours the fold, which says what kind of document it is. */
+fun Modifier.sheet(foldColor: Color, corner: Dp = 14.dp, fold: Dp = 24.dp): Modifier =
+  clip(SheetShape(corner, fold)).drawWithContent {
+    drawContent()
+    val f = fold.toPx()
+    val r = 5.dp.toPx()
+    drawPath(
+      Path().apply {
+        moveTo(size.width - f, 0f)
+        lineTo(size.width, f)
+        lineTo(size.width - f + r, f)
+        quadraticTo(size.width - f, f, size.width - f, f - r)
+        close()
+      },
+      foldColor,
+    )
+  }
+
+@Composable
+fun DocKind.color(): Color =
+  with(MaterialTheme.accents) {
+    when (this@color) {
+      DocKind.IDENTITY -> identity
+      DocKind.BILL -> bill
+      DocKind.BANK -> bank
+      DocKind.TAX -> tax
+      DocKind.WORK -> work
+      DocKind.OTHER -> other
+    }
+  }
+
+/** The scanner's line of light. While [busy], a brighter stretch runs along it. */
+@Composable
+fun ScanLine(busy: Boolean, modifier: Modifier = Modifier, height: Dp = 3.dp) {
+  val at =
+    if (busy) {
+      rememberInfiniteTransition(label = "scan line")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart), label = "scan line")
+        .value
+    } else {
+      null
+    }
+  Box(
+    modifier.fillMaxWidth().height(height).drawBehind {
+      drawRect(if (at == null) Tint.Light else Tint.Light.copy(alpha = 0.35f).compositeOn(Tint.Ink))
+      if (at != null) {
+        val w = size.width * 0.35f
+        drawRect(Tint.Light, topLeft = Offset(at * (size.width + w) - w, 0f), size = Size(w, size.height))
+      }
+    }
+  )
+}
+
+private fun Color.compositeOn(back: Color): Color =
+  Color(red * alpha + back.red * (1 - alpha), green * alpha + back.green * (1 - alpha), blue * alpha + back.blue * (1 - alpha))
+
+/** Ink that reaches up behind the status bar, with white content. */
+@Composable
+fun InkSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+  Surface(color = Tint.Ink, contentColor = Tint.OnInk, modifier = modifier.fillMaxWidth(), content = content)
+}
+
+/** The bar on top of every screen but the home one. */
+@Composable
+fun InkTopBar(
+  title: String,
+  onBack: () -> Unit,
+  modifier: Modifier = Modifier,
+  subtitle: String? = null,
+  busy: Boolean = false,
+  line: Boolean = true,
+  onTitleClick: (() -> Unit)? = null,
+  actions: @Composable RowScope.() -> Unit = {},
+) {
+  InkSurface(modifier) {
+    Column(Modifier.statusBarsPadding()) {
+      Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 64.dp).padding(horizontal = 4.dp)) {
+        BarIcon(R.drawable.ic_arrow_back, stringResource(R.string.back), onBack)
+        Column(
+          Modifier.weight(1f)
+            .then(if (onTitleClick != null) Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onTitleClick) else Modifier)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+          Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+          )
+          if (subtitle != null) {
+            Text(
+              subtitle,
+              style = MaterialTheme.typography.labelMedium,
+              color = Tint.OnInkSoft,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+        actions()
+      }
+      if (line) ScanLine(busy = busy)
+    }
+  }
+}
+
+@Composable
+fun BarIcon(@DrawableRes icon: Int, label: String, onClick: () -> Unit, enabled: Boolean = true) {
+  IconButton(onClick = onClick, enabled = enabled) { Icon(painterResource(icon), contentDescription = label) }
+}
+
+/** Marks what needs EscaneaYA Pro, before anyone taps it. */
+@Composable
+fun ProTag(modifier: Modifier = Modifier) {
+  Text(
+    stringResource(R.string.pro_tag),
+    style = MaterialTheme.typography.labelSmall.copy(fontFamily = MaterialTheme.typography.titleLarge.fontFamily),
+    color = Tint.Ink,
+    modifier = modifier.background(Tint.Marigold, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+  )
+}
+
+/** [ProTag] for places too small for a word. */
+@Composable
+fun ProMark(modifier: Modifier = Modifier) {
+  Box(modifier.size(17.dp).background(Tint.Marigold, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+    Icon(painterResource(R.drawable.ic_star), contentDescription = stringResource(R.string.pro_tag), tint = Tint.Ink, modifier = Modifier.size(13.dp))
+  }
+}
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.titleLarge) {
+  Text(text, style = style, modifier = modifier.semantics { heading() })
+}
+
+/** The main thing to do on a screen. */
+@Composable
+fun MainButton(
+  text: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  @DrawableRes icon: Int? = null,
+  enabled: Boolean = true,
+  busy: Boolean = false,
+) {
+  Button(
+    onClick = onClick,
+    enabled = enabled && !busy,
+    shape = MaterialTheme.shapes.large,
+    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+    colors =
+      ButtonDefaults.buttonColors(
+        disabledContainerColor = if (busy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+        disabledContentColor = if (busy) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+      ),
+    modifier = modifier.heightIn(min = 58.dp),
+  ) {
+    if (busy) {
+      CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp, color = LocalContentColor.current)
+      Spacer(Modifier.width(10.dp))
+    } else if (icon != null) {
+      Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp))
+      Spacer(Modifier.width(10.dp))
+    }
+    Text(text, style = MaterialTheme.typography.titleMedium)
+  }
+}
+
+/** A square button that goes beside a [MainButton]. */
+@Composable
+fun SideButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+  Surface(
+    onClick = onClick,
+    enabled = enabled,
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    modifier = modifier.size(58.dp).semantics { role = Role.Button },
+  ) {
+    Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), contentDescription = label) }
+  }
+}
+
+/** One of a few options in a row: filters, sizes, looks. */
+@Composable
+fun Pill(
+  text: String,
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  dot: Color? = null,
+  trailing: (@Composable () -> Unit)? = null,
+) {
+  Surface(
+    selected = selected,
+    onClick = onClick,
+    shape = RoundedCornerShape(12.dp),
+    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+    border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    modifier = modifier,
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.Center,
+      modifier = Modifier.heightIn(min = 42.dp).padding(horizontal = 14.dp),
+    ) {
+      if (dot != null) {
+        Box(Modifier.size(9.dp).background(dot, RoundedCornerShape(3.dp)))
+        Spacer(Modifier.width(7.dp))
+      }
+      Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      if (trailing != null) {
+        Spacer(Modifier.width(6.dp))
+        trailing()
+      }
+    }
+  }
+}
+
+/** Where a screen's main buttons live, within reach of the thumb. */
+@Composable
+fun BottomPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+  Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
+    Column {
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+      Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) { content() }
+    }
+  }
+}
+
+/** Screens for working on one page sit on a dark light-table, so the paper is what shines. */
+@Composable
+fun LightTable(content: @Composable () -> Unit) = PlainScanTheme(darkTheme = true, content = content)
+
+/** A tool under a page on the light-table: icon over a word. */
+@Composable
+fun TableTool(
+  @DrawableRes icon: Int,
+  label: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  selected: Boolean = false,
+  pro: Boolean = false,
+) {
+  Surface(
+    onClick = onClick,
+    enabled = enabled,
+    shape = MaterialTheme.shapes.medium,
+    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+    contentColor =
+      when {
+        selected -> MaterialTheme.colorScheme.onPrimary
+        enabled -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+      },
+    modifier = modifier,
+  ) {
+    Box {
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 2.dp, vertical = 9.dp),
+      ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
+      }
+      if (pro) ProMark(Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp))
+    }
+  }
+}
+
+/** The scan button: a viewfinder with the scanner's light passing over it. */
+@Composable
+fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+  val colors = MaterialTheme.accents
+  val pass by
+    rememberInfiniteTransition(label = "scan button")
+      .animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec =
+          infiniteRepeatable(
+            keyframes {
+              durationMillis = 5200
+              0f at 0 using FastOutSlowInEasing
+              1f at 1300
+              1f at 5200
+            }
+          ),
+        label = "scan button",
+      )
+  Surface(
+    onClick = onClick,
+    shape = RoundedCornerShape(22.dp),
+    color = colors.scan,
+    contentColor = colors.onScan,
+    shadowElevation = 6.dp,
+    modifier = modifier.semantics { role = Role.Button },
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.Center,
+      modifier =
+        Modifier.fillMaxWidth()
+          .heightIn(min = 68.dp)
+          .drawBehind {
+            viewfinder(colors.scanLight, inset = 11.dp.toPx(), arm = 15.dp.toPx(), stroke = 3.dp.toPx())
+            if (pass > 0f && pass < 1f) {
+              val y = 8.dp.toPx() + (size.height - 16.dp.toPx()) * pass
+              drawLine(
+                colors.scanLight,
+                Offset(20.dp.toPx(), y),
+                Offset(size.width - 20.dp.toPx(), y),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+                alpha = 0.55f,
+              )
+            }
+          }
+          .padding(horizontal = 32.dp),
+    ) {
+      Text(stringResource(R.string.scan), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+    }
+  }
+}
+
+/** Four corner brackets, as in a camera's viewfinder. */
+fun DrawScope.viewfinder(color: Color, inset: Float, arm: Float, stroke: Float) {
+  val r = arm * 0.45f
+  val l = inset
+  val t = inset
+  val rt = size.width - inset
+  val b = size.height - inset
+  val path =
+    Path().apply {
+      moveTo(l, t + arm)
+      lineTo(l, t + r)
+      quadraticTo(l, t, l + r, t)
+      lineTo(l + arm, t)
+      moveTo(rt - arm, t)
+      lineTo(rt - r, t)
+      quadraticTo(rt, t, rt, t + r)
+      lineTo(rt, t + arm)
+      moveTo(rt, b - arm)
+      lineTo(rt, b - r)
+      quadraticTo(rt, b, rt - r, b)
+      lineTo(rt - arm, b)
+      moveTo(l + arm, b)
+      lineTo(l + r, b)
+      quadraticTo(l, b, l, b - r)
+      lineTo(l, b - arm)
+    }
+  drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Round))
+}
+
+/** A page going from a dull photo to a crisp scan as the light passes over it, again and again. */
+@Composable
+fun PaperArt(modifier: Modifier = Modifier) {
+  val pass by
+    rememberInfiniteTransition(label = "paper")
+      .animateFloat(
+        initialValue = 0.62f,
+        targetValue = 0.62f,
+        animationSpec =
+          infiniteRepeatable(
+            keyframes {
+              durationMillis = 5000
+              0.62f at 0
+              1f at 1100
+              1f at 2600
+              0f at 2601
+              0f at 3000 using FastOutSlowInEasing
+              0.62f at 5000
+            }
+          ),
+        label = "paper",
+      )
+  val dark = MaterialTheme.colorScheme.background == Color(0xFF0D0A1E)
+  Box(
+    modifier.size(width = 132.dp, height = 164.dp).drawBehind {
+      val w = size.width
+      val h = size.height
+      val f = 30.dp.toPx()
+      val r = 10.dp.toPx()
+      val page =
+        Path().apply {
+          moveTo(0f, r)
+          quadraticTo(0f, 0f, r, 0f)
+          lineTo(w - f, 0f)
+          lineTo(w, f)
+          lineTo(w, h - r)
+          quadraticTo(w, h, w - r, h)
+          lineTo(r, h)
+          quadraticTo(0f, h, 0f, h - r)
+          close()
+        }
+      fun page(paper: Color, ink: Color, accent: Color) {
+        drawPath(page, paper)
+        drawPath(
+          Path().apply {
+            moveTo(w - f, 0f)
+            lineTo(w, f)
+            lineTo(w - f, f)
+            close()
+          },
+          accent,
+        )
+        val m = 18.dp.toPx()
+        val s = 6.dp.toPx()
+        drawLine(ink, Offset(m, 30.dp.toPx()), Offset(w * 0.55f, 30.dp.toPx()), strokeWidth = s * 1.5f, cap = StrokeCap.Round)
+        val ends = listOf(0.86f, 0.78f, 0.84f, 0.5f)
+        ends.forEachIndexed { i, end ->
+          val y = (56 + i * 17).dp.toPx()
+          drawLine(ink, Offset(m, y), Offset(w * end, y), strokeWidth = s * 0.8f, cap = StrokeCap.Round)
+        }
+        drawLine(ink, Offset(w * 0.52f, h - 26.dp.toPx()), Offset(w * 0.86f, h - 26.dp.toPx()), strokeWidth = s * 1.5f, cap = StrokeCap.Round)
+      }
+      page(if (dark) Color(0xFF3B3560) else Color(0xFFD3CFE4), if (dark) Color(0xFF5B5488) else Color(0xFFB1ABCB), Color(0xFF9D97C2))
+      val y = h * pass
+      drawContext.canvas.save()
+      drawContext.canvas.clipRect(0f, 0f, w, y)
+      page(Color.White, Tint.Ink, Color(0xFFE6007E))
+      drawContext.canvas.restore()
+      if (pass > 0f && pass < 1f) {
+        val out = 14.dp.toPx()
+        drawLine(Tint.Light, Offset(-out, y), Offset(w + out, y), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+      }
+    }
+  )
+}

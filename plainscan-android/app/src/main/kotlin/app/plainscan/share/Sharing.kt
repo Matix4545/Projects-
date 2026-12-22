@@ -24,8 +24,10 @@ object Sharing {
   private fun uriFor(context: Context, file: File): Uri =
     FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 
-  private const val PDF = "application/pdf"
+  const val PDF = "application/pdf"
   const val DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+  const val XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
   /** WhatsApp, then WhatsApp Business. */
   private val WHATSAPP = listOf("com.whatsapp", "com.whatsapp.w4b")
@@ -53,14 +55,13 @@ object Sharing {
       Intent(Intent.ACTION_SEND).setType(PDF).setPackage(pkg).resolveActivity(context.packageManager) != null
     }
 
-  /** Sends [pdf] straight to WhatsApp's chat picker; falls back to the share sheet. */
-  fun sendToWhatsApp(context: Context, pdf: File, title: String) {
-    val pkg = whatsApp(context)
-    if (pkg == null) return sharePdf(context, pdf, title)
+  /** Sends [file] straight to WhatsApp's chat picker; falls back to the share sheet. */
+  fun sendToWhatsApp(context: Context, file: File, title: String, mime: String = PDF) {
+    val pkg = whatsApp(context) ?: return shareFile(context, file, mime, title)
     try {
-      context.startActivity(sendIntent(context, pdf, PDF, title).setPackage(pkg))
+      context.startActivity(sendIntent(context, file, mime, title).setPackage(pkg))
     } catch (e: ActivityNotFoundException) {
-      sharePdf(context, pdf, title)
+      shareFile(context, file, mime, title)
     }
   }
 

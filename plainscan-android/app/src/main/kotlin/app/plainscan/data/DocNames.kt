@@ -14,8 +14,15 @@ object DocNames {
   /** "Dic2026". */
   fun monthYear(millis: Long): String {
     val c = Calendar.getInstance().apply { timeInMillis = millis }
-    return MONTHS[c.get(Calendar.MONTH)] + c.get(Calendar.YEAR)
+    return monthYear(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1)
   }
+
+  /** "Dic2026", from a year and a month from 1. */
+  fun monthYear(year: Int, month: Int): String = MONTHS[month - 1] + year
+
+  /** [text] as part of a name: no accents, "_" for anything that isn't a letter or digit. */
+  fun fileWord(text: String): String =
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("[^A-Za-z0-9]+"), "_").trim('_')
 
   /** "15Dic2026". */
   fun dayMonthYear(millis: Long): String {
@@ -37,6 +44,20 @@ object DocNames {
     while ("${name}_$n".lowercase() in used) n++
     return "${name}_$n"
   }
+
+  private val STAMP = Regex("(?<![A-Za-z])(\\d{1,2})?(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic)(\\d{4})(?!\\d)")
+  private val COPY_NUMBER = Regex("(?<=\\d{4})_(\\d{1,3})$")
+
+  /**
+   * [name] as people read it: "Recibo_Luz_Dic2026" → "Recibo Luz Dic 2026", and
+   * "Escaneo_15Dic2026_2" → "Escaneo 15 Dic 2026 (2)". Files keep the name as it is.
+   */
+  fun pretty(name: String): String =
+    name
+      .replace(COPY_NUMBER) { " (${it.groupValues[1]})" }
+      .replace('_', ' ')
+      .replace(STAMP) { m -> m.groupValues.drop(1).filter(String::isNotEmpty).joinToString(" ") }
+      .trim()
 
   /** Kinds offered as one-tap names when renaming. */
   val SUGGESTIONS =

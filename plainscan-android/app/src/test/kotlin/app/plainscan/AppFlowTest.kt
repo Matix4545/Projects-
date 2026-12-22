@@ -3,10 +3,8 @@ package app.plainscan
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
-import androidx.lifecycle.ViewModelProvider
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -14,9 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.plainscan.data.ExportSize
 import kotlinx.coroutines.runBlocking
@@ -24,11 +22,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
-import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -38,49 +33,20 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 @RunWith(AndroidJUnit4::class)
 class AppFlowTest {
-  // The v2 rule (StandardTestDispatcher) never goes idle under Robolectric while a text
-  // field is focused; the v1 rule drives these flows reliably.
-  @Suppress("DEPRECATION")
-  val rule = createAndroidComposeRule<MainActivity>()
+  @get:Rule val flow = FlowRule(pro = true)
 
-  // Settings have to be in place before the activity starts: opening the app normally goes
-  // straight to the scanner, and text recognition needs Google Play services, which
-  // Robolectric doesn't have.
-  @get:Rule
-  val chain: RuleChain =
-    RuleChain.outerRule(
-        object : ExternalResource() {
-          override fun before() {
-            ApplicationProvider.getApplicationContext<PlainScanApp>().container.settings.update {
-              it.copy(scanOnStart = false, recognizeText = false)
-            }
-          }
-        }
-      )
-      .around(rule)
+  private val rule
+    get() = flow.compose
 
   private val container
-    get() = rule.activity.container
+    get() = flow.container
 
-  @Before
-  fun freshFileProviderPaths() {
-    // FileProvider caches folder paths in a static map, but Robolectric gives every test new
-    // folders. A real phone has one set of folders, so this only matters here.
-    androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let {
-      (it.get(null) as MutableMap<*, *>).clear()
-    }
-  }
+  private fun addDocument(name: String, pages: Int = 1) = flow.addDocument(name, pages)
 
-  private fun addDocument(name: String, pages: Int = 1): String = runBlocking {
-    val sources = List(pages) { fakeScanPage(rule.activity, "$name-$it") }
-    container.store.create(sources, name).id
-  }
+  private fun waitForText(text: String, substring: Boolean = false) = flow.waitForText(text, substring)
 
   // Robolectric measures text oddly, so the button's label can drop out of the merged tree.
   private fun scanButton() = rule.onNodeWithTag("scan")
-
-  private fun waitForText(text: String, substring: Boolean = false) =
-    rule.waitUntil(5_000) { rule.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty() }
 
   @Test
   fun emptyLibraryInvitesYouToScan() {
@@ -138,9 +104,9 @@ class AppFlowTest {
     }
     waitForText("Pasaporte")
     rule.onNodeWithContentDescription("Buscar").performClick()
-    rule.onNodeWithText("Busca por nombre o texto").performTextInput("factura")
+    rule.onNodeWithText("Busca un documento").performTextInput("factura")
     waitForText("Factura número 4471, total a pagar 84.20")
-    rule.onNodeWithText("Escaneo_15Dic2026").assertExists()
+    rule.onNodeWithText("Escaneo 15 Dic 2026").assertExists()
     rule.onNodeWithText("Pasaporte").assertDoesNotExist()
   }
 
@@ -197,12 +163,15 @@ class AppFlowTest {
   @Test
   fun toolsOfferBatchScanAndImport() {
     waitForText("Aún no hay escaneos")
-    rule.onNodeWithContentDescription("Herramientas").performClick()
+    rule.onNodeWithText("Ver todo").performClick()
     waitForText("Escaneo por lotes")
     rule.onNodeWithText("INE o identificación").assertExists()
     rule.onNodeWithText("Un documento por página").assertExists()
-    rule.onNodeWithText("Importar imágenes").assertExists()
+    rule.onNodeWithText("Pasaporte").assertExists()
     rule.onNodeWithText("Tomar una foto").assertExists()
+    rule.onNodeWithTag("tools_list").performScrollToNode(hasText("Unir documentos"))
+    rule.onNodeWithText("Importar PDF o fotos").assertExists()
+    rule.onNodeWithTag("tools_list").performScrollToNode(hasText("Escaneo por lotes"))
     rule.onNodeWithText("Escaneo por lotes").performClick()
     // No Play services here, so the scanner explains itself rather than crashing.
     waitForText("No se pudo abrir el escáner")
@@ -211,10 +180,8 @@ class AppFlowTest {
   @Test
   fun oneDocumentPerPage() {
     waitForText("Aún no hay escaneos")
-    // The screen has already created it, so no factory is needed to fetch it.
-    val main = ViewModelProvider(rule.activity)[MainViewModel::class.java]
     val pages = List(3) { fakeScanPage(rule.activity, "receipt-$it") }
-    rule.runOnUiThread { main.saveEachPage(pages) }
+    rule.runOnUiThread { flow.main.saveScan(pages, ScanPurpose.EACH_PAGE) }
     waitForText("3 documentos guardados")
     val docs = container.store.documents.value!!
     assertEquals(3, docs.size)
@@ -230,8 +197,8 @@ class AppFlowTest {
     rule.onNodeWithContentDescription("Ajustes").performClick()
     waitForText("Tamaño de página")
     rule.onNodeWithText("Carta").performScrollTo().performClick()
-    rule.onNodeWithText("Compartir al terminar de escanear").performClick()
-    rule.onNodeWithText("Abrir el escáner al iniciar").performClick()
+    rule.onNodeWithText("Compartir al terminar de escanear").performScrollTo().performClick()
+    rule.onNodeWithText("Abrir el escáner al iniciar").performScrollTo().performClick()
     rule.onNodeWithText("Portal SAT / IMSS").performScrollTo().performClick()
     val saved = app.plainscan.data.AppSettings(rule.activity).current
     assertEquals(app.plainscan.pdf.PaperSize.LETTER, saved.paperSize)
@@ -246,10 +213,9 @@ class AppFlowTest {
   fun idCardModePutsBothSidesOnOneLetterPage() {
     waitForText("Aún no hay escaneos")
     rule.onNodeWithTag("id_card").assertExists()
-    val main = ViewModelProvider(rule.activity)[MainViewModel::class.java]
     // The scanner crops each side to the card: about the INE's 85.6 × 54 mm shape.
     val sides = listOf(fakeScanPage(rule.activity, "frente", 856, 540), fakeScanPage(rule.activity, "vuelta", 856, 540))
-    rule.runOnUiThread { main.saveIdCard(sides) }
+    rule.runOnUiThread { flow.main.saveScan(sides, ScanPurpose.ID_CARD) }
     waitForText("Marca «Solo para trámite»")
     val doc = container.store.documents.value!!.single()
     assertTrue(doc.name, doc.name.startsWith("INE_"))
@@ -281,8 +247,8 @@ class AppFlowTest {
       )
     }
     addDocument("INE_Dic2026")
-    waitForText("INE_Dic2026")
-    rule.onNodeWithText("INE_Dic2026").performClick()
+    waitForText("INE Dic 2026")
+    rule.onNodeWithText("INE Dic 2026").performClick()
     waitForText("Enviar por WhatsApp")
     rule.onNodeWithText("Enviar por WhatsApp").performClick()
     val shadow = shadowOf(rule.activity)
@@ -300,10 +266,9 @@ class AppFlowTest {
     addDocument("Constancia")
     waitForText("Constancia")
     rule.onNodeWithText("Constancia").performClick()
-    waitForText("PDF original", substring = true)
-    rule.onNodeWithText("PDF original", substring = true).performClick()
-    rule.onNodeWithText("Portal SAT / IMSS").performClick()
-    waitForText("PDF para portal SAT / IMSS (menos de 2 MB)")
+    waitForText("Calidad completa", substring = true)
+    rule.onNodeWithText("SAT / IMSS").performClick()
+    waitForText("Menos de 2 MB, con el texto legible")
     assertEquals(ExportSize.PORTAL, container.settings.current.exportSize)
   }
 
@@ -317,10 +282,10 @@ class AppFlowTest {
         mapOf(doc.pages[0] to "CONSTANCIA DE SITUACIÓN FISCAL\nRFC: CFE370814QI0\nCURP: HEGG560427MVZRRL04"),
       )
     }
-    waitForText("Constancia_SAT")
-    rule.onNodeWithText("Constancia_SAT").performClick()
+    waitForText("Constancia SAT")
+    rule.onNodeWithText("Constancia SAT").performClick()
     waitForText("Compartir PDF")
-    rule.onNodeWithContentDescription("Texto").performClick()
+    rule.onNodeWithText("Texto").performClick()
     waitForText("Datos encontrados")
     rule.onNodeWithText("CFE370814QI0").assertExists()
     rule.onNodeWithText("HEGG560427MVZRRL04").performClick()
@@ -355,4 +320,65 @@ class AppFlowTest {
     waitForText("Firma agregada")
   }
 
+  @Test
+  fun coversPrivateDataForGood() {
+    val id = addDocument("Contrato")
+    val before = container.store.get(id)!!.pages.single()
+    runBlocking { container.store.setPageText(id, mapOf(before to "CURP HEGG560427MVZRRL04")) }
+    waitForText("Contrato")
+    rule.onNodeWithText("Contrato").performClick()
+    flow.waitForDescription("Página 1")
+    rule.onNodeWithContentDescription("Página 1").performClick()
+    waitForText("Editar")
+    rule.onNodeWithText("Editar").performClick()
+    waitForText("Tapar")
+    rule.onNodeWithText("Tapar").performClick()
+    flow.waitForDescription("Página en edición")
+    rule.onNodeWithTag("edit_page").performTouchInput {
+      swipe(Offset(width * 0.3f, height * 0.45f), Offset(width * 0.7f, height * 0.55f), 200)
+    }
+    rule.waitUntil(5_000) { rule.onAllNodes(hasText("Guardar página") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+    rule.onNodeWithText("Guardar página").performClick()
+    rule.waitUntil(10_000) { container.store.get(id)!!.pages.single() != before }
+    waitForText("Página guardada")
+    val doc = container.store.get(id)!!
+    // Neither the picture nor the words of the page before it was covered are left.
+    assertTrue(doc.pageText.isEmpty())
+    assertEquals(false, doc.pageFile(before).exists())
+    val page = android.graphics.BitmapFactory.decodeFile(doc.pageFile(doc.pages.single()).path)
+    assertTrue(android.graphics.Color.red(page.getPixel(page.width / 2, page.height / 2)) < 20)
+    assertTrue(android.graphics.Color.red(page.getPixel(page.width / 2, page.height * 9 / 10)) > 235)
+  }
+
+  @Test
+  fun joinsDocumentsInTheOrderTheyAreTapped() {
+    val one = addDocument("Contrato", pages = 2)
+    val two = addDocument("Anexo")
+    waitForText("Anexo")
+    rule.onNodeWithText("Ver todo").performClick()
+    waitForText("Escaneo por lotes")
+    rule.onNodeWithTag("tools_list").performScrollToNode(hasText("Unir documentos"))
+    rule.onNodeWithText("Unir documentos").performClick()
+    waitForText("Elige al menos dos")
+    rule.onNodeWithText("Anexo").performClick()
+    rule.onNodeWithText("Contrato").performClick()
+    rule.onNodeWithText("Unir 2 documentos · 3 páginas").performClick()
+    waitForText("Expediente", substring = true)
+    val docs = container.store.documents.value!!
+    val joined = docs.first { it.name.startsWith("Expediente") }
+    val expected = (container.store.get(two)!!.let { d -> d.pages.map(d::pageFile) } + container.store.get(one)!!.let { d -> d.pages.map(d::pageFile) })
+    assertEquals(expected.map { it.readBytes().toList() }, joined.pages.map { joined.pageFile(it).readBytes().toList() })
+    assertEquals(3, docs.size)
+  }
+
+  @Test
+  fun aPassportGoesOnOnePage() {
+    waitForText("Aún no hay escaneos")
+    val page = listOf(fakeScanPage(rule.activity, "pasaporte", 1250, 880))
+    rule.runOnUiThread { flow.main.saveScan(page, ScanPurpose.PASSPORT) }
+    waitForText("Marca «Solo para trámite»")
+    val doc = container.store.documents.value!!.single()
+    assertTrue(doc.name, doc.name.startsWith("Pasaporte_"))
+    assertEquals(1, doc.pageCount)
+  }
 }

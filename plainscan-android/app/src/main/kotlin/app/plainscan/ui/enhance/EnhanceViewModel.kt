@@ -41,8 +41,17 @@ data class EnhanceState(
  * Previews a page cleaned up in different ways, always starting from the untouched photo
  * (so trying one look after another never piles one clean-up on another), and saves the pick.
  */
-class EnhanceViewModel(private val container: AppContainer, private val id: String, private val page: String) : ViewModel() {
-  private val _state = MutableStateFlow(EnhanceState())
+class EnhanceViewModel(
+  private val container: AppContainer,
+  private val id: String,
+  private val page: String,
+  /** Start with the strongest clean-up, for an old or faded page. */
+  restore: Boolean = false,
+) : ViewModel() {
+  private val _state =
+    MutableStateFlow(
+      if (restore) EnhanceState(choice = EnhanceChoice.GRAY, strength = PageEnhancer.Strength.STRONG) else EnhanceState()
+    )
   val state: StateFlow<EnhanceState> = _state.asStateFlow()
 
   init {

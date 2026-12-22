@@ -7,15 +7,19 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 
 | Archivo | Para qué |
 | --- | --- |
-| `EscaneaYA-1.2.1.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.2.1, código 6). |
+| `EscaneaYA-1.3.0.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.3.0, código 7). |
 | `escaneaya-upload.jks` + `LEEME-llave.txt` | Tu **llave de subida** y su contraseña. Guárdalas; no las subas a GitHub ni las compartas. |
 | `docs/play-store-icon-512.png` | Ícono de alta resolución (512 × 512). |
 | `docs/play/grafico-destacado-1024x500.png` | Gráfico destacado (1024 × 500). |
-| `docs/play/captura-1.png` … `captura-6.png` | Capturas para teléfono (1080 × 1920). |
+| `docs/play/captura-1.png` … `captura-7.png` | Capturas para teléfono (1080 × 1920). |
 | `docs/privacidad.md` / `docs/privacidad.html` | Aviso de privacidad (Play exige un enlace público). |
 
 > El `.apk` con la misma firma sirve para instalarlo a mano en tu celular y probarlo. A Play se
 > sube el `.aab`.
+>
+> `EscaneaYA-1.3.0-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
+> funciones antes de que exista la suscripción. **Es solo para ti: no la subas a Play ni la
+> compartas.**
 
 ---
 
@@ -40,8 +44,8 @@ La verificación de identidad tarda de unas horas a unos días.
 - App o juego: **App** · Gratis o de pago: **Gratis**
 - Acepta las dos declaraciones (políticas del programa y leyes de exportación de EE. UU.).
 
-> «Gratis» ya no se puede cambiar a «De pago» después. Las compras dentro de la app (un Pro en el
-> futuro) sí se pueden agregar.
+> Elige «Gratis» aunque vendas Pro: descargar la app es gratis y Pro es una suscripción dentro de
+> ella. «Gratis» ya no se puede cambiar a «De pago» después.
 
 ## 3. Publica el aviso de privacidad
 
@@ -66,9 +70,9 @@ correo directamente.
 | Sección | Respuesta |
 | --- | --- |
 | Política de privacidad | El enlace del paso 3. |
-| Acceso a la app | **Toda la funcionalidad está disponible sin restricciones especiales** (no hay inicio de sesión). |
+| Acceso a la app | **Toda o parte de la funcionalidad está restringida** → agrega instrucciones: «No hay usuario ni contraseña. Escanear es gratis; las demás funciones se abren con la suscripción de Google Play “EscaneaYA Pro” (producto escaneaya_pro).» |
 | Anuncios | **No, mi app no contiene anuncios.** |
-| Clasificación del contenido | Correo de contacto → categoría **«Todas las demás apps» (utilidad/productividad)** → responde **No** a violencia, sexo, lenguaje, drogas, apuestas, interacción entre usuarios, compartir ubicación y compras digitales. Resultado esperado: **para todo público (3+)**. |
+| Clasificación del contenido | Correo de contacto → categoría **«Todas las demás apps» (utilidad/productividad)** → responde **No** a violencia, sexo, lenguaje, drogas, apuestas, interacción entre usuarios y compartir ubicación, y **Sí** a compras digitales (la suscripción). Resultado esperado: **para todo público (3+)**. |
 | Público objetivo | **18 años o más** (así no aplica la política de Familias). |
 | Seguridad de los datos | Ver la tabla de abajo. |
 | ID de publicidad | **No** (la app no lo usa; no tiene el permiso `AD_ID`). |
@@ -93,7 +97,8 @@ La app no recopila nada por sí misma, pero el escáner y el lector de texto de 
 | **ID del dispositivo u otros ID** | Sí | No | No | Obligatorio | **Estadísticas** |
 
 No marques fotos, archivos ni documentos: las imágenes se procesan dentro del celular y nunca se
-envían.
+envían. Tampoco marques datos de pago ni historial de compras: el cobro lo hace Google Play, y la
+app solo consulta en el celular si la suscripción está activa, sin mandarlo a ningún lado.
 
 ## 5. Ficha de Play Store
 
@@ -102,13 +107,48 @@ envían.
 - **Nombre, descripción breve y descripción completa:** cópialos de `play-store-es.md`.
 - **Ícono:** `docs/play-store-icon-512.png`.
 - **Gráfico destacado:** `docs/play/grafico-destacado-1024x500.png`.
-- **Capturas de teléfono:** `docs/play/captura-1.png` a `captura-6.png`, en ese orden.
+- **Capturas de teléfono:** `docs/play/captura-1.png` a `captura-7.png`, en ese orden.
 - Tablets y Chromebook: no son obligatorias; déjalas vacías.
 
 **Configuración de la tienda**: categoría **Productividad**, etiquetas «Escáner de documentos» y
 «PDF», y el correo de contacto.
 
-## 6. Prueba cerrada: 12 personas durante 14 días (obligatoria)
+## 6. Crea la suscripción EscaneaYA Pro
+
+Sin este paso la app funciona, pero la pantalla de Pro dirá que los planes no están disponibles.
+**La app toma los precios de Google Play**, así que puedes cambiarlos aquí cuando quieras, sin una
+versión nueva.
+
+1. **Perfil de pagos:** Play Console te lo pide en **Configuración → Perfil de pagos**. Necesitas
+   tu nombre legal, dirección, RFC y una cuenta de banco a tu nombre. Ahí te deposita Google cada mes.
+2. **Sube primero el `.aab`** a una pista de prueba (paso 7): Play solo deja crear productos cuando
+   ya recibió un paquete que usa cobros.
+3. **Monetizar con Play → Productos → Suscripciones → Crear suscripción:**
+   - ID del producto: `escaneaya_pro` (exactamente así; no se puede cambiar después)
+   - Nombre: `EscaneaYA Pro`
+4. Dentro de la suscripción, **Agregar plan básico** dos veces, los dos de **renovación automática**:
+
+   | ID del plan básico | Periodo | Precio en México |
+   | --- | --- | --- |
+   | `mensual` | Mensual | $9.99 MXN |
+   | `anual` | Anual | $99.99 MXN |
+
+   Para los demás países, deja que Play convierta el precio o pon uno por país. Toca **Activar** en
+   cada plan.
+5. **Opcional, muy recomendable: 7 días gratis.** En el plan `anual` → **Agregar oferta** → ID
+   `prueba-7-dias` → elegibilidad **Adquisición de clientes nuevos, nunca tuvo esta suscripción** →
+   fase **Prueba gratuita de 7 días** → **Activar**. La app la muestra sola: el botón cambia a
+   «Probar 7 días gratis».
+6. **Probar sin que te cobren:** busca **Pruebas de licencias** en la configuración de Play Console
+   y agrega tu Gmail y los de tus testers. Con esas cuentas la compra usa una «tarjeta de prueba» y
+   se renueva en minutos en lugar de meses. Instala la app desde el enlace de la prueba, compra Pro
+   y revisa que se abran las funciones. **Haz esta prueba antes de lanzar:** el cobro real solo se
+   puede comprobar dentro de Play.
+
+**Elige bien el primer precio:** subirlo después es más difícil que bajarlo, porque a quien ya paga
+hay que avisarle o pedirle que acepte. Para atraer gente es mejor una oferta que un precio base bajo.
+
+## 7. Prueba cerrada: 12 personas durante 14 días (obligatoria)
 
 Las cuentas personales nuevas no pueden publicar en producción hasta hacer una prueba cerrada con
 **al menos 12 testers que la tengan aceptada 14 días seguidos**.
@@ -119,11 +159,11 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 3. **Crear versión**:
    - Cuando lo pida, acepta **Firma de apps de Google Play** (opción recomendada). Google guarda la
      llave final de la app; tú solo usas la de subida.
-   - Sube `EscaneaYA-1.2.1.aab`.
-   - Nombre de la versión: `1.2.1`.
+   - Sube `EscaneaYA-1.3.0.aab`.
+   - Nombre de la versión: `1.3.0`.
    - Notas de la versión (es-419):
      ```
-     Primera versión en Google Play: escaneos que se limpian solos, «Mejorar» para recibos viejos, INE por los dos lados en una hoja y envío directo por WhatsApp.
+     Diseño nuevo. Escanear es gratis, sin anuncios ni marca de agua. Con EscaneaYA Pro: estados de cuenta a Excel, INE y pasaporte en una hoja, editar y firmar páginas, tapar datos, importar PDF y candado con huella.
      ```
 4. **Países**: México y los de Latinoamérica que quieras.
 5. **Revisar versión → Iniciar lanzamiento en Alpha**. Google la revisa (de horas a unos días).
@@ -134,7 +174,7 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 **Mensaje para tus testers (WhatsApp):**
 
 ```
-¡Hola! Estoy por publicar mi app EscaneaYA (escáner de documentos, gratis y sin anuncios) y Google me pide 12 personas que la prueben 14 días. ¿Me ayudas? 🙏
+¡Hola! Estoy por publicar mi app EscaneaYA (escáner de documentos, sin anuncios) y Google me pide 12 personas que la prueben 14 días. ¿Me ayudas? 🙏
 
 1. Pásame el correo de Gmail que usas en tu celular.
 2. Cuando te avise, abre este enlace y toca «Convertirse en verificador»: [ENLACE]
@@ -143,10 +183,9 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 Si algo no te gusta o falla, dímelo. ¡Gracias!
 ```
 
-Durante los 14 días puedes subir versiones nuevas (por ejemplo, la de estados de cuenta a Excel):
-los testers las reciben como actualización y el conteo no se reinicia.
+Durante los 14 días puedes subir versiones nuevas: los testers las reciben como actualización y el conteo no se reinicia.
 
-## 7. Solicita acceso a producción
+## 8. Solicita acceso a producción
 
 Al cumplir los 14 días aparece **Panel → Solicitar acceso a producción**. Google pregunta:
 
@@ -162,13 +201,13 @@ respuesta llega en unos 7 días o menos.
 Con el acceso aprobado: **Producción → Crear versión → Agregar de la biblioteca** (el mismo `.aab`)
 o sube uno más nuevo, elige países y lanza. La revisión tarda de horas a unos días.
 
-## 8. Actualizaciones
+## 9. Actualizaciones
 
-- Cada `.aab` nuevo debe tener un **código de versión mayor** (7, 8, …) y firmarse con la **misma
+- Cada `.aab` nuevo debe tener un **código de versión mayor** (8, 9, …) y firmarse con la **misma
   llave de subida**. Pídeme la versión y la armo.
 - Lo que digan las notas de la versión es lo que los usuarios ven en «Novedades».
 
-## 9. Cuida la llave de subida
+## 10. Cuida la llave de subida
 
 - Guarda `escaneaya-upload.jks` y `LEEME-llave.txt` en **dos lugares** (por ejemplo, Google Drive y
   una memoria USB).
@@ -176,7 +215,7 @@ o sube uno más nuevo, elige países y lanza. La revisión tarda de horas a unos
   puedes pedir a Google que **restablezca la llave de subida** con una nueva.
 - Nunca la subas al repositorio (es público) ni la mandes por chat.
 
-## 10. La versión que tienes instalada a mano
+## 11. La versión que tienes instalada a mano
 
 Las versiones 1.0 a 1.2.0 que instalaste con el APK usan otro ID (`app.plainscan`), así que la de
 Play se instala aparte y verás dos íconos. Antes de borrar la vieja, comparte o guarda los
@@ -188,6 +227,8 @@ documentos que quieras conservar; después desinstálala.
 | --- | --- |
 | Mencionar INE, SAT o IMSS sin aclarar que no eres gobierno | La descripción completa dice que la app no está afiliada a ninguna dependencia. |
 | Aviso de privacidad que no coincide con «Seguridad de los datos» | Ambos declaran lo mismo: diagnóstico de Google Play Services, nada más. |
-| Pedir permisos sensibles | Solo pide el permiso interno de Android para recibir avisos de su propio proceso; ni cámara, ni internet, ni archivos. |
+| Pedir permisos sensibles | Solo pide el de cobros de Google Play (`BILLING`) y uno interno de Android; ni cámara, ni internet, ni archivos. |
 | Capturas que no muestran la app real | Son pantallas reales de la app con documentos de ejemplo. |
+| Suscripción poco clara | La pantalla de Pro muestra precio, periodo, días gratis, que se renueva sola y cómo cancelarla antes de cobrar, y tiene «Ya soy Pro» para recuperar la compra. |
+| Anunciar como gratis algo que se paga | La descripción separa lo gratis de lo que es Pro, y las capturas de funciones de pago dicen «Con EscaneaYA Pro». |
 | targetSdk viejo | targetSdk 37, el más reciente. |

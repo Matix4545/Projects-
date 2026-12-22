@@ -1,5 +1,6 @@
 package app.plainscan.ui.common
 
+import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,4 +63,11 @@ fun PageImage(
   } else {
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest))
   }
+}
+
+/** Height ÷ width of the image in [file], read without decoding it. */
+fun imageAspect(file: File): Float {
+  val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+  BitmapFactory.decodeFile(file.path, options)
+  return if (options.outWidth > 0 && options.outHeight > 0) options.outHeight.toFloat() / options.outWidth else 1.294f
 }

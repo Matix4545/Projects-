@@ -1,6 +1,6 @@
 # Aviso de privacidad de EscaneaYA
 
-**Vigente desde el 15 de diciembre de 2026**
+**Vigente desde el 22 de diciembre de 2026**
 
 EscaneaYA es una app para escanear documentos con el celular. Este aviso explica qué pasa con tu
 información cuando la usas.
@@ -22,6 +22,19 @@ La app guarda en la memoria privada de tu celular, donde otras apps no pueden le
 - tus ajustes (por ejemplo, si la app abre directo en la cámara).
 
 Nosotros no tenemos servidores y no recibimos nada de esto.
+
+## EscaneaYA Pro y los pagos
+
+Si te suscribes a EscaneaYA Pro, **el pago lo hace Google Play** con tu cuenta de Google. La app no
+ve ni guarda tu tarjeta, tu nombre ni tu correo. Solo le pregunta a Google Play, dentro del celular,
+si la suscripción está activa, y guarda esa respuesta para abrir las funciones Pro. Google trata los
+datos de tu compra según su propia política de privacidad. Quien publica la app en Google Play puede
+ver en su consola información de los pedidos (por ejemplo, el país, la fecha y el número de pedido).
+
+## Candado
+
+Si activas el candado, la huella, el rostro o el PIN los comprueba **Android**, no la app: EscaneaYA
+solo recibe un «sí» o un «no» y nunca ve ni guarda esos datos.
 
 ## Copias de seguridad y cambio de celular
 
@@ -53,6 +66,7 @@ servicio que la recibe.
 - **Cámara:** la app no pide este permiso. La cámara la abre el escáner de Google Play Services
   solo cuando tú tocas «Escanear».
 - **Internet:** la app **no** tiene este permiso.
+- **Compras de Google Play:** sirve para ofrecer la suscripción y saber si está activa.
 - La app no pide acceso a tus contactos, ubicación, micrófono ni a todos tus archivos. Cuando
   importas una foto o un PDF, solo recibe el archivo que tú eliges.
 

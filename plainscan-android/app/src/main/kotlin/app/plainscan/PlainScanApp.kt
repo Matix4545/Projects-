@@ -5,9 +5,14 @@ import android.content.Context
 import android.content.res.Configuration
 import app.plainscan.data.AppSettings
 import app.plainscan.data.DocumentStore
+import app.plainscan.data.ExportSize
+import app.plainscan.data.Importer
 import app.plainscan.data.SignatureStore
 import app.plainscan.ocr.MlKitPageReader
 import app.plainscan.ocr.TextExtractor
+import app.plainscan.pro.PlayProStore
+import app.plainscan.pro.ProStore
+import app.plainscan.pro.UnlockedProStore
 import app.plainscan.scan.PlayModules
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.api.OptionalModuleApi
@@ -25,13 +30,17 @@ open class PlainScanApp : Application() {
 
   override fun onCreate() {
     super.onCreate()
-    container = AppContainer(this)
+    container = AppContainer(this, ::createProStore)
     container.prefetchModels()
   }
+
+  /** Who has EscaneaYA Pro: Google Play knows. */
+  protected open fun createProStore(scope: CoroutineScope): ProStore =
+    if (BuildConfig.PRO_UNLOCKED) UnlockedProStore() else PlayProStore(this, scope)
 }
 
 /** The app's long-lived objects. */
-class AppContainer(context: Context) {
+class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStore) {
   private val appContext = context.applicationContext
   /** Work that should finish even if the screen that started it goes away. */
   val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -39,6 +48,13 @@ class AppContainer(context: Context) {
   val store = DocumentStore(context, appScope)
   val text = TextExtractor(store, MlKitPageReader(appContext))
   val signatures = SignatureStore(appContext, appScope)
+  val importer = Importer(appContext)
+  val lock = AppLock(appContext, settings)
+  val pro = createProStore(appScope)
+
+  /** How heavy a shared PDF may be: shrinking it is part of Pro. */
+  val exportSize: ExportSize
+    get() = if (pro.state.value.active) settings.current.exportSize else ExportSize.ORIGINAL
 
   fun getString(id: Int, vararg args: Any): String = appContext.getString(id, *args)
 

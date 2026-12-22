@@ -1,17 +1,36 @@
 package app.plainscan
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import app.plainscan.ui.common.LockScreen
 import app.plainscan.ui.theme.PlainScanTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
   private val launchRequest = mutableStateOf<LaunchRequest?>(null)
@@ -22,7 +41,8 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    enableEdgeToEdge()
+    // Every screen has an ink bar on top, so the clock and battery are always white.
+    enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
     if (savedInstanceState == null) {
       handleShortcut(intent)
       // Open, scan, send: starting from the home screen goes straight to the scanner.
@@ -30,18 +50,68 @@ class MainActivity : ComponentActivity() {
         launchRequest.value = LaunchRequest(shareAfter = false)
       }
     }
+    lifecycleScope.launch { container.settings.state.map { it.lock }.distinctUntilChanged().collect(::hideFromRecents) }
     setContent {
       PlainScanTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-          PlainScanNavigation(launchRequest = launchRequest.value, onLaunchHandled = { launchRequest.value = null })
+          val locked by container.lock.locked.collectAsStateWithLifecycle()
+          Box {
+            // Kept running while locked: a scan that is still open must have somewhere to land.
+            Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
+              PlainScanNavigation(
+                // Scanning waits until the phone's owner has unlocked the app.
+                launchRequest = launchRequest.value.takeIf { !locked },
+                onLaunchHandled = { launchRequest.value = null },
+              )
+            }
+            if (locked) Locked()
+          }
         }
       }
     }
   }
 
+  @Composable
+  private fun Locked() {
+    val confirm =
+      rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) container.lock.unlock()
+      }
+    val ask = {
+      val request = container.lock.request(getString(R.string.locked_title), getString(R.string.locked_body))
+      // The phone no longer has a PIN or fingerprint, so there is nothing to ask for.
+      if (request == null) container.lock.unlock() else confirm.launch(request)
+    }
+    BackHandler { moveTaskToBack(true) }
+    LaunchedEffect(Unit) { ask() }
+    LockScreen(onUnlock = ask)
+  }
+
+  override fun onStart() {
+    super.onStart()
+    container.lock.onReturn()
+    container.pro.refresh()
+  }
+
+  override fun onStop() {
+    super.onStop()
+    container.lock.onLeave()
+  }
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     handleShortcut(intent)
+  }
+
+  /** With the lock on, the list of recent apps doesn't show what was on the screen either. */
+  private fun hideFromRecents(hide: Boolean) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      setRecentsScreenshotEnabled(!hide)
+    } else if (hide) {
+      window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    } else {
+      window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
   }
 
   private fun handleShortcut(intent: Intent?) {

@@ -15,9 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -25,7 +23,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -39,10 +36,11 @@ import androidx.compose.ui.unit.dp
 import app.plainscan.R
 import app.plainscan.data.ScanDocument
 import app.plainscan.ocr.DataFinder
+import app.plainscan.ui.common.BarIcon
+import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.library.sampleDocuments
 import app.plainscan.ui.theme.PlainScanTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextScreen(
   doc: ScanDocument,
@@ -60,22 +58,10 @@ fun TextScreen(
   Scaffold(
     modifier = modifier,
     topBar = {
-      TopAppBar(
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-          }
-        },
-        title = { Text(stringResource(R.string.text_title)) },
-        actions = {
-          IconButton(onClick = onCopy, enabled = hasText) {
-            Icon(painterResource(R.drawable.ic_copy), contentDescription = stringResource(R.string.copy))
-          }
-          IconButton(onClick = onShare, enabled = hasText) {
-            Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share))
-          }
-        },
-      )
+      InkTopBar(title = stringResource(R.string.text_title), subtitle = doc.title, onBack = onBack, busy = working) {
+        BarIcon(R.drawable.ic_copy, stringResource(R.string.copy_all), onCopy, enabled = hasText)
+        BarIcon(R.drawable.ic_share, stringResource(R.string.share), onShare, enabled = hasText)
+      }
     },
     snackbarHost = { SnackbarHost(snackbarHostState) },
   ) { padding ->
@@ -95,7 +81,7 @@ fun TextScreen(
           Column(Modifier.padding(16.dp)) {
             Text(
               stringResource(R.string.page_number, index + 1),
-              style = MaterialTheme.typography.labelLarge,
+              style = MaterialTheme.typography.titleMedium,
               color = MaterialTheme.colorScheme.primary,
             )
             Spacer(Modifier.size(8.dp))

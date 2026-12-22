@@ -1,5 +1,13 @@
 package app.plainscan
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import app.plainscan.statement.STORE_STATEMENT
+import app.plainscan.statement.ScriptedReader
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
@@ -16,8 +24,8 @@ import android.graphics.Typeface
 import android.net.Uri
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -30,8 +38,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
-import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -47,24 +53,19 @@ import org.robolectric.annotation.Config
 class StoreScreenshots {
   private val dir: File? = System.getProperty("screenshots.dir")?.takeIf { it.isNotBlank() }?.let(::File)
 
-  @Suppress("DEPRECATION")
-  val rule = createAndroidComposeRule<MainActivity>()
-
   @get:Rule
-  val chain: RuleChain =
-    RuleChain.outerRule(
-        object : ExternalResource() {
-          override fun before() {
-            val app = ApplicationProvider.getApplicationContext<PlainScanApp>()
-            app.container.settings.update { it.copy(scanOnStart = false, recognizeText = false, autoEnhance = false) }
-            // Most phones in Mexico have WhatsApp, so show its button.
-            val send = Intent(Intent.ACTION_SEND).setType("application/pdf").setPackage("com.whatsapp")
-            val info = ResolveInfo().apply { activityInfo = ActivityInfo().apply { packageName = "com.whatsapp"; name = "Send" } }
-            shadowOf(app.packageManager).addResolveInfoForIntent(send, info)
-          }
-        }
-      )
-      .around(rule)
+  val flow =
+    FlowRule(pro = true) { container ->
+      container.settings.update { it.copy(autoEnhance = false) }
+      // Most phones in Mexico have WhatsApp, so show its button.
+      val app = ApplicationProvider.getApplicationContext<PlainScanApp>()
+      val send = Intent(Intent.ACTION_SEND).setType("application/pdf").setPackage("com.whatsapp")
+      val info = ResolveInfo().apply { activityInfo = ActivityInfo().apply { packageName = "com.whatsapp"; name = "Send" } }
+      shadowOf(app.packageManager).addResolveInfoForIntent(send, info)
+    }
+
+  private val rule
+    get() = flow.compose
 
   private fun waitForText(text: String) =
     rule.waitUntil(10_000) { rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
@@ -76,8 +77,37 @@ class StoreScreenshots {
   }
 
   private fun back() {
+    rule.waitForIdle()
     rule.activity.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
     rule.waitForIdle()
+  }
+
+  private fun open(title: String) {
+    rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("library")).fetchSemanticsNodes().isNotEmpty() }
+    rule.onNodeWithTag("library").performScrollToNode(hasText(title))
+    rule.onNodeWithText(title).performClick()
+    waitForText("WhatsApp")
+  }
+
+  private fun TouchInjectionScope.drag(x1: Float, y1: Float, x2: Float, y2: Float) =
+    swipe(Offset(width * x1, height * y1), Offset(width * x2, height * y2), 300)
+
+  /** A made-up account statement, matching [STORE_STATEMENT]. */
+  private fun statementPaper(): Bitmap {
+    val bitmap = Bitmap.createBitmap(1240, 1604, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bitmap)
+    c.drawColor(Color.WHITE)
+    c.drawRect(0f, 0f, 1240f, 24f, Paint().apply { color = Color.rgb(0, 110, 90) })
+    val scale = 1240f / STORE_STATEMENT.width
+    val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(30, 30, 35) }
+    for (line in STORE_STATEMENT.lines) {
+      val first = line.words.first()
+      ink.textSize = 15.5f
+      ink.textScaleX = 1f
+      ink.textScaleX = ((line.words.last().right - first.left) * scale / ink.measureText(line.text)).coerceAtMost(1.15f)
+      c.drawText(line.text, first.left * scale, first.bottom * scale + 20f, ink)
+    }
+    return bitmap
   }
 
   @Test
@@ -86,42 +116,35 @@ class StoreScreenshots {
     dir!!.mkdirs()
     val store = rule.activity.container.store
     runBlocking {
-      store.create(listOf(save(paper("CONTRATO DE ARRENDAMIENTO", 0))), "Contrato_Arrendamiento", autoNamed = false)
-      store.create(listOf(save(paper("ESTADO DE CUENTA", 1)), save(paper("ESTADO DE CUENTA", 2))), "Estado_Cuenta_Nov2026", autoNamed = false)
       val tax = store.create(listOf(save(paper("CONSTANCIA DE DATOS FISCALES", 3))), "Constancia_Fiscal_Dic2026", autoNamed = false)
       store.setPageText(
         tax.id,
         mapOf(tax.pages[0] to "Constancia de datos fiscales\nCURP: HEGG560427MVZRRL04\nRFC: GODE561231GR8\nCLABE: 032180000118359719"),
       )
+      store.create(listOf(save(paper("TICKET DE COMPRA", 5, photo = true))), "Ticket_Mar2024", autoNamed = false)
+      store.create(listOf(save(paper("CONTRATO DE ARRENDAMIENTO", 0))), "Contrato_Casa", autoNamed = false)
       store.create(listOf(save(paper("RECIBO DE SERVICIO", 4))), "Recibo_Luz_Dic2026", autoNamed = false)
+      store.create(listOf(save(statementPaper())), "Estado_Cuenta_Nov2026", autoNamed = false)
       val card = store.createIdCard(save(idCard(front = true)), save(idCard(front = false)), "INE_Dic2026", a4 = false)
       store.setWatermark(card.id, "SOLO PARA TRÁMITE")
-      store.create(listOf(save(paper("TICKET DE COMPRA", 5, photo = true))), "Ticket_Mar2024", autoNamed = false)
     }
+    flow.container.text.useReader(ScriptedReader(listOf(STORE_STATEMENT)))
 
-    waitForText("INE_Dic2026")
-    shoot("1-biblioteca")
+    waitForText("INE Dic 2026")
+    shoot("1-inicio")
 
-    rule.onNodeWithText("INE_Dic2026").performClick()
-    waitForText("WhatsApp")
-    shoot("2-ine")
-    back()
-
-    rule.onNodeWithText("Recibo_Luz_Dic2026").performClick()
-    waitForText("WhatsApp")
-    shoot("3-documento")
-    back()
-
-    rule.onNodeWithText("Constancia_Fiscal_Dic2026").performClick()
-    waitForText("WhatsApp")
-    rule.onNodeWithContentDescription("Texto").performClick()
-    waitForText("Datos encontrados")
-    shoot("4-datos")
+    open("Estado Cuenta Nov 2026")
+    rule.onNodeWithText("Es un estado de cuenta").performClick()
+    waitForText("Cuadra al centavo")
+    shoot("2-excel")
     back()
     back()
 
-    rule.onNodeWithText("Ticket_Mar2024").performClick()
-    waitForText("WhatsApp")
+    open("INE Dic 2026")
+    shoot("3-ine")
+    back()
+
+    open("Ticket Mar 2024")
     rule.onNodeWithContentDescription("Página 1").performClick()
     waitForText("Mejorar")
     rule.onNodeWithText("Mejorar").performClick()
@@ -130,7 +153,60 @@ class StoreScreenshots {
     rule.onNodeWithText("Fuerte").performClick()
     Thread.sleep(3_000)
     rule.waitForIdle()
-    shoot("5-mejorar")
+    shoot("4-rescatar")
+    back()
+    back()
+    back()
+
+    open("Contrato Casa")
+    rule.onNodeWithContentDescription("Página 1").performClick()
+    waitForText("Editar")
+    Thread.sleep(1_000)
+    // Not for the listing, only to look at: these screens need a real page.
+    shoot("x-pagina")
+    rule.onNodeWithText("Firmar").performClick()
+    waitForText("Dibuja")
+    shoot("x-firmar")
+    back()
+    waitForText("Editar")
+    rule.onNodeWithText("Editar").performClick()
+    waitForText("Marcador")
+    Thread.sleep(1_500)
+    rule.waitForIdle()
+    val table = rule.onNodeWithTag("edit_page")
+    table.performTouchInput { drag(0.385f, 0.635f, 0.895f, 0.635f) }
+    rule.onNodeWithText("Tapar").performClick()
+    table.performTouchInput { drag(0.342f, 0.25f, 0.68f, 0.275f) }
+    rule.waitForIdle()
+    shoot("5-editar")
+    // Leaves without saving.
+    back()
+    waitForText("¿Salir sin guardar?")
+    rule.onNodeWithText("Salir").performClick()
+    back()
+    back()
+
+    open("Constancia Fiscal Dic 2026")
+    rule.onNodeWithText("Texto").performClick()
+    waitForText("Datos encontrados")
+    shoot("6-datos")
+    back()
+    back()
+    rule.onNodeWithTag("library").performScrollToNode(hasText("Ver todo"))
+    rule.onNodeWithText("Ver todo").performClick()
+    waitForText("Escaneo por lotes")
+    shoot("x-herramientas")
+    back()
+    rule.onNodeWithContentDescription("Ajustes").performClick()
+    waitForText("Candado")
+    shoot("x-ajustes")
+    back()
+    flow.app.pro.active = false
+    waitForText("INE Dic 2026")
+    shoot("x-inicio-gratis")
+    rule.onNodeWithText("Pro").performClick()
+    waitForText("Ya soy Pro")
+    shoot("x-pro")
 
     // A before/after pair for the listing: a page photographed on a desk, and what the app saves.
     val photo = photographed(paper("RECIBO DE SERVICIO", 4))

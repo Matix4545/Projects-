@@ -1,13 +1,16 @@
 # EscaneaYA
 
 An ad-free document scanner for Android, built for Mexican and Latin American paperwork. Open
-the app, scan, and send: no ads, no account, no watermark. The app is in Spanish.
+the app, scan, and send: no ads, no account, no watermark. The app is in Spanish. Scanning is
+free; everything else is EscaneaYA Pro, a Google Play subscription.
 
 The app id on Google Play is `com.escaneaya.app`. The code still uses the working name
 `plainscan` (Kotlin package `app.plainscan`). Builds up to 1.2.0 used the id `app.plainscan`,
 so 1.2.1 and later install as a separate app next to them.
 
 ## What it does
+
+### Free
 
 - **Open and scan**: the app opens straight into the scanner (can be turned off in Ajustes).
   Live edge detection, automatic capture, crop, straighten and clean-up come from Google's
@@ -17,6 +20,22 @@ so 1.2.1 and later install as a separate app next to them.
   and dark slivers of table along the edges wiped. It all runs on the phone and only lightens or
   darkens what is in the photo, so it never invents a letter or digit. Photos that aren't
   paper are left alone. Can be turned off in Ajustes.
+- **WhatsApp first**: the main button sends the PDF straight to WhatsApp (or WhatsApp
+  Business); without WhatsApp it opens the share sheet. Also save to the phone and print.
+- **Clean names**: `Escaneo_15Dic2026`, then, once the text is read, `INE_Dic2026`,
+  `Recibo_Luz_Dic2026`, `Constancia_SAT_Dic2026`… (no accents or spaces, so portals accept them;
+  the app shows them with spaces). The rename dialog offers one-tap names.
+- **Batch scanning** into one ordered PDF, reorder, rotate and delete pages, search by name,
+  filter by kind (identity, bills, bank, tax, work).
+- **Private by design**: the app has **no internet permission**, so it can't show ads or
+  upload anything. Documents live in the app's private storage.
+
+### EscaneaYA Pro
+
+- **Bank statements to Excel**: scan a statement or import the bank's PDF. Movements come out as
+  Fecha, Descripción, Referencia, Cargo, Abono, Saldo, Página and Revisar, with real dates and
+  numbers, totals, and a check that opening balance − charges + credits = closing balance. Rows
+  that don't add up are marked. Several statements can go into one workbook.
 - **Mejorar / restore**: on any page, pick *Original*, *Color* or *B/N* and *Suave*, *Normal*
   or *Fuerte*, with a live preview (hold to compare with the photo). *B/N, Fuerte* brings back
   faded thermal receipts and pale photocopies. The untouched photo is kept, so a page can always
@@ -26,23 +45,21 @@ so 1.2.1 and later install as a separate app next to them.
   photocopier's ID-copy mode. Prints true to size at 100%.
 - **«Solo para trámite» mark**: one switch stamps a see-through mark with today's date across
   the card, so a copy can't be reused. The text can be changed.
-- **Portal-size PDFs**: pick *Portal SAT / IMSS* (under 2 MB) or *Correo / WhatsApp* (under 1 MB)
+- **Portal-size PDFs**: pick *SAT / IMSS* (under 2 MB) or *Correo* (under 1 MB)
   and the PDF is shrunk just enough: the best-looking resolution and quality step that fits,
   stopping where printed text is still readable.
-- **WhatsApp first**: the main button sends the PDF straight to WhatsApp (or WhatsApp
-  Business); without WhatsApp it opens the share sheet.
-- **Clean names**: `Escaneo_15Dic2026`, then, once the text is read, `INE_Dic2026`,
-  `Recibo_Luz_Dic2026`, `Constancia_SAT_Dic2026`… (no accents or spaces, so portals accept them).
-  The rename dialog offers one-tap names.
 - **Copy CURP, RFC, CLABE**: the text screen lists CURP, RFC, CLABE, NSS and clave de elector
   found on the pages, each checked against its official check digit, and copies one with a tap.
 - **Finger signature**: draw a signature once, then drag and pinch it into place on any page,
   in black or blue ink.
-- **Batch scanning**: many pages into one ordered PDF, or one document per page.
-- **Also**: search by text inside scans, export the text to Word (.docx), share as pictures,
-  save to the phone, print, home-screen shortcuts.
-- **Private by design**: the app has **no internet permission**, so it can't show ads or
-  upload anything. Documents live in the app's private storage.
+- **Editar página**: highlighter, pen, typed text, black boxes over private data, stains erased.
+  Saving burns the marks into the page and drops the old picture and its text, so what was
+  covered can't be recovered from the document.
+- **Pasaporte**: the data page at real size on one letter page.
+- **Import, join, split**: PDFs and photos become documents; several documents become one; each
+  scanned page can become its own document.
+- **Candado**: opens with the phone's own fingerprint, face or PIN.
+- **Also**: search inside the text, export to Word (.docx), share as JPG.
 
 Needs Android 7.0 or newer with Google Play services (the scanner runs there).
 
@@ -59,8 +76,12 @@ Requires JDK 17+ and the Android SDK (compile SDK 37.2).
 cd plainscan-android
 export ANDROID_HOME=/path/to/android-sdk
 ./gradlew testDebugUnitTest     # unit tests + app flows in Robolectric
+./gradlew connectedDebugAndroidTest  # PDF drawing, on a connected phone or emulator
 ./gradlew assembleRelease       # app/build/outputs/apk/release/app-release.apk
 ```
+
+`./gradlew assembleRelease -PproUnlocked=true` builds an APK with Pro open, to try everything
+without a subscription. Never publish it; bundles with that flag are refused.
 
 Release builds are shrunk with R8. Without a signing key they are signed with your local
 debug key, which is fine for installing by hand. Android only installs an update over an
@@ -82,7 +103,13 @@ keyPassword=…
 | `…/data/DocumentStore.kt` | Documents on disk (`files/docs/<id>/meta.json` + page JPEGs), exports, signatures, ID pages |
 | `…/data/PageEnhancer.kt` | On-device clean-up: paper flattening, faint-ink recovery, straightening, edge wiping |
 | `…/ui/enhance/` | The *Mejorar página* screen |
-| `…/statement/` | Reads bank statement movements from the OCR word layout (Excel export comes next) |
+| `…/statement/` | Reads bank statement movements from the OCR word layout, checks that they add up, builds the workbook |
+| `…/data/Importer.kt` | Turns PDFs and photos into pages |
+| `…/data/PageMark.kt`, `…/ui/edit/` | What can be drawn on a page, and the page editor |
+| `…/pro/ProFeature.kt` | The list of what needs Pro; the gates are the `withPro(…)` calls in `Navigation.kt` |
+| `…/pro/PlayProStore.kt` | Google Play subscription `escaneaya_pro` (prices always come from Play) |
+| `…/AppLock.kt` | The lock, with Android's own unlock screen |
+| `…/ui/common/Brand.kt`, `…/ui/theme/` | EscaneaYA's look: ink header with the scan line, folded-corner documents, Archivo type |
 | `…/export/XlsxWriter.kt` | Minimal Excel (.xlsx) writer |
 | `…/data/PageCompressor.kt` | The resolution/quality ladder used to fit portal size limits |
 | `…/data/IdCardSheet.kt` | Lays out ID card sides at real size, draws the «Solo para trámite» mark |
@@ -92,11 +119,17 @@ keyPassword=…
 | `…/scan/DocumentScanner.kt` | Opens the ML Kit document scanner |
 | `…/ocr/TextExtractor.kt` | On-device text recognition |
 | `…/share/Sharing.kt` | WhatsApp, share sheet, clipboard and printing |
-| `…/ui/` | Compose screens: library, document, page viewer, signing, text, tools, settings |
-| `app/src/test/` | PDF, storage, naming and data-finder tests, and Robolectric app-flow tests |
+| `…/ui/` | Compose screens: home, document, page viewer, editor, signing, text, statement, tools, Pro, settings |
+| `app/src/test/` | PDF, Excel, statement, storage, naming and data-finder tests, and Robolectric app flows (free and Pro) |
 | `app/src/test/…/StoreScreenshots.kt` | Saves the Play Store screens with made-up documents (`-PscreenshotsDir=…`) |
 | `tools/frame_listing.py` | Frames those screens into 1080×1920 listing images and the 1024×500 feature graphic |
-| `docs/play-store-es.md` | Spanish Play Store listing, screenshots, data safety answers and pricing notes |
-| `docs/publicar-en-play.md` | Step-by-step guide (Spanish) to publish on Google Play, including the closed test |
+| `docs/play-store-es.md` | Spanish Play Store listing, screenshots, data safety answers, free/Pro table |
+| `docs/publicar-en-play.md` | Step-by-step guide (Spanish) to publish on Google Play, including the subscription and the closed test |
 | `docs/privacidad.md`, `docs/privacidad.html` | Privacy policy (Spanish) |
-| `docs/play/` | Listing images: six phone screenshots and the feature graphic |
+| `docs/play/` | Listing images: seven phone screenshots and the feature graphic |
+
+## Third-party
+
+The [Archivo](https://github.com/Omnibus-Type/Archivo) typeface (`app/src/main/res/font/`) is under
+the SIL Open Font License 1.1. Scanning and text recognition are Google ML Kit through Google Play
+services; payments use the Google Play Billing Library.

@@ -60,7 +60,7 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
 
   /** The PDF to share, at the size picked on the document screen. */
   suspend fun exportPdf(): Export? =
-    work { store.exportPdf(it, container.settings.current.paperSize, container.settings.current.exportSize) }
+    work { store.exportPdf(it, container.settings.current.paperSize, container.exportSize) }
 
   /** The PDF at full quality, for printing. */
   suspend fun exportOriginalPdf(): File? = work { store.exportPdf(it, container.settings.current.paperSize).file }

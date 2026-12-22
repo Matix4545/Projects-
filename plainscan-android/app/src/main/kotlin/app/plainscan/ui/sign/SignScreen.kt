@@ -12,13 +12,10 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,9 +24,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +31,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,12 +53,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
 import app.plainscan.data.ScanDocument
+import app.plainscan.ui.common.BottomPanel
+import app.plainscan.ui.common.InkTopBar
+import app.plainscan.ui.common.LightTable
+import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.PageImage
+import app.plainscan.ui.common.imageAspect
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +75,6 @@ private val INKS = listOf(0xFF1A1A1A.toInt(), 0xFF1A3DA8.toInt())
  * Places a signature on one page: pick or draw a signature, drag it into place, pinch to size
  * it, then burn it into the page.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignScreen(
   doc: ScanDocument,
@@ -112,29 +108,19 @@ fun SignScreen(
   val signature by
     produceState<Bitmap?>(null, selected) { value = selected?.let { withContext(Dispatchers.IO) { BitmapFactory.decodeFile(it.path) } } }
 
-  Scaffold(
-    modifier = modifier,
-    topBar = {
-      TopAppBar(
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-          }
-        },
-        title = { Text(stringResource(R.string.sign_title, doc.pages.indexOf(page) + 1)) },
-      )
-    },
-    bottomBar = {
-      Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
-          Text(
-            stringResource(R.string.sign_help),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-          )
-          Spacer(Modifier.height(8.dp))
+  LightTable {
+    Scaffold(
+      modifier = modifier,
+      topBar = {
+        InkTopBar(
+          title = stringResource(R.string.sign_title, doc.pages.indexOf(page) + 1),
+          subtitle = stringResource(R.string.sign_help),
+          onBack = onBack,
+          busy = busy,
+        )
+      },
+      bottomBar = {
+        BottomPanel {
           LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             items(signatures, key = { it.path }) { file ->
               SignatureThumb(
@@ -146,14 +132,14 @@ fun SignScreen(
               )
             }
             item(key = "new") {
-              OutlinedButton(onClick = { drawing = true }, modifier = Modifier.height(56.dp)) {
+              OutlinedButton(onClick = { drawing = true }, shape = MaterialTheme.shapes.medium, modifier = Modifier.height(56.dp)) {
                 Icon(painterResource(R.drawable.ic_add), contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.new_signature))
               }
             }
           }
-          Spacer(Modifier.height(10.dp))
+          Spacer(Modifier.height(12.dp))
           Row(verticalAlignment = Alignment.CenterVertically) {
             INKS.forEachIndexed { i, color ->
               InkButton(
@@ -164,11 +150,12 @@ fun SignScreen(
               )
               Spacer(Modifier.width(8.dp))
             }
-            Spacer(Modifier.weight(1f))
-            Button(
+            MainButton(
+              text = stringResource(R.string.apply_signature),
+              icon = R.drawable.ic_check,
               onClick = {
-                val sig = signature ?: return@Button
-                val file = selected ?: return@Button
+                val sig = signature ?: return@MainButton
+                val file = selected ?: return@MainButton
                 // The page is pageAspect times taller than wide, so a height fraction is smaller.
                 val heightFraction = widthFraction * sig.height / sig.width / pageAspect
                 onApply(
@@ -177,55 +164,50 @@ fun SignScreen(
                   INKS[ink],
                 )
               },
-              enabled = !busy && signature != null,
-              modifier = Modifier.height(48.dp),
-            ) {
-              if (busy) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                Spacer(Modifier.width(8.dp))
-              }
-              Text(stringResource(R.string.apply_signature))
-            }
+              enabled = signature != null,
+              busy = busy,
+              modifier = Modifier.weight(1f).padding(start = 4.dp),
+            )
           }
         }
-      }
-    },
-  ) { padding ->
-    BoxWithConstraints(Modifier.padding(padding).fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-      // The page, fitted to the space, with the signature drawn over it.
-      val boxW = maxWidth.value
-      val boxH = maxHeight.value
-      val pageW = if (boxW * pageAspect <= boxH) boxW else boxH / pageAspect
-      val pageH = pageW * pageAspect
-      val density = LocalDensity.current
-      val pageWpx = with(density) { pageW.dp.toPx() }
-      val pageHpx = with(density) { pageH.dp.toPx() }
-      Box(
-        Modifier.size(pageW.dp, pageH.dp)
-          .background(Color.White)
-          .pointerInput(pageWpx, pageHpx) {
-            detectTransformGestures { _, pan, zoom, _ ->
-              widthFraction = (widthFraction * zoom).coerceIn(0.08f, 0.95f)
-              centerX = (centerX + pan.x / pageWpx).coerceIn(0f, 1f)
-              centerY = (centerY + pan.y / pageHpx).coerceIn(0f, 1f)
+      },
+    ) { padding ->
+      BoxWithConstraints(Modifier.padding(padding).fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+        // The page, fitted to the space, with the signature drawn over it.
+        val boxW = maxWidth.value
+        val boxH = maxHeight.value
+        val pageW = if (boxW * pageAspect <= boxH) boxW else boxH / pageAspect
+        val pageH = pageW * pageAspect
+        val density = LocalDensity.current
+        val pageWpx = with(density) { pageW.dp.toPx() }
+        val pageHpx = with(density) { pageH.dp.toPx() }
+        Box(
+          Modifier.size(pageW.dp, pageH.dp)
+            .background(Color.White)
+            .pointerInput(pageWpx, pageHpx) {
+              detectTransformGestures { _, pan, zoom, _ ->
+                widthFraction = (widthFraction * zoom).coerceIn(0.08f, 0.95f)
+                centerX = (centerX + pan.x / pageWpx).coerceIn(0f, 1f)
+                centerY = (centerY + pan.y / pageHpx).coerceIn(0f, 1f)
+              }
             }
+        ) {
+          PageImage(pageFile, maxSide = 2000, contentDescription = null, modifier = Modifier.fillMaxSize())
+          signature?.let { sig ->
+            val w = pageW * widthFraction
+            val h = w * sig.height / sig.width
+            val x = pageW * centerX - w / 2
+            val y = pageH * centerY - h / 2
+            Image(
+              bitmap = remember(sig) { sig.asImageBitmap() },
+              contentDescription = null,
+              colorFilter = ColorFilter.tint(Color(INKS[ink]), BlendMode.SrcIn),
+              modifier =
+                Modifier.offset { with(density) { IntOffset(x.dp.roundToPx(), y.dp.roundToPx()) } }
+                  .size(w.dp, h.dp)
+                  .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
+            )
           }
-      ) {
-        PageImage(pageFile, maxSide = 2000, contentDescription = null, modifier = Modifier.fillMaxSize())
-        signature?.let { sig ->
-          val w = pageW * widthFraction
-          val h = w * sig.height / sig.width
-          val x = pageW * centerX - w / 2
-          val y = pageH * centerY - h / 2
-          Image(
-            bitmap = remember(sig) { sig.asImageBitmap() },
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(Color(INKS[ink]), BlendMode.SrcIn),
-            modifier =
-              Modifier.offset { with(density) { IntOffset(x.dp.roundToPx(), y.dp.roundToPx()) } }
-                .size(w.dp, h.dp)
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
-          )
         }
       }
     }
@@ -269,18 +251,11 @@ private fun SignatureThumb(file: File, number: Int, selected: Boolean, onClick: 
 @Composable
 private fun InkButton(color: Color, selected: Boolean, label: String, onClick: () -> Unit) {
   Box(
-    Modifier.size(40.dp)
+    Modifier.size(44.dp)
+      .clickable(onClick = onClick)
+      .semantics { contentDescription = label }
       .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
       .padding(6.dp)
       .background(color, CircleShape)
-      .clickable(onClick = onClick)
-      .semantics { contentDescription = label }
   )
-}
-
-/** Height ÷ width of the image in [file], read without decoding it. */
-private fun imageAspect(file: File): Float {
-  val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-  BitmapFactory.decodeFile(file.path, options)
-  return if (options.outWidth > 0 && options.outHeight > 0) options.outHeight.toFloat() / options.outWidth else 1.294f
 }

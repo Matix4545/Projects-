@@ -182,6 +182,57 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
     }
 
   /**
+   * Burns [marks] into a page. What the page said is forgotten, so words that were covered up
+   * can't be found or copied any more, and so is the untouched photo; the text is read again
+   * from the new image.
+   */
+  suspend fun markPage(id: String, page: String, marks: List<PageMark>): ScanDocument? =
+    withContext(Dispatchers.IO) {
+      val decoded = Images.decodeSampled(File(File(root, id), page), MAX_SIDE) ?: return@withContext null
+      val bitmap = if (decoded.isMutable) decoded else decoded.copy(Bitmap.Config.ARGB_8888, true)
+      PageMarks.draw(Canvas(bitmap), marks, bitmap.width.toFloat(), bitmap.height.toFloat())
+      val marked =
+        replacePage(id, page, keepText = false) { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out) }
+      // The photos an ID page was laid out from show what may have been covered up.
+      val card = marked?.idCard?.takeIf { it.sheet == page } ?: return@withContext marked
+      edit(id) { it.copy(idCard = null) }
+        .also { listOfNotNull(card.front, card.back).forEach { side -> File(File(root, id), side).delete() } }
+    }
+
+  /** Makes one document with every page of [ids], in that order. The ones it came from stay. */
+  suspend fun merge(ids: List<String>, name: String): ScanDocument =
+    withContext(Dispatchers.IO) {
+      val docs = ids.mapNotNull(::get)
+      require(docs.isNotEmpty()) { "No documents" }
+      val id = UUID.randomUUID().toString()
+      val dir = File(root, id).apply { mkdirs() }
+      try {
+        val pages = mutableListOf<String>()
+        val text = mutableMapOf<String, String>()
+        val originals = mutableMapOf<String, String>()
+        for (doc in docs) {
+          for (page in doc.pages) {
+            val copy = newPageName()
+            doc.pageFile(page).copyTo(File(dir, copy))
+            pages += copy
+            doc.pageText[page]?.let { text[copy] = it }
+            doc.originalFile(page)?.let { photo ->
+              val kept = newPageName()
+              photo.copyTo(File(dir, kept))
+              originals[copy] = kept
+            }
+          }
+        }
+        val now = System.currentTimeMillis()
+        val unique = DocNames.unique(name, otherNames(id))
+        save(ScanDocument(id, unique, now, now, pages, text, dir, originals = originals))
+      } catch (e: Exception) {
+        dir.deleteRecursively()
+        throw e
+      }
+    }
+
+  /**
    * If the document still has the name the app gave it, renames it after what its text says
    * it is: "INE_Dic2026", "Recibo_Luz_Dic2026", "Constancia_SAT_Dic2026"…
    */
@@ -196,6 +247,12 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       d.copy(name = DocNames.unique(target, otherNames(d.id)))
     }
   }
+
+  /** Gives the document [name], unless the user has already named it; the app won't change it again. */
+  suspend fun nameIfAuto(id: String, name: String): ScanDocument? =
+    edit(id, touch = false) { d ->
+      if (d.autoNamed) d.copy(name = DocNames.unique(name, otherNames(d.id)), autoNamed = false) else null
+    }
 
   suspend fun addPages(id: String, sources: List<Uri>, enhance: Boolean = false): ScanDocument? =
     withContext(Dispatchers.IO) {
@@ -358,6 +415,12 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       file
     }
 
+  /** A file made from the document (a workbook, say) in the cache, named after it, ready to share. */
+  suspend fun exportFile(doc: ScanDocument, extension: String, write: (OutputStream) -> Unit): File =
+    withContext(Dispatchers.IO) {
+      File(shareDir(doc.id), safeFileName(doc.name) + "." + extension).also { file -> file.outputStream().buffered().use(write) }
+    }
+
   /** Copies the pages into the cache with readable names, ready to share as pictures. */
   suspend fun exportImages(doc: ScanDocument): List<File> =
     withContext(Dispatchers.IO) {
@@ -421,11 +484,17 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
     }
 
   /**
-   * Replaces [page] with a newly written image, keeping its place and its text. The page's
-   * untouched photo is replaced by [original], or dropped: once a signature is drawn on a
-   * page, going back to the photo would lose it.
+   * Replaces [page] with a newly written image, keeping its place and (with [keepText]) its
+   * text. The page's untouched photo is replaced by [original], or dropped: once a signature
+   * is drawn on a page, going back to the photo would lose it.
    */
-  private suspend fun replacePage(id: String, page: String, original: String? = null, write: (OutputStream) -> Unit): ScanDocument? {
+  private suspend fun replacePage(
+    id: String,
+    page: String,
+    original: String? = null,
+    keepText: Boolean = true,
+    write: (OutputStream) -> Unit,
+  ): ScanDocument? {
     val dir = File(root, id)
     val newName = newPageName()
     File(dir, newName).outputStream().use(write)
@@ -434,7 +503,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       edit(id) { doc ->
         val index = doc.pages.indexOf(page)
         if (index < 0) return@edit null
-        val text = doc.pageText[page]
+        val text = doc.pageText[page].takeIf { keepText }
         oldOriginal = doc.originals[page]
         doc.copy(
           pages = doc.pages.toMutableList().apply { set(index, newName) },

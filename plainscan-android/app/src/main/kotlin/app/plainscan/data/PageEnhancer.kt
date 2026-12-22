@@ -461,7 +461,14 @@ object PageEnhancer {
       val white = min(min(ink + (1 - ink) * strength.faintReach, paper - PAPER_NOISE), MAX_WHITE)
       return max(0f, ink - strength.faintBlack) to max(white, ink + 0.02f)
     }
-    return min(ink, strength.blackCap) to strength.white
+    val black = min(ink, strength.blackCap)
+    // Pale but not that pale: without this, a half-faded receipt would come out greyer than a
+    // nearly blank one.
+    val paleBlack = ink - strength.faintBlack
+    if (paleBlack > black && ink < paper - MIN_INK_CONTRAST) {
+      return paleBlack to max(strength.white, min(ink + (1 - ink) * strength.faintReach, paper - PAPER_NOISE))
+    }
+    return black to strength.white
   }
 
   /** Maps a pixel's brightness relative to its paper to the output level, 0..255. */

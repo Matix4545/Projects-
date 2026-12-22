@@ -5,8 +5,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import app.plainscan.pro.ProStore
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * The app as Robolectric runs it. Robolectric's native graphics set themselves up lazily, the
@@ -15,6 +17,10 @@ import java.nio.ByteBuffer
  * sets everything up on the main thread before the app starts any background work.
  */
 class TestApp : PlainScanApp() {
+  val pro = FakeProStore()
+
+  override fun createProStore(scope: CoroutineScope): ProStore = pro
+
   override fun onCreate() {
     val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
     bitmap.copyPixelsToBuffer(ByteBuffer.allocate(bitmap.byteCount))

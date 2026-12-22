@@ -4,21 +4,41 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.plainscan.data.DocNames
+import app.plainscan.data.LockedPdfException
 import app.plainscan.data.ScanDocument
 import app.plainscan.pdf.PaperSize
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** What the pages being scanned or picked are for. */
+enum class ScanPurpose {
+  /** One document with every page. */
+  DOCUMENT,
+  /** The same, handed to the share menu as soon as it is saved. */
+  SHARE,
+  /** A document per page, for a stack of receipts. */
+  EACH_PAGE,
+  /** A bank statement, to be read into Excel. */
+  STATEMENT,
+  /** An old or faded paper, to be brought back by hand. */
+  RESTORE,
+  /** The two sides of an ID card, on one page. */
+  ID_CARD,
+  /** A passport's photo page, true to size on one page. */
+  PASSPORT,
+}
+
 sealed interface MainEvent {
-  /** A new scan was saved; [pdf] is set when it should be shared right away. */
-  data class Saved(val id: String, val name: String, val pdf: File?) : MainEvent
+  /** The document [id] was saved for [purpose]; [pdf] is set when it should be shared right away. */
+  data class Saved(val id: String, val name: String, val purpose: ScanPurpose, val firstPage: String?, val pdf: File? = null) : MainEvent
 
   /** A scan was saved as [count] separate documents, one per page. */
   data class SavedMany(val count: Int) : MainEvent
@@ -37,16 +57,60 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
   private val _events = Channel<MainEvent>(Channel.BUFFERED)
   val events = _events.receiveAsFlow()
 
-  fun saveScan(pages: List<Uri>, share: Boolean) {
+  /** Saves what came out of the scanner (or the camera, or the picker standing in for it). */
+  fun saveScan(pages: List<Uri>, purpose: ScanPurpose) {
+    if (pages.isEmpty()) return
+    val now = System.currentTimeMillis()
+    when (purpose) {
+      ScanPurpose.EACH_PAGE -> if (pages.size > 1) saveEachPage(pages) else saveScan(pages, ScanPurpose.DOCUMENT)
+      ScanPurpose.ID_CARD -> save(purpose) { container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed("INE", now), a4) }
+      ScanPurpose.PASSPORT -> save(purpose) { container.store.createIdCard(pages[0], null, DocNames.typed("Pasaporte", now), a4) }
+      ScanPurpose.STATEMENT -> save(purpose) { container.store.create(pages, DocNames.typed("Estado_Cuenta", now), enhance = enhance) }
+      // Restoring starts from the photo itself, not from a page that was cleaned up already.
+      ScanPurpose.RESTORE -> save(purpose) { container.store.create(pages, DocNames.scan(now), enhance = false) }
+      ScanPurpose.DOCUMENT,
+      ScanPurpose.SHARE -> save(purpose) { container.store.create(pages, DocNames.scan(now), enhance = enhance) }
+    }
+  }
+
+  /** Turns PDFs and pictures picked from the phone into one document. */
+  fun importFiles(files: List<Uri>, purpose: ScanPurpose) {
+    if (files.isEmpty()) return
+    save(purpose, failure = R.string.error_import) {
+      val imported = container.importer.read(files)
+      val now = System.currentTimeMillis()
+      val statement = purpose == ScanPurpose.STATEMENT
+      container.store.create(
+        imported.pages,
+        when {
+          statement -> DocNames.typed("Estado_Cuenta", now)
+          else -> imported.name ?: DocNames.scan(now)
+        },
+        autoNamed = statement || imported.name == null,
+        // Pages drawn from a PDF are clean already.
+        enhance = enhance && !imported.fromPdf,
+      )
+    }
+  }
+
+  /** Joins [ids], in that order, into a new document. */
+  fun merge(ids: List<String>) = save(ScanPurpose.DOCUMENT) { container.store.merge(ids, DocNames.typed("Expediente", System.currentTimeMillis())) }
+
+  private fun save(purpose: ScanPurpose, failure: Int = R.string.error_save, create: suspend () -> ScanDocument) {
     viewModelScope.launch {
       _saving.value = true
       try {
-        val doc = container.store.create(pages, DocNames.scan(System.currentTimeMillis()), enhance = enhance)
-        container.indexText(doc.id)
-        val pdf = if (share) exportForSharing(doc) else null
-        _events.send(MainEvent.Saved(doc.id, doc.name, pdf))
+        val doc = create()
+        // A statement is read straight away by its own screen.
+        if (purpose != ScanPurpose.STATEMENT) container.indexText(doc.id)
+        val pdf = if (purpose == ScanPurpose.SHARE) exportForSharing(doc) else null
+        _events.send(MainEvent.Saved(doc.id, doc.title, purpose, doc.pages.firstOrNull(), pdf))
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: LockedPdfException) {
+        _events.send(MainEvent.Failed(R.string.error_locked_pdf))
       } catch (e: Exception) {
-        _events.send(MainEvent.Failed(R.string.error_save))
+        _events.send(MainEvent.Failed(failure))
       } finally {
         _saving.value = false
       }
@@ -54,8 +118,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
   }
 
   /** Saves every page as its own document, numbered in scan order (for a stack of receipts). */
-  fun saveEachPage(pages: List<Uri>) {
-    if (pages.size == 1) return saveScan(pages, share = false)
+  private fun saveEachPage(pages: List<Uri>) {
     viewModelScope.launch {
       _saving.value = true
       var saved = 0
@@ -68,30 +131,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
           saved++
         }
         _events.send(MainEvent.SavedMany(saved))
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         if (saved > 0) _events.send(MainEvent.SavedMany(saved))
-        _events.send(MainEvent.Failed(R.string.error_save))
-      } finally {
-        _saving.value = false
-      }
-    }
-  }
-
-  /**
-   * Saves an ID card scan: the first page is the front, the second (if any) the back, laid
-   * out together on one page. Named "INE_Dic2026" until its text says otherwise.
-   */
-  fun saveIdCard(pages: List<Uri>) {
-    if (pages.isEmpty()) return
-    viewModelScope.launch {
-      _saving.value = true
-      try {
-        val a4 = container.settings.current.paperSize == PaperSize.A4
-        val doc =
-          container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed("INE", System.currentTimeMillis()), a4)
-        container.indexText(doc.id)
-        _events.send(MainEvent.Saved(doc.id, doc.name, pdf = null))
-      } catch (e: Exception) {
         _events.send(MainEvent.Failed(R.string.error_save))
       } finally {
         _saving.value = false
@@ -102,9 +145,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
   private val enhance: Boolean
     get() = container.settings.current.autoEnhance
 
+  private val a4: Boolean
+    get() = container.settings.current.paperSize == PaperSize.A4
+
   /** The PDF to share, at the size the user last picked. */
-  private suspend fun exportForSharing(doc: ScanDocument): File {
-    val settings = container.settings.current
-    return container.store.exportPdf(doc, settings.paperSize, settings.exportSize).file
-  }
+  private suspend fun exportForSharing(doc: ScanDocument): File =
+    container.store.exportPdf(doc, container.settings.current.paperSize, container.exportSize).file
 }

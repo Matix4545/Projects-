@@ -1,6 +1,7 @@
 package app.plainscan
 
 import androidx.navigation3.runtime.NavKey
+import app.plainscan.pro.ProFeature
 import kotlinx.serialization.Serializable
 
 @Serializable data object LibraryKey : NavKey
@@ -18,5 +19,20 @@ import kotlinx.serialization.Serializable
 /** Placing a signature on [page] of document [id]. */
 @Serializable data class SignKey(val id: String, val page: String) : NavKey
 
-/** Cleaning up [page] of document [id]: white paper, darker ink, or back to the photo. */
-@Serializable data class EnhanceKey(val id: String, val page: String) : NavKey
+/**
+ * Cleaning up [page] of document [id]: white paper, darker ink, or back to the photo. With
+ * [restore] it starts at the strongest setting, for old and faded paper.
+ */
+@Serializable data class EnhanceKey(val id: String, val page: String, val restore: Boolean = false) : NavKey
+
+/** Marking up [page] of document [id]. */
+@Serializable data class EditKey(val id: String, val page: String) : NavKey
+
+/** The movements of the bank statement scanned or imported as document [id]. */
+@Serializable data class StatementKey(val id: String) : NavKey
+
+/** Joining documents into one. */
+@Serializable data object MergeKey : NavKey
+
+/** What EscaneaYA Pro is, opened by tapping [feature] (or from the home screen, null). */
+@Serializable data class ProKey(val feature: ProFeature? = null) : NavKey

@@ -114,6 +114,18 @@ class PageEnhancerTest {
   }
 
   @Test
+  fun halfFadedInkGetsAsDarkAsNearlyGoneInk() {
+    val strong = PageEnhancer.Options(PageEnhancer.Look.GRAY, PageEnhancer.Strength.STRONG)
+    // From print you can read easily to print you can barely see.
+    for (alpha in listOf(110, 90, 75, 60, 48, 36)) {
+      val out = PageEnhancer.enhance(photographedPage(tilt = 0f, ink = Color.argb(alpha, 0, 0, 0)), strong)!!
+      val darkest = minLum(out, 600, 230, 860, 270)
+      assertTrue("ink $alpha came out $darkest", darkest < 90)
+      assertTrue("paper white with ink $alpha", meanLum(out, 1100, 1450, 1180, 1580) > 235)
+    }
+  }
+
+  @Test
   fun photosThatAreNotPaperAreLeftAlone() {
     val random = Random(7)
     val photo = Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888)

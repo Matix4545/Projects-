@@ -1,75 +1,68 @@
 package app.plainscan.ui.tools
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
+import app.plainscan.ui.common.InkTopBar
+import app.plainscan.ui.common.ProTag
+import app.plainscan.ui.common.SectionTitle
 import app.plainscan.ui.theme.PlainScanTheme
+import app.plainscan.ui.theme.Tint
 
-/** One entry on the Tools screen. */
-data class Tool(val icon: Int, val title: Int, val body: Int, val onClick: () -> Unit)
+/** One entry on the Tools screen; [pro] when it needs a subscription this person doesn't have. */
+data class Tool(val icon: Int, val title: Int, val body: Int, val pro: Boolean = false, val onClick: () -> Unit)
 
 /** A titled group of tools. */
 data class ToolSection(val title: Int, val tools: List<Tool>)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ToolsScreen(sections: List<ToolSection>, onBack: () -> Unit, modifier: Modifier = Modifier) {
-  Scaffold(
-    modifier = modifier,
-    topBar = {
-      TopAppBar(
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-          }
-        },
-        title = { Text(stringResource(R.string.tools)) },
-      )
-    },
-  ) { padding ->
+  Scaffold(modifier = modifier, topBar = { InkTopBar(stringResource(R.string.tools), onBack) }) { padding ->
     LazyColumn(
-      contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-      modifier = Modifier.padding(padding).fillMaxSize(),
+      contentPadding =
+        PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 20.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+      verticalArrangement = Arrangement.spacedBy(24.dp),
+      modifier = Modifier.fillMaxSize().testTag("tools_list"),
     ) {
-      for (section in sections) {
-        item(key = "title-${section.title}") {
-          Text(
-            stringResource(section.title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 4.dp),
-          )
-        }
-        for (tool in section.tools) {
-          item(key = "tool-${tool.title}") { ToolRow(tool) }
+      items(sections, key = { it.title }) { section ->
+        Column {
+          SectionTitle(stringResource(section.title), Modifier.padding(bottom = 10.dp))
+          Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
+            Column {
+              section.tools.forEachIndexed { i, tool ->
+                if (i > 0) HorizontalDivider(Modifier.padding(start = 70.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                ToolRow(tool)
+              }
+            }
+          }
         }
       }
     }
@@ -78,22 +71,26 @@ fun ToolsScreen(sections: List<ToolSection>, onBack: () -> Unit, modifier: Modif
 
 @Composable
 private fun ToolRow(tool: Tool) {
-  ListItem(
-    onClick = tool.onClick,
-    modifier = Modifier.fillMaxWidth(),
-    shapes = ListItemDefaults.shapes(shape = RoundedCornerShape(16.dp)),
-    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    leadingContent = {
-      Box(
-        Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(painterResource(tool.icon), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-      }
-    },
-    supportingContent = { Text(stringResource(tool.body)) },
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.fillMaxWidth().clickable(onClick = tool.onClick).padding(horizontal = 14.dp, vertical = 13.dp),
   ) {
-    Text(stringResource(tool.title), fontWeight = FontWeight.Medium)
+    Box(Modifier.size(42.dp).background(Tint.Ink, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+      Icon(painterResource(tool.icon), contentDescription = null, tint = Tint.Light, modifier = Modifier.size(22.dp))
+    }
+    Spacer(Modifier.width(14.dp))
+    Column(Modifier.weight(1f)) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(tool.title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
+        if (tool.pro) ProTag(Modifier.padding(start = 8.dp))
+      }
+      Text(
+        stringResource(tool.body),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 2.dp),
+      )
+    }
   }
 }
 
@@ -104,16 +101,14 @@ private fun ToolsPreview() {
     ToolsScreen(
       sections =
         listOf(
-          ToolSection(R.string.tools_documents, listOf(Tool(R.drawable.ic_id_card, R.string.id_card_tool, R.string.id_card_tool_body) {})),
           ToolSection(
-            R.string.tools_scan,
+            R.string.tools_documents,
             listOf(
-              Tool(R.drawable.ic_batch, R.string.batch_scan, R.string.batch_scan_body) {},
-              Tool(R.drawable.ic_split, R.string.split_scan, R.string.split_scan_body) {},
-              Tool(R.drawable.ic_image, R.string.import_pictures, R.string.import_pictures_body) {},
-              Tool(R.drawable.ic_camera, R.string.take_photo, R.string.take_photo_body) {},
+              Tool(R.drawable.ic_id_card, R.string.id_card_tool, R.string.id_card_tool_body, pro = true) {},
+              Tool(R.drawable.ic_passport, R.string.passport_tool, R.string.passport_tool_body, pro = true) {},
             ),
           ),
+          ToolSection(R.string.tools_scan, listOf(Tool(R.drawable.ic_batch, R.string.batch_scan, R.string.batch_scan_body) {})),
         ),
       onBack = {},
     )
