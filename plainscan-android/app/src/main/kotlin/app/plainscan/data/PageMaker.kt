@@ -1,6 +1,10 @@
 package app.plainscan.data
 
 import android.graphics.Bitmap
+import android.graphics.Color
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * How a page was made from its untouched photo, which is kept so the page can be made again in
@@ -29,7 +33,7 @@ object PageMaker {
    * paper is cleaned up. Null when the photo is best left as it is.
    */
   fun auto(photo: Bitmap, name: String, crop: Boolean, clean: Boolean, maxSide: Int): Pair<Bitmap, PageSource>? {
-    val outline = if (crop) PageFinder.find(photo) else null
+    val outline = if (crop) PageFinder.find(photo)?.takeIf { isSheet(it, photo) } else null
     val sheet = sheet(photo, PageSource(name, outline), maxSide)
     val paper = crop && PageEnhancer.looksLikePaper(sheet)
     val flat = replacing(sheet, photo) { if (paper) PageFlattener.flatten(it) else null }
@@ -41,6 +45,35 @@ object PageMaker {
       }
     return if (page === photo) null else page to PageSource(name, outline, straighten = paper, look = look)
   }
+
+  /**
+   * Whether what [outline] surrounds can be the sheet itself, and not something printed on it: the
+   * black stripe on the back of a card, or a block of colour. With nobody looking, leaving some
+   * table in is better than leaving half a card out.
+   */
+  private fun isSheet(outline: PageOutline, photo: Bitmap): Boolean {
+    if (outline.looksLikeCard(photo.width, photo.height)) return true
+    // Already cut to the edges of a card, so there is no sheet of another shape in it.
+    if (max(photo.width, photo.height).toFloat() / min(photo.width, photo.height) in CARD) return false
+    val w = 48
+    val h = (48 * photo.height / photo.width.toFloat()).roundToInt().coerceIn(12, 192)
+    val small = Images.shrink(photo, w, h)
+    val inside = mutableListOf<Int>()
+    val outside = mutableListOf<Int>()
+    for (y in 0 until h) {
+      for (x in 0 until w) {
+        val c = small.getPixel(x, y)
+        (if (outline.surrounds((x + 0.5f) / w, (y + 0.5f) / h)) inside else outside) += Color.red(c) * 3 + Color.green(c) * 6 + Color.blue(c)
+      }
+    }
+    if (small !== photo) small.recycle()
+    if (inside.isEmpty() || outside.isEmpty()) return true
+    // Paper may be darker than the table, but not black on white.
+    return inside.sorted()[inside.size / 2] >= outside.sorted()[outside.size / 2] * 0.45f
+  }
+
+  /** Long side ÷ short side of a card (1.586), give or take how well it was cut. */
+  private val CARD = 1.5f..1.68f
 
   /** Makes a page from [photo] as [source] says. May be [photo] itself. */
   fun make(photo: Bitmap, source: PageSource, maxSide: Int): Bitmap =

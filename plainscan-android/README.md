@@ -20,7 +20,8 @@ so 1.2.1 and later install as a separate app next to them.
 - **Automatic crop**: whatever the page came from (the scanner, the camera, a photo from the
   gallery), the app then finds the sheet's edges itself, cuts away the table, undoes the
   perspective in the sheet's true proportions, straightens curved sides and levels lines of print
-  bent by folds. A page that already fills its picture is left alone. White paper on a white table
+  bent by folds. A page that already fills its picture is left alone. A dark stripe or a block of colour
+  printed on it (the back of a licence, a letterhead) isn't taken for the sheet. White paper on a white table
   and chequered cloths are the hard cases; there it leaves the photo whole.
 - **Recortar**: on any page, drag the four corners by hand with a magnifier. The untouched photo is
   kept, so a page can be cut again at any time.
@@ -33,9 +34,10 @@ so 1.2.1 and later install as a separate app next to them.
   Business); without WhatsApp it opens the share sheet. Also save to the phone and print.
 - **Clean names**: `Escaneo_15Dic2026`, then, once the text is read, `INE_Dic2026`,
   `Recibo_Luz_Dic2026`, `Constancia_SAT_Dic2026`… (no accents or spaces, so portals accept them;
-  the app shows them with spaces). The rename dialog offers one-tap names.
+  the app shows them with spaces). Receipts and business cards are told apart too, and named after
+  whose they are: `Recibo_Oxxo_Dic2026`, `Tarjeta_Ana_Lopez`. The rename dialog offers one-tap names.
 - **Batch scanning** into one ordered PDF, reorder, rotate and delete pages, search by name,
-  filter by kind (identity, bills, bank, tax, work).
+  filter by kind (identity, bills, bank, tax, work, contacts).
 - **Languages**: follows the phone's (Spanish, English or Portuguese; English for any other) or the
   one picked in Ajustes.
 - **Made for each country**, not just translated. The phone's country decides what an ID is called
@@ -48,6 +50,13 @@ so 1.2.1 and later install as a separate app next to them.
 
 ### EscaneaYA Pro
 
+- **Knows what was scanned**: with the usual scan button, from the home page, a receipt or a service
+  bill opens the expense with its total, a business card the contact ready to save, a bank statement
+  its table, and an ID or passport is put at real size on one page. Going back leaves just the
+  document, one tap undoes it, and it can be turned off in Ajustes. It goes by the text, read on the
+  phone, plus the shape of the page and the size of its print (so the photocopy of an ID stays a
+  sheet). When it isn't sure (no clear total, two people's cards in one scan) it only offers it; see
+  `ocr/Recognizer.kt`.
 - **Bank statements to Excel**: scan a statement or import the bank's PDF. Movements come out as
   Fecha, Descripción, Referencia, Cargo, Abono, Saldo, Página and Revisar, with real dates and
   numbers, totals, and a check that opening balance − charges + credits = closing balance. Rows

@@ -62,14 +62,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
-import app.plainscan.contact.ContactParser
-import app.plainscan.data.AppLanguage
 import app.plainscan.data.DocKind
 import app.plainscan.data.ExportSize
 import app.plainscan.data.IdCard
 import app.plainscan.data.Paper
 import app.plainscan.data.ScanDocument
-import app.plainscan.expense.ReceiptParser
+import app.plainscan.ocr.Recognizer
 import app.plainscan.ui.common.BarIcon
 import app.plainscan.ui.common.BottomPanel
 import app.plainscan.ui.common.ConfirmDeleteDialog
@@ -84,6 +82,7 @@ import app.plainscan.ui.common.SideButton
 import app.plainscan.ui.common.TableTool
 import app.plainscan.ui.common.documentSummary
 import app.plainscan.ui.common.formatSize
+import app.plainscan.ui.common.imageAspect
 import app.plainscan.ui.common.nameSuggestions
 import app.plainscan.ui.common.pressFeedback
 import app.plainscan.ui.common.sheet
@@ -116,6 +115,9 @@ fun DocumentScreen(
   onWatermarkChange: (String?) -> Unit,
   modifier: Modifier = Modifier,
   onExpense: () -> Unit = {},
+  /** Puts the ID in this document at real size on one page, and the other way round. */
+  onIdCard: () -> Unit = {},
+  onUndoIdCard: () -> Unit = {},
   /** Whether this receipt has been written down as an expense. */
   inExpenses: Boolean = false,
   /** Whether to ask about protecting it, if it is the kind of paper to keep from other eyes. */
@@ -129,8 +131,9 @@ fun DocumentScreen(
   var deleting by rememberSaveable { mutableStateOf(false) }
   var unprotecting by rememberSaveable { mutableStateOf(false) }
   val kind = remember(doc) { DocKind.of(doc) }
-  val isCard = remember(doc) { isBusinessCard(doc) }
-  val isReceipt = remember(doc) { kind == DocKind.BILL || kind == DocKind.OTHER && ReceiptParser.looksLikeReceipt(doc.fullText) }
+  val paper = remember(doc) { Paper.named(doc.name) ?: Recognizer.paper(doc) }
+  val isCard = paper == Paper.BUSINESS_CARD && doc.idCard == null && doc.pageCount <= Recognizer.PAGES
+  val isId = remember(doc.pages, paper) { fitsOnOnePage(doc, paper) }
 
   Scaffold(
     modifier = modifier,
@@ -152,6 +155,12 @@ fun DocumentScreen(
             MenuItem(R.string.add_pages, R.drawable.ic_add_page) {
               menuOpen = false
               onAddPages()
+            }
+            if (doc.activeIdCard != null) {
+              MenuItem(R.string.id_card_undo, R.drawable.ic_undo) {
+                menuOpen = false
+                onUndoIdCard()
+              }
             }
             if (doc.protected) {
               MenuItem(R.string.unprotect, R.drawable.ic_protect) {
@@ -220,13 +229,15 @@ fun DocumentScreen(
           }
           if (askToProtect && kind.delicate && !doc.protected && !doc.askedToProtect) ProtectQuestion(pro, onProtect, onDeclineProtection)
           if (kind == DocKind.BANK) {
-            Suggestion(R.drawable.ic_bank, R.string.statement_banner, R.string.statement_banner_body, onStatement)
+            Suggestion(R.drawable.ic_bank, R.string.statement_banner, R.string.statement_banner_body, onStatement, pro = !pro)
           } else if (isCard) {
-            Suggestion(R.drawable.ic_contact, R.string.contact_banner, R.string.contact_banner_body, onContact)
+            Suggestion(R.drawable.ic_contact, R.string.contact_banner, R.string.contact_banner_body, onContact, pro = !pro)
+          } else if (isId) {
+            Suggestion(R.drawable.ic_id_card, R.string.id_card_banner, R.string.id_card_banner_body, onIdCard, pro = !pro)
           } else if (inExpenses) {
             Suggestion(R.drawable.ic_receipt, R.string.expense_banner_done, null, onExpense)
-          } else if (isReceipt) {
-            Suggestion(R.drawable.ic_receipt, R.string.expense_banner, R.string.expense_banner_body, onExpense)
+          } else if (kind == DocKind.BILL) {
+            Suggestion(R.drawable.ic_receipt, R.string.expense_banner, R.string.expense_banner_body, onExpense, pro = !pro)
           }
         }
       }
@@ -302,15 +313,20 @@ private fun Action(icon: Int, label: Int, onClick: () -> Unit, modifier: Modifie
   TableTool(icon, stringResource(label), onClick, modifier.widthIn(min = 52.dp), enabled = enabled, pro = pro)
 }
 
-/** Whether [doc] is somebody's card, scanned as one or not. */
-private fun isBusinessCard(doc: ScanDocument): Boolean =
-  doc.idCard == null &&
-    doc.pageCount <= 2 &&
-    (Paper.named(doc.name) == Paper.BUSINESS_CARD || ContactParser.looksLikeCard(doc.fullText, AppLanguage.country))
+/** Whether the pages of [doc] are the sides of an ID that could go on one sheet at real size. */
+private fun fitsOnOnePage(doc: ScanDocument, paper: Paper?): Boolean {
+  if (paper !in setOf(Paper.ID_CARD, Paper.LICENSE, Paper.PROFESSIONAL_ID, Paper.PASSPORT)) return false
+  if (doc.idCard != null || doc.pageCount > if (paper == Paper.PASSPORT) 1 else 2) return false
+  return doc.pages.all { page ->
+    val aspect = imageAspect(doc.pageFile(page))
+    // Upright, a sheet with the photocopy of one is nearly as square as a card.
+    if (aspect < 1) 1 / aspect in 1.25f..1.78f else paper != Paper.PASSPORT && aspect in 1.45f..1.78f
+  }
+}
 
 /** The one thing worth doing with this document, knowing what it is. */
 @Composable
-private fun Suggestion(icon: Int, title: Int, body: Int?, onClick: () -> Unit) {
+private fun Suggestion(icon: Int, title: Int, body: Int?, onClick: () -> Unit, pro: Boolean = false) {
   val touch = remember { MutableInteractionSource() }
   Surface(
     onClick = onClick,
@@ -322,7 +338,10 @@ private fun Suggestion(icon: Int, title: Int, body: Int?, onClick: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
       Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(26.dp))
       Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
+          if (pro) ProTag(Modifier.padding(start = 8.dp))
+        }
         if (body != null) Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
       Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

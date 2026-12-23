@@ -51,12 +51,32 @@ object ReceiptParser {
     )
   }
 
-  /** Whether [text] is what a till, a card terminal or a waiter hands over. */
+  /** Whether [text] is what a till, a card terminal, a waiter or an office hands over. */
   fun looksLikeReceipt(text: String): Boolean {
     if (text.length > 4_000) return false
     val plain = DocNames.plain(text)
-    return TOTAL.containsMatchIn(plain) && TILL_WORDS.findAll(plain).map { it.value }.distinct().count() >= 2
+    if (NOT_PAID.containsMatchIn(plain)) return false
+    val till = TILL_WORDS.findAll(plain).map { it.value }.distinct().count()
+    val total = TOTAL.containsMatchIn(plain)
+    if (total && till >= 2) return true
+    // Card slips have no total, and what an office gives for a payment says little about the till.
+    if (!MONEY.containsMatchIn(plain)) return false
+    val around = PAYMENT_WORDS.findAll(plain).map { it.value }.distinct().count()
+    return total && till + around >= 3 || AMOUNT.containsMatchIn(plain) && (till >= 2 && around >= 1 || "RECIBO" in plain && around >= 3)
   }
+
+  /** What a price is asked with, or a salary is paid with. */
+  private val NOT_PAID =
+    Regex("\\b(?:COTIZACION|PRESUPUESTO|PROFORMA|ORCAMENTO|QUOTATION|QUOTE|ESTIMATE|ORDEN DE COMPRA|PEDIDO DE COMPRA|PURCHASE ORDER|PERCEPCIONES|DEDUCCIONES|CLAUSULAS?)\\b")
+
+  private val MONEY = Regex("\\$ ?\\d|\\b\\d{1,3}(?:[.,]\\d{3})*[.,]\\d{2}\\b")
+
+  /** What surrounds the amount on something that has been paid. Any one of them could be on another paper. */
+  private val PAYMENT_WORDS =
+    Regex(
+      "\\b(RECIBO|FOLIO|FECHA|RFC|CAJA|SUCURSAL|CANT|CANTIDAD|PRECIO|IMPORTE|PAGO|PAGADO|CONTRIBUYENTE|OPERACION|AUTORIZACION|AUT|AFILIACION|TERMINAL|COMERCIO|MESA|" +
+        "VENTA|COMPRA|LITROS|DATA|VALOR|PAGAMENTO|AUTORIZACAO|ESTABELECIMENTO|QTD|DATE|AMOUNT|SALE|ORDER|QTY|AUTH|MERCHANT|REGISTER|SERVER|TABLE)\\b"
+    )
 
   private val TILL_WORDS =
     Regex(

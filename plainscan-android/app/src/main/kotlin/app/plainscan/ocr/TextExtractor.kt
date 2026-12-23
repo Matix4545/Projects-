@@ -28,6 +28,9 @@ interface PageReader {
   /** Makes sure the reader can run; false if its model isn't ready in time. */
   suspend fun prepare(): Boolean
 
+  /** Whether it can run right now, without waiting for anything. */
+  suspend fun isReady(): Boolean = true
+
   /** The words on the image in [file], or null if it can't be read. */
   suspend fun read(file: File): PageWords?
 }
@@ -52,6 +55,11 @@ class MlKitPageReader(private val context: Context) : PageReader {
     if (modelReady) return true
     modelReady = PlayModules.available(context, recognizer) == true ||
       PlayModules.install(context, recognizer, timeoutMs = MODEL_WAIT_MS)
+    return modelReady
+  }
+
+  override suspend fun isReady(): Boolean {
+    if (!modelReady) modelReady = PlayModules.available(context, recognizer) == true
     return modelReady
   }
 
@@ -104,6 +112,9 @@ class TextExtractor(private val store: DocumentStore, reader: PageReader) {
   val module: OptionalModuleApi?
     get() = (reader as? MlKitPageReader)?.module
 
+  /** Whether pages can be read right now, or the phone is still getting what it takes. */
+  suspend fun isReady(): Boolean = reader.isReady()
+
   @VisibleForTesting
   fun useReader(reader: PageReader) {
     this.reader = reader
@@ -125,27 +136,35 @@ class TextExtractor(private val store: DocumentStore, reader: PageReader) {
         val words = readPage(current.pageFile(page)) ?: continue
         store.setPageText(id, mapOf(page to words.text()))
       }
-      // Now that the text is known, "Escaneo_15Dic2026" can become "Recibo_Luz_Dic2026".
-      store.applyDetectedName(id)
+      name(id)
     }
   }
 
+  /** Now that the text is known, "Escaneo_15Dic2026" can become "Recibo_Luz_Dic2026". */
+  private suspend fun name(id: String) {
+    val doc = store.get(id) ?: return
+    val words = synchronized(recent) { doc.pages.take(Recognizer.PAGES).map { recent[doc.pageFile(it).path] } }
+    store.applyDetectedName(id, words)
+  }
+
   /**
-   * The words on every page of document [id], in page order (null for a page that couldn't
-   * be read). Saves the text of pages that had none. [onProgress] gets pages done and total.
+   * The words on every page of document [id], or only its first [count], in page order (null for
+   * a page that couldn't be read). Saves the text of pages that had none. [onProgress] gets pages
+   * done and total.
    */
-  suspend fun readWords(id: String, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): List<PageWords?> =
+  suspend fun readWords(id: String, count: Int = Int.MAX_VALUE, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): List<PageWords?> =
     busy(id) {
       val doc = store.get(id) ?: return@busy emptyList()
-      val result = ArrayList<PageWords?>(doc.pages.size)
-      onProgress(0, doc.pages.size)
-      for ((i, page) in doc.pages.withIndex()) {
+      val pages = doc.pages.take(count)
+      val result = ArrayList<PageWords?>(pages.size)
+      onProgress(0, pages.size)
+      for ((i, page) in pages.withIndex()) {
         val words = readPage(doc.pageFile(page))
         result += words
         if (words != null && page !in doc.pageText) store.setPageText(id, mapOf(page to words.text()))
-        onProgress(i + 1, doc.pages.size)
+        onProgress(i + 1, pages.size)
       }
-      store.applyDetectedName(id)
+      name(id)
       result
     }
 

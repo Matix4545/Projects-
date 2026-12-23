@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
@@ -18,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.plainscan.backup.CopyWork
 import app.plainscan.data.ExportSize
 import app.plainscan.data.ScanDocument
+import app.plainscan.data.Settings
 import app.plainscan.expense.Expense
 import app.plainscan.expense.ExpenseCategory
 import app.plainscan.expense.Month
@@ -38,6 +40,7 @@ import app.plainscan.ui.library.LibraryScreen
 import app.plainscan.ui.pro.ProScreen
 import app.plainscan.ui.protect.ProtectSheetContent
 import app.plainscan.ui.protect.ProtectedScreen
+import app.plainscan.ui.settings.SettingsScreen
 import app.plainscan.ui.statement.StatementScreen
 import app.plainscan.ui.statement.StatementState
 import app.plainscan.ui.text.TextScreen
@@ -95,6 +98,19 @@ class StateScreenshots {
     shoot("recuperando") { Home(listOf(doc), "", working = copyProgress(CopyWork(restoring = true, 3, 20))) }
     shoot("copia") { Surface { CopySheetContent(12, 34_200_000, needsPassword = false, withPassword = false) {} } }
     shoot("copia-contrasena") { Surface { CopySheetContent(12, 34_200_000, needsPassword = true, withPassword = false) {} } }
+    shoot("viendo-que-es") { Home(listOf(doc), "", working = stringResource(R.string.recognizing)) }
+    shoot("vacio") { Home(emptyList(), "") }
+    // Pages with the shape of a card, for the ID that isn't at real size yet.
+    val sides = listOf("a", "b").map { fakeScanPage(rule.activity, it, 856, 540).path!! }.map(::File)
+    val card = doc.copy(name = "Tarjeta_Ana_Lopez_Garcia", pages = listOf(sides[0].name), dir = sides[0].parentFile!!)
+    val scannedId = card.copy(name = "INE_Dic2026", pages = sides.map(File::getName), askedToProtect = true)
+    shoot("sugerencia-tarjeta") { Document(card, pro = true) }
+    shoot("sugerencia-tarjeta-gratis") { Document(card, pro = false) }
+    shoot("sugerencia-ine") { Document(scannedId, pro = true) }
+    shoot("sugerencia-ine-gratis") { Document(scannedId, pro = false) }
+    shoot("ajustes") { Settings(pro = true) }
+    shoot("ajustes-gratis") { Settings(pro = false) }
+    shoot("pro-reconoce") { Pro(FakeProStore.PLANS, ProFeature.RECOGNIZE) }
     val ine = doc.copy(name = "INE_Dic2026", pages = listOf("1.jpg"))
     shoot("proteger-pregunta") { Document(ine, pro = true) }
     shoot("proteger-pregunta-gratis") { Document(ine, pro = false) }
@@ -119,6 +135,9 @@ class StateScreenshots {
   @Composable
   private fun Home(documents: List<ScanDocument>?, query: String, working: String? = null, withoutCopy: Int = 0) =
     LibraryScreen(documents, query, {}, false, true, SnackbarHostState(), {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, working = working, withoutCopy = withoutCopy)
+
+  @Composable
+  private fun Settings(pro: Boolean) = SettingsScreen(Settings(), "1.4.7", pro, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {})
 
   @Composable
   private fun Pro(plans: ProPlans, feature: ProFeature?) = ProScreen(ProState(plans = plans), feature, false, SnackbarHostState(), {}, {}, {}, {}, {})

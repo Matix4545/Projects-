@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.plainscan.AppContainer
 import app.plainscan.R
-import app.plainscan.data.DocNames
 import app.plainscan.data.Paper
 import app.plainscan.expense.Expense
 import app.plainscan.expense.ExpenseCategory
@@ -17,6 +16,7 @@ import app.plainscan.expense.Shops
 import app.plainscan.expense.Spot
 import app.plainscan.expense.sameStore
 import app.plainscan.expense.today
+import app.plainscan.ocr.Recognizer
 import app.plainscan.ocr.TextModelNotReadyException
 import app.plainscan.statement.Day
 import app.plainscan.ui.common.amountToEdit
@@ -129,9 +129,10 @@ class ExpenseViewModel(private val container: AppContainer, private val scan: St
   private fun blank(problem: Int) = ExpenseState.Ready(ExpenseForm(day = today()), ExpenseNote(problem, doubt = true, retry = true))
 
   private suspend fun nameDocument(id: String, receipt: Receipt) {
-    if (receipt.store.isBlank()) return
-    val day = receipt.day ?: today()
-    container.store.nameIfAuto(id, listOf(Paper.RECEIPT.fileName, DocNames.fileWord(receipt.store).take(40), DocNames.monthYear(day.year, day.month)).joinToString("_"))
+    // "Recibo_Luz_Dic2026" already says it better than the name of the company would.
+    val paper = container.store.get(id)?.let(Recognizer::paper)
+    if (paper != null && paper != Paper.RECEIPT) return
+    Recognizer.nameOf(receipt)?.let { container.store.nameIfAuto(id, it) }
   }
 
   fun change(form: ExpenseForm) {

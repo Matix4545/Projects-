@@ -1,5 +1,6 @@
 package app.plainscan
 
+import android.net.Uri
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -58,6 +60,7 @@ import app.plainscan.data.ScanDocument
 import app.plainscan.data.safeFileName
 import app.plainscan.expense.Month
 import app.plainscan.expense.today
+import app.plainscan.ocr.Found
 import app.plainscan.pro.PlayProStore
 import app.plainscan.pro.ProFeature
 import app.plainscan.pro.ProOutcome
@@ -108,6 +111,7 @@ import app.plainscan.ui.tools.ToolsScreen
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -125,6 +129,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   val main: MainViewModel = viewModel { MainViewModel(container) }
   val settings by container.settings.state.collectAsStateWithLifecycle()
   val saving by main.saving.collectAsStateWithLifecycle()
+  val recognizing by main.recognizing.collectAsStateWithLifecycle()
   val proState by container.pro.state.collectAsStateWithLifecycle()
   val pro = proState.active
   val activity = LocalActivity.current
@@ -143,9 +148,17 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   // may be cleared from memory while it is open.
   var purpose by rememberSaveable { mutableStateOf(ScanPurpose.DOCUMENT) }
   val gallery = pro && settings.galleryImport
-  val scanPages = rememberDocumentScanner(galleryImport = gallery) { main.saveScan(it, purpose) }
-  val scanCard = rememberDocumentScanner(galleryImport = gallery, pageLimit = 2) { main.saveScan(it, purpose) }
-  val scanOne = rememberDocumentScanner(galleryImport = gallery, pageLimit = 1) { main.saveScan(it, purpose) }
+  /** What came of it is seen from the home page, which says what is being done; the expenses say so on theirs. */
+  fun showProgress() {
+    if (purpose != ScanPurpose.EXPENSE) backStack.home()
+  }
+  fun save(pages: List<Uri>) {
+    if (pages.isNotEmpty()) showProgress()
+    main.saveScan(pages, purpose)
+  }
+  val scanPages = rememberDocumentScanner(galleryImport = gallery) { save(it) }
+  val scanCard = rememberDocumentScanner(galleryImport = gallery, pageLimit = 2) { save(it) }
+  val scanOne = rememberDocumentScanner(galleryImport = gallery, pageLimit = 1) { save(it) }
   fun scan(next: ScanPurpose) {
     purpose = next
     when (next) {
@@ -165,7 +178,11 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
       scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_files_app)) }
     }
   }
-  val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { main.importFiles(it, purpose) }
+  val pickFiles =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
+      if (it.isNotEmpty()) showProgress()
+      main.importFiles(it, purpose)
+    }
   fun import(next: ScanPurpose) {
     purpose = next
     files { pickFiles.launch(arrayOf("application/pdf", "image/*")) }
@@ -224,6 +241,40 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
     onLaunchHandled()
   }
 
+  /**
+   * Says what the scan [id] was taken for, and lets the person have just the document instead.
+   * Only while they are where it left them: after that it has served its purpose.
+   */
+  fun explain(found: Found, id: String) {
+    val here = backStack.last()
+    scope.launch {
+      val message = launch {
+        val laidOut = found == Found.ID_CARD || found == Found.PASSPORT
+        val answer =
+          snackbar.showSnackbar(
+            resources.getString(
+              when (found) {
+                Found.RECEIPT -> R.string.found_receipt
+                Found.BUSINESS_CARD -> R.string.found_card
+                Found.STATEMENT -> R.string.found_statement
+                Found.ID_CARD -> R.string.found_id
+                Found.PASSPORT -> R.string.found_passport
+              }
+            ),
+            actionLabel = resources.getString(if (laidOut) R.string.undo else R.string.found_only_document),
+            duration = SnackbarDuration.Long,
+          )
+        when {
+          answer != SnackbarResult.ActionPerformed -> Unit
+          laidOut -> container.appScope.launch { container.undoIdCard(id) }
+          else -> backStack.remove(here)
+        }
+      }
+      snapshotFlow { backStack.lastOrNull() }.first { it != here }
+      message.cancel()
+    }
+  }
+
   LaunchedEffect(main) {
     main.events.collect { event ->
       when (event) {
@@ -237,6 +288,17 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             ScanPurpose.CONTACT -> backStack.add(ContactKey(event.id))
             ScanPurpose.RESTORE -> event.firstPage?.let { backStack.add(EnhanceKey(event.id, it, restore = true)) }
             else -> Unit
+          }
+          // On top of the document, so going back leaves just that.
+          event.found?.let { found ->
+            when (found) {
+              Found.RECEIPT -> backStack.add(ExpenseKey(document = event.id))
+              Found.BUSINESS_CARD -> backStack.add(ContactKey(event.id))
+              Found.STATEMENT -> backStack.add(StatementKey(event.id))
+              Found.ID_CARD,
+              Found.PASSPORT -> Unit
+            }
+            explain(found, event.id)
           }
           event.pdf?.let {
             Sharing.sharePdf(context, it, event.name)
@@ -282,7 +344,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             ad = ad.takeIf { !pro },
             query = query,
             onQueryChange = { query = it },
-            saving = saving,
+            saving = saving && !recognizing,
             pro = pro,
             snackbarHostState = snackbar,
             onScan = { scan(if (settings.shareAfterScan) ScanPurpose.SHARE else ScanPurpose.DOCUMENT) },
@@ -314,7 +376,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             },
             onDelete = { doc -> container.appScope.launch { container.store.delete(doc.id) } },
             onSettings = { backStack.add(SettingsKey) },
-            working = copying?.let { copyProgress(it) },
+            working = if (recognizing) stringResource(R.string.recognizing) else copying?.let { copyProgress(it) },
             withoutCopy =
               if (copying != null) 0 else Backup.remindOf(documents.orEmpty(), settings.lastCopyAt, settings.copyDismissedAt, System.currentTimeMillis()),
             onSaveCopy = ::explainCopy,
@@ -591,6 +653,10 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                   }
               }
             },
+            onRecognizeChange = { on ->
+              // It takes the text to know what a paper is.
+              withPro(ProFeature.RECOGNIZE) { container.settings.update { it.copy(recognizeScans = on, recognizeText = it.recognizeText || on) } }
+            },
             onGalleryChange = { on -> withPro(ProFeature.IMPORT) { container.settings.update { it.copy(galleryImport = on) } } },
             onPro = { backStack.add(ProKey()) },
             onAdChoices = if (adChoices && !pro) ({ activity?.let(ads::openPrivacyChoices) }) else null,
@@ -865,6 +931,8 @@ private fun DocumentRoute(
       onContact = { withPro(ProFeature.CONTACT) { onOpen(ContactKey(id)) } },
       onExpense = { withPro(ProFeature.EXPENSES) { onOpen(ExpenseKey(document = id)) } },
       inExpenses = expenses.orEmpty().any { it.documentId == id },
+      onIdCard = { withPro(ProFeature.ID_CARD) { scope.launch { vm.makeIdCard() } } },
+      onUndoIdCard = { scope.launch { vm.undoIdCard() } },
       onText = { withPro(ProFeature.TEXT) { onOpen(TextKey(id)) } },
       onAddPages = addPages::launch,
       onSave = { saveToDevice.launch(safeFileName(doc.name) + ".pdf") },

@@ -47,14 +47,30 @@ object ContactParser {
     return BusinessCard(name, company, job, phones, emails, website, address)
   }
 
-  /** Whether [text], read off a page or two, is a person's card: worth offering to save the contact. */
+  /**
+   * Whether [text], read off a page or two, is the card of a person or a business: worth saving
+   * as a contact. Many have no e-mail, and a shop's names nobody.
+   */
   fun looksLikeCard(text: String, country: String): Boolean {
-    if (text.length !in 20..600 || '@' !in text) return false
+    if (text.length !in 20..700 || '@' !in text && text.count(Char::isDigit) < 7) return false
+    val all = plain(text)
+    if (CardWords.NOT_A_CARD.containsMatchIn(all) || "TOTAL" in all && PRICE.containsMatchIn(all)) return false
     val blocks = text.split("\n\n")
     val lines = blocks.flatMapIndexed { block, part -> part.lines().filter(String::isNotBlank).map { OcrLine(it, block, emptyList()) } }
     val card = parse(listOf(PageWords(0, 0, lines)), country)
-    return card.emails.isNotEmpty() && card.phones.isNotEmpty() && card.name.isNotEmpty()
+    val phone = card.phones.any { it.digits.length >= 7 }
+    val online = card.emails.isNotEmpty() || card.website.isNotEmpty()
+    val company = plain(card.company)
+    val business = company.isNotEmpty() && (CardWords.BUSINESS.containsMatchIn(company) || CardWords.LEGAL.containsMatchIn(company))
+    if (card.name.isNotEmpty()) {
+      // A name and a phone are also on a parcel: something has to say what the person does, or where.
+      return phone && (online || business || card.jobTitle.isNotEmpty() || lines.any { hasHonorific(toLine(0, it)) }) ||
+        card.emails.isNotEmpty() && (business || card.jobTitle.isNotEmpty())
+    }
+    return text.length <= 400 && phone && company.isNotEmpty() && (online || business && card.address.isNotEmpty())
   }
+
+  private val PRICE = Regex("\\d[.,]\\d{2}(?!\\d)")
 
   private fun toLine(page: Int, line: OcrLine): Line {
     val heights = line.words.map { it.height }.sorted()

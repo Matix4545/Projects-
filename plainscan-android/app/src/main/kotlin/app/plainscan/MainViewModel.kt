@@ -3,14 +3,13 @@ package app.plainscan
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.plainscan.data.AppLanguage
 import app.plainscan.data.CardFormat
 import app.plainscan.data.DocNames
 import app.plainscan.data.ExportSize
 import app.plainscan.data.Paper
 import app.plainscan.data.LockedPdfException
 import app.plainscan.data.ScanDocument
-import app.plainscan.pdf.PaperSize
+import app.plainscan.ocr.Found
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -47,8 +46,18 @@ enum class ScanPurpose {
 }
 
 sealed interface MainEvent {
-  /** The document [id] was saved for [purpose]; [pdf] is set when it should be shared right away. */
-  data class Saved(val id: String, val name: String, val purpose: ScanPurpose, val firstPage: String?, val pdf: File? = null) : MainEvent
+  /**
+   * The document [id] was saved for [purpose]; [pdf] is set when it should be shared right away,
+   * and [found] when a scan like any other turned out to be something to go on with.
+   */
+  data class Saved(
+    val id: String,
+    val name: String,
+    val purpose: ScanPurpose,
+    val firstPage: String?,
+    val pdf: File? = null,
+    val found: Found? = null,
+  ) : MainEvent
 
   /** A scan was saved as [count] separate documents, one per page. */
   data class SavedMany(val count: Int) : MainEvent
@@ -70,6 +79,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
   private val _saving = MutableStateFlow(false)
   val saving: StateFlow<Boolean> = _saving.asStateFlow()
+  private val _recognizing = MutableStateFlow(false)
+
+  /** Whether what is taking time, once saved, is to tell what was scanned. */
+  val recognizing: StateFlow<Boolean> = _recognizing.asStateFlow()
   private val _events = Channel<MainEvent>(Channel.BUFFERED)
   val events = _events.receiveAsFlow()
 
@@ -79,8 +92,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     val now = System.currentTimeMillis()
     when (purpose) {
       ScanPurpose.EACH_PAGE -> if (pages.size > 1) saveEachPage(pages) else saveScan(pages, ScanPurpose.DOCUMENT)
-      ScanPurpose.ID_CARD -> save(purpose) { container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed(Paper.ID_CARD, now), a4, crop, idFormat) }
-      ScanPurpose.PASSPORT -> save(purpose) { container.store.createIdCard(pages[0], null, DocNames.typed(Paper.PASSPORT, now), a4, crop, CardFormat.PASSPORT) }
+      ScanPurpose.ID_CARD -> save(purpose) { container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed(Paper.ID_CARD, now), container.idOnA4, crop, container.idFormat) }
+      ScanPurpose.PASSPORT -> save(purpose) { container.store.createIdCard(pages[0], null, DocNames.typed(Paper.PASSPORT, now), container.idOnA4, crop, CardFormat.PASSPORT) }
       ScanPurpose.STATEMENT -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.STATEMENT, now), enhance = enhance, crop = crop) }
       ScanPurpose.EXPENSE -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.RECEIPT, now), enhance = enhance, crop = crop) }
       // A card is made of colours and small print: cleaning it like a sheet of paper could lose some.
@@ -118,18 +131,23 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
   }
 
   /** Joins [ids], in that order, into a new document. */
-  fun merge(ids: List<String>) = save(ScanPurpose.DOCUMENT) { container.store.merge(ids, DocNames.typed(Paper.FILE, System.currentTimeMillis())) }
+  fun merge(ids: List<String>) = save(ScanPurpose.DOCUMENT, scanned = false) { container.store.merge(ids, DocNames.typed(Paper.FILE, System.currentTimeMillis())) }
 
-  private fun save(purpose: ScanPurpose, failure: Int = R.string.error_save, create: suspend () -> ScanDocument) {
+  private fun save(purpose: ScanPurpose, failure: Int = R.string.error_save, scanned: Boolean = true, create: suspend () -> ScanDocument) {
     viewModelScope.launch {
       _saving.value = true
       try {
         val doc = create()
         // The document opens with the size portals take already picked.
         if (purpose == ScanPurpose.PORTAL) container.settings.update { it.copy(exportSize = ExportSize.PORTAL) }
-        if (purpose !in READ_BY_THEIR_SCREEN) container.indexText(doc.id)
+        val found =
+          when {
+            purpose == ScanPurpose.DOCUMENT && scanned && container.recognizes -> goOn(doc)
+            purpose !in READ_BY_THEIR_SCREEN -> null.also { container.indexText(doc.id) }
+            else -> null
+          }
         val pdf = if (purpose == ScanPurpose.SHARE) exportForSharing(doc) else null
-        _events.send(MainEvent.Saved(doc.id, doc.title, purpose, doc.pages.firstOrNull(), pdf))
+        _events.send(MainEvent.Saved(doc.id, doc.title, purpose, doc.pages.firstOrNull(), pdf, found))
       } catch (e: CancellationException) {
         throw e
       } catch (e: LockedPdfException) {
@@ -139,6 +157,33 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
       } finally {
         _saving.value = false
       }
+    }
+  }
+
+  /**
+   * Looks at what was scanned as [doc] and, when it is something the app has a use for, leaves it
+   * as if it had been scanned for that: the screen for it only has to be opened.
+   */
+  private suspend fun goOn(doc: ScanDocument): Found? {
+    _recognizing.value = true
+    try {
+      val found = container.recognize(doc) ?: return null
+      when (found) {
+        Found.ID_CARD,
+        Found.PASSPORT -> container.makeIdCard(doc.id) ?: return null
+        // It was cleaned up like a sheet of paper, which can take some of the small print with it.
+        Found.BUSINESS_CARD -> for ((page, source) in doc.originals) if (source.look != null) container.store.restorePage(doc.id, page, null)
+        Found.RECEIPT,
+        Found.STATEMENT -> Unit
+      }
+      return found
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      // It is saved, and that is what was asked for.
+      return null
+    } finally {
+      _recognizing.value = false
     }
   }
 
@@ -172,18 +217,6 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
   private val crop: Boolean
     get() = container.settings.current.autoCrop
-
-  /** The sheet an ID is laid out on: the one picked in Settings, or the one used in the country. */
-  private val a4: Boolean
-    get() =
-      when (container.settings.current.paperSize) {
-        PaperSize.A4 -> true
-        PaperSize.LETTER -> false
-        PaperSize.FIT -> AppLanguage.printsOnA4
-      }
-
-  private val idFormat: CardFormat
-    get() = if (AppLanguage.country == "BR") CardFormat.BRAZIL else CardFormat.CARD
 
   private companion object {
     /** The screen that opens next reads these straight away. */

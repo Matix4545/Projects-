@@ -40,16 +40,16 @@ PLAN GRATIS, SIN LÍMITE DE PÁGINAS
 ★ Recorte automático: encuentra las orillas de la hoja, quita la mesa y la deja derecha, aunque la foto esté chueca o el papel doblado. Si quieres, mueves las esquinas tú.
 ★ Fondo blanco parejo, sin sombras ni papel amarillento, y texto nítido.
 ★ Una hoja o veinte seguidas en un solo PDF.
-★ Nombres claros: Recibo_Luz_Dic2026.pdf en lugar de Scan_20261215_001. Reconoce recibos, constancias, actas, estados de cuenta y más.
+★ Nombres claros: Recibo_Luz_Dic2026.pdf en lugar de Scan_20261215_001. Reconoce recibos, tarjetas, constancias, actas, estados de cuenta y más.
 ★ Manda el PDF directo por WhatsApp, compártelo, guárdalo o imprímelo.
 ★ Copia de seguridad: guarda todo en un archivo, en tu Drive o donde quieras, y recupéralo en tu celular nuevo. Si quieres, con contraseña.
 ★ Sin anuncios, sin marca de agua y sin crear cuenta.
 
 MÁS CON ESCANEAYA PRO
-★ PASAPORTE a tamaño real en una hoja.
-★ RESCATA RECIBOS VIEJOS: oscurece la tinta desteñida de tickets y copias borrosas. Nunca inventa letras ni números.
+★ RECONOCE LO QUE ESCANEAS: solo toca Escanear. Un recibo abre el gasto con su total; una tarjeta, el contacto listo para guardar; tu INE o pasaporte queda a tamaño real en una hoja.
+★ RESCATA RECIBOS VIEJOS: oscurece la tinta desteñida. Nunca inventa letras ni números.
 ★ EDITA PÁGINAS: marcador, pluma, texto, tapa datos privados para siempre y limpia manchas.
-★ TARJETAS DE PRESENTACIÓN: escanéala y guarda en tus contactos el nombre, la empresa, los teléfonos y el correo.
+★ TARJETAS DE PRESENTACIÓN: guarda en tus contactos el nombre, la empresa, los teléfonos y el correo.
 ★ CONTROL DE GASTOS: escanea tus recibos y la app anota dónde, cuándo y cuánto; tú lo confirmas. Ve cada mes por categoría y mándalo en Excel.
 ★ FIRMA con el dedo y ponla donde haga falta.
 ★ COPIA TU CURP, RFC Y CLABE con un toque. Solo muestra datos que pasan la validación del dígito verificador.
@@ -170,6 +170,7 @@ Descripción completa: la misma de México con estos tres cambios.
 | En la de México | Aquí |
 | --- | --- |
 | El punto «TU INE LISTA PARA ENTREGAR» | `★ TU CÉDULA O DNI PARA ENTREGAR: los dos lados en una sola hoja, al tamaño real, como una fotocopia. Con la marca «Solo para trámite» y la fecha, para que quede claro para qué es la copia.` |
+| El punto «RECONOCE LO QUE ESCANEAS» | Cambia «tu INE o pasaporte» por `tu cédula, DNI o pasaporte`. |
 | El punto «COPIA TU CURP, RFC Y CLABE» | `★ COPIA TU RUT, NIT, RUC O CUIT con un toque. Solo muestra números que pasan la validación del dígito verificador.` |
 | «no está afiliada al INE, al SAT, al IMSS, a ningún banco…» | `no está afiliada a ningún registro civil, autoridad tributaria, banco ni dependencia de gobierno.` |
 
@@ -186,6 +187,7 @@ Descripción completa: la misma de México con estos tres cambios.
 | Guardar copia y recuperar copia, con contraseña si quieres | Tarjetas de presentación a Contactos |
 | | Control de gastos con recibos, y el mes en Excel |
 | | Proteger documentos y fotos: encriptados en el celular |
+| Reconoce qué escaneaste: le pone nombre y lo cataloga | Abre solo lo que sigue: el gasto, el contacto, el Excel o la hoja a tamaño real |
 
 - La lista vive en `app/src/main/kotlin/app/plainscan/pro/ProFeature.kt` y las puertas en
   `Navigation.kt`: pasar una función a gratis es quitar su `withPro(…)`.

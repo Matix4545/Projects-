@@ -10,8 +10,7 @@ import app.plainscan.R
 import app.plainscan.contact.BusinessCard
 import app.plainscan.contact.ContactParser
 import app.plainscan.data.AppLanguage
-import app.plainscan.data.DocNames
-import app.plainscan.data.Paper
+import app.plainscan.ocr.Recognizer
 import app.plainscan.ocr.TextModelNotReadyException
 import app.plainscan.share.Contacts
 import java.io.File
@@ -51,7 +50,7 @@ class ContactViewModel(private val container: AppContainer, private val id: Stri
           try {
             val words = container.text.readWords(id)
             val card = withContext(Dispatchers.Default) { ContactParser.parse(words, AppLanguage.country) }
-            if (card.title.isNotEmpty()) container.store.nameIfAuto(id, Paper.BUSINESS_CARD.fileName + "_" + DocNames.fileWord(card.title).take(60))
+            Recognizer.nameOf(card)?.let { container.store.nameIfAuto(id, it) }
             ContactState.Ready(card, found = !card.isEmpty)
           } catch (e: CancellationException) {
             throw e

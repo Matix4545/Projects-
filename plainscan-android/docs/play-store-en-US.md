@@ -39,10 +39,10 @@ FREE PLAN, WITH NO PAGE LIMIT
 ★ No ads, no watermark and no account.
 
 MORE WITH ESCANEAYA PRO
-★ PASSPORT page at real size on one sheet.
-★ RESCUE OLD RECEIPTS: darkens faded ink on receipts and pale copies. It never makes up letters or numbers.
+★ IT KNOWS WHAT YOU SCAN: just tap Scan. A receipt opens the expense with the total filled in, a business card opens the contact ready to save, and an ID or passport goes at real size on one page.
+★ RESCUE OLD RECEIPTS: darkens faded ink. It never makes up letters or numbers.
 ★ EDIT PAGES: marker, pen, text, hide private details for good and clean stains.
-★ BUSINESS CARDS: scan one and save the name, company, phones and email to your contacts.
+★ BUSINESS CARDS: save the name, company, phones and email to your contacts.
 ★ EXPENSE TRACKING: scan your receipts and the app fills in where, when and how much; you confirm. See each month by category and send it as an Excel file.
 ★ SIGN with your finger and place the signature where it’s needed.
 ★ COPY ROUTING NUMBERS AND EINs with a tap. Routing numbers are only shown when their check digit is right.

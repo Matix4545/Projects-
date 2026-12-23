@@ -9,6 +9,7 @@
     <string name="portal_source_body">Queda en menos de 2 MB, el límite de muchos portales, como los del SAT y el IMSS.</string>
     <string name="kind_tax">SAT</string>
     <string name="pro_card_free">Estados de cuenta a Excel, INE, firma, Word y más.</string>
+    <string name="pro_recognize_body">Solo escanea: un recibo abre el gasto; una tarjeta, el contacto; y tu INE queda a tamaño real.</string>
     <string name="pro_id_card">INE y pasaporte</string>
     <string name="pro_id_card_body">Frente y vuelta en una hoja, a tamaño real, con la marca «Solo para trámite».</string>
     <string name="pro_text_body">Copia el texto, la CURP, el RFC o la CLABE, y busca dentro de tus documentos.</string>

@@ -9,13 +9,20 @@ import app.plainscan.ads.createAdSource
 import app.plainscan.backup.Backup
 import app.plainscan.data.AppLanguage
 import app.plainscan.data.AppSettings
+import app.plainscan.data.CardFormat
 import app.plainscan.data.DocumentStore
 import app.plainscan.data.ExportSize
 import app.plainscan.data.Importer
+import app.plainscan.data.Paper
+import app.plainscan.data.ScanDocument
 import app.plainscan.data.SignatureStore
 import app.plainscan.expense.ExpenseStore
+import app.plainscan.ocr.Found
 import app.plainscan.ocr.MlKitPageReader
+import app.plainscan.ocr.PageWords
+import app.plainscan.ocr.Recognizer
 import app.plainscan.ocr.TextExtractor
+import app.plainscan.pdf.PaperSize
 import app.plainscan.pro.PlayProStore
 import app.plainscan.pro.ProStore
 import app.plainscan.pro.UnlockedProStore
@@ -25,11 +32,14 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.api.OptionalModuleApi
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 open class PlainScanApp : Application() {
   lateinit var container: AppContainer
@@ -96,6 +106,50 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
     return base.createConfigurationContext(config)
   }
 
+  /** Whether a scan is looked at to go on with whatever it turns out to be. */
+  val recognizes: Boolean
+    get() = pro.state.value.active && settings.current.recognizeScans && settings.current.recognizeText
+
+  /**
+   * What the scan just saved as [doc] turns out to be, or null when nothing more is to be done
+   * with it, or telling would keep the person waiting. All of it is read in the background, as
+   * with [indexText].
+   */
+  suspend fun recognize(doc: ScanDocument): Found? {
+    val words = CompletableDeferred<List<PageWords?>>()
+    appScope.launch {
+      words.complete(runCatching { text.readWords(doc.id, Recognizer.PAGES) }.getOrDefault(emptyList()))
+      runCatching { text.readMissing(doc.id) }
+    }
+    return withTimeoutOrNull(RECOGNIZE_MS) {
+      if (!text.isReady()) return@withTimeoutOrNull null
+      val read = words.await()
+      withContext(Dispatchers.Default) { Recognizer.found(read, doc.pageCount) }
+    }
+  }
+
+  /** The sheet an ID is laid out on: the one picked in Settings, or the one used in the country. */
+  val idOnA4: Boolean
+    get() =
+      when (settings.current.paperSize) {
+        PaperSize.A4 -> true
+        PaperSize.LETTER -> false
+        PaperSize.FIT -> AppLanguage.printsOnA4
+      }
+
+  val idFormat: CardFormat
+    get() = if (AppLanguage.country == "BR") CardFormat.BRAZIL else CardFormat.CARD
+
+  /** Puts the ID scanned as document [id] at real size on one page; null if it can't be. */
+  suspend fun makeIdCard(id: String): ScanDocument? {
+    val doc = store.get(id) ?: return null
+    return store.makeIdCard(id, idOnA4, if (Recognizer.paper(doc) == Paper.PASSPORT) CardFormat.PASSPORT else idFormat)
+  }
+
+  /** Puts it back as it was scanned. */
+  suspend fun undoIdCard(id: String): ScanDocument? =
+    store.undoIdCard(id, enhance = settings.current.autoEnhance, crop = settings.current.autoCrop).also { indexText(id) }
+
   /** Reads the text of a document in the background, if the user wants searchable text. */
   fun indexText(id: String, force: Boolean = false) {
     if (!force && !settings.current.recognizeText) return
@@ -118,6 +172,9 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
     }
   }
 }
+
+/** As long as it is worth waiting to know what a scan is; it usually takes a second or two. */
+private const val RECOGNIZE_MS = 8_000L
 
 val Context.container: AppContainer
   get() = (applicationContext as PlainScanApp).container

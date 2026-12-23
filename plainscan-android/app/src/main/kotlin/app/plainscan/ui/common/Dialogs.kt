@@ -36,6 +36,7 @@ import app.plainscan.data.AppLanguage
 import app.plainscan.data.DocNames
 import app.plainscan.data.Paper
 import app.plainscan.data.ScanDocument
+import app.plainscan.ocr.Recognizer
 
 /** Asks for a new name. [suggestions] are one-tap names, as (label, name) pairs. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -118,7 +119,7 @@ fun ConfirmDeleteDialog(title: String, body: String?, onDismiss: () -> Unit, onC
  * label ("Recibo Luz") and the name it gives ("Recibo_Luz_Dic2026").
  */
 fun nameSuggestions(doc: ScanDocument): List<Pair<String, String>> {
-  val detected = DocNames.detect(doc.fullText)
+  val detected = Recognizer.paper(doc)
   return (listOfNotNull(detected) + Paper.suggestions(AppLanguage.current))
     .distinct()
     .map { it.fileName.replace('_', ' ') to DocNames.typed(it, doc.createdAt) }

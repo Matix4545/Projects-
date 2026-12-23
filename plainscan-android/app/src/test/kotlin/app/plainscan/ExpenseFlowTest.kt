@@ -189,7 +189,7 @@ class ExpenseFlowTest {
   fun aReceiptScannedLikeAnyDocumentOffersToBeAdded() {
     flow.container.text.useReader(ScriptedReader(listOf(SAMPLE_RECEIPT)))
     flow.waitForText("Aún no hay escaneos")
-    flow.container.settings.update { it.copy(recognizeText = true) }
+    flow.container.settings.update { it.copy(recognizeText = true, recognizeScans = false) }
     val pages = listOf(fakeScanPage(flow.app, "hoja"))
     rule.runOnUiThread { flow.main.saveScan(pages, ScanPurpose.DOCUMENT) }
     flow.waitForText("Es un recibo", millis = 20_000)

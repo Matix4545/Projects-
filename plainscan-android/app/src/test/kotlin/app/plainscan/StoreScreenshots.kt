@@ -45,6 +45,7 @@ import app.plainscan.data.Paper
 import app.plainscan.expense.storeExpenses
 import app.plainscan.expense.storeReceipt
 import app.plainscan.ocr.PageWords
+import app.plainscan.ocr.SAMPLE_INE
 import app.plainscan.pro.ProPeriod
 import app.plainscan.pro.ProPlan
 import app.plainscan.pro.ProPlans
@@ -257,6 +258,32 @@ class StoreScreenshots {
   @Test fun portuguese() = capture(AppLanguage.PORTUGUESE)
 
   @Test fun english() = capture(AppLanguage.ENGLISH)
+
+  /** What opens by itself after the usual button to scan. */
+  @Test
+  fun recognized() {
+    assumeTrue("set -PscreenshotsDir to save screenshots", root != null)
+    dir = File(root, "reconoce").apply { mkdirs() }
+    sample = samples.getValue(AppLanguage.SPANISH)
+    flow.container.settings.update { it.copy(recognizeText = true) }
+    installWhatsApp()
+    fun scan(words: List<PageWords>, pictures: List<Bitmap>, found: Int, name: String) {
+      waitForText(str(R.string.scan))
+      flow.container.text.useReader(ScriptedReader(words))
+      val photos = pictures.map(::save)
+      rule.runOnUiThread { flow.main.saveScan(photos, ScanPurpose.DOCUMENT) }
+      waitForText(str(found))
+      Thread.sleep(1_000)
+      shoot(name)
+      while (rule.onAllNodes(hasTestTag("library")).fetchSemanticsNodes().isEmpty()) back()
+    }
+    val card = storeCard(AppLanguage.SPANISH)
+    scan(listOf(card), listOf(businessCard(card)), R.string.found_card, "tarjeta")
+    val ticket = storeReceipt(AppLanguage.SPANISH)
+    scan(listOf(ticket), listOf(receiptPaper(ticket)), R.string.found_receipt, "recibo")
+    scan(SAMPLE_INE, listOf(idCard(front = true), idCard(front = false)), R.string.found_id, "ine")
+    shoot("inicio")
+  }
 
   private fun capture(language: AppLanguage) {
     assumeTrue("set -PscreenshotsDir to save screenshots", root != null)

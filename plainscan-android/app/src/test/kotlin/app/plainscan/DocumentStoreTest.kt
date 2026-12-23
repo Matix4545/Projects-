@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.RectF
 import app.plainscan.data.AppLanguage
+import app.plainscan.data.CardFormat
 import app.plainscan.data.DocNames
 import app.plainscan.data.Paper
 import app.plainscan.data.DocumentStore
@@ -179,6 +180,40 @@ class DocumentStoreTest {
     val clean = store.setWatermark(doc.id, null)!!
     assertNull(clean.idCard!!.watermark)
     assertTrue(plain.contentEquals(clean.pageFile(clean.pages.single()).readBytes()))
+  }
+
+  @Test
+  fun anIdScannedLikeAnyPageGoesOnOnePageAndBack() = runBlocking {
+    val store = newStore()
+    val sides = listOf(fakeScanPage(context, "frente", 856, 540), fakeScanPage(context, "vuelta", 856, 540))
+    val scanned = store.create(sides, "INE_Dic2026", enhance = true, crop = true)
+    store.setPageText(scanned.id, mapOf(scanned.pages[0] to "CREDENCIAL", scanned.pages[1] to "IDMEX"))
+    val photos = scanned.pages.map { scanned.source(it).photo }
+
+    val card = store.makeIdCard(scanned.id, a4 = false, format = CardFormat.CARD)!!
+    assertEquals(photos, listOf(card.idCard!!.front, card.idCard!!.back))
+    assertEquals("CREDENCIAL\n\nIDMEX", card.fullText)
+    val sheet = JpegInfo.parse(card.pageFile(card.pages.single()).readBytes())!!
+    assertEquals(2550 to 3300, sheet.width to sheet.height)
+    fun kept() = card.dir.list()!!.filter { it.endsWith(".jpg") }.toSet()
+    assertEquals((card.pages + photos).toSet(), kept())
+    assertNull("it is one already", store.makeIdCard(scanned.id, a4 = false, format = CardFormat.CARD))
+    // It is an ID like any other, also after a restart.
+    assertNotNull(store.setWatermark(scanned.id, "SOLO PARA TRÁMITE"))
+
+    val back = store.undoIdCard(scanned.id, enhance = false, crop = false)!!
+    assertEquals(photos, back.pages)
+    assertNull(back.idCard)
+    assertEquals(photos.toSet(), kept())
+    assertEquals(back.pages, newStore().get(scanned.id)!!.pages)
+    assertNull("there is nothing to undo", store.undoIdCard(scanned.id, enhance = false, crop = false))
+    // Cut to a shape no card has, the whole photo is better.
+    val half = PageOutline(floatArrayOf(0f, 0.5f, 1f, 0.5f, 1f, 1f, 0f, 1f))
+    val halved = store.cropPage(scanned.id, back.pages[0], half)!!
+    assertEquals(half.corners.toList(), halved.source(halved.pages[0]).outline!!.corners.toList())
+    assertNull(store.makeIdCard(scanned.id, a4 = false, format = CardFormat.CARD)!!.idCard!!.frontOutline)
+    val long = store.create(List(3) { fakeScanPage(context, "hoja$it") }, "Tres")
+    assertNull("three pages aren't two sides", store.makeIdCard(long.id, a4 = false, format = CardFormat.CARD))
   }
 
   @Test

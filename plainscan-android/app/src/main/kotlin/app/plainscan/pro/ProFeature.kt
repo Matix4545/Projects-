@@ -8,6 +8,7 @@ import app.plainscan.R
  * free, stop asking for it in Navigation.kt and remove it from this list.
  */
 enum class ProFeature(val icon: Int, val title: Int, val body: Int) {
+  RECOGNIZE(R.drawable.ic_scan, R.string.pro_recognize, R.string.pro_recognize_body),
   ID_CARD(R.drawable.ic_id_card, R.string.pro_id_card, R.string.pro_id_card_body),
   LIGHT_PDF(R.drawable.ic_compress, R.string.pro_light, R.string.pro_light_body),
   STATEMENT(R.drawable.ic_bank, R.string.pro_statement, R.string.pro_statement_body),

@@ -24,6 +24,8 @@ data class Settings(
   val galleryImport: Boolean = true,
   val shareAfterScan: Boolean = false,
   val recognizeText: Boolean = true,
+  /** Go on with what a scan turns out to be: a receipt to the expenses, a card to a contact… */
+  val recognizeScans: Boolean = true,
   /** Open the scanner as soon as the app starts, instead of the home page. */
   val scanOnStart: Boolean = false,
   val exportSize: ExportSize = ExportSize.ORIGINAL,
@@ -65,6 +67,7 @@ class AppSettings(context: Context) {
       putBoolean(KEY_GALLERY, next.galleryImport)
       putBoolean(KEY_SHARE_AFTER, next.shareAfterScan)
       putBoolean(KEY_OCR, next.recognizeText)
+      putBoolean(KEY_RECOGNIZE, next.recognizeScans)
       putBoolean(KEY_SCAN_ON_START, next.scanOnStart)
       putString(KEY_EXPORT_SIZE, next.exportSize.name)
       putBoolean(KEY_AUTO_CROP, next.autoCrop)
@@ -88,6 +91,7 @@ class AppSettings(context: Context) {
       galleryImport = prefs.getBoolean(KEY_GALLERY, defaults.galleryImport),
       shareAfterScan = prefs.getBoolean(KEY_SHARE_AFTER, defaults.shareAfterScan),
       recognizeText = prefs.getBoolean(KEY_OCR, defaults.recognizeText),
+      recognizeScans = prefs.getBoolean(KEY_RECOGNIZE, defaults.recognizeScans),
       scanOnStart = prefs.getBoolean(KEY_SCAN_ON_START, defaults.scanOnStart),
       exportSize =
         prefs.getString(KEY_EXPORT_SIZE, null)?.let { runCatching { ExportSize.valueOf(it) }.getOrNull() } ?: defaults.exportSize,
@@ -109,6 +113,7 @@ class AppSettings(context: Context) {
     const val KEY_GALLERY = "gallery_import"
     const val KEY_SHARE_AFTER = "share_after_scan"
     const val KEY_OCR = "recognize_text"
+    const val KEY_RECOGNIZE = "recognize_scans"
     /** Until 1.3 "scan_on_start" was on by default and saved as such, so that says nothing about what people want. */
     const val KEY_SCAN_ON_START = "open_scanner_at_start"
     const val KEY_EXPORT_SIZE = "export_size"

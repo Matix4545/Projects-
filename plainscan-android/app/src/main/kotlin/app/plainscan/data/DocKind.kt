@@ -1,6 +1,7 @@
 package app.plainscan.data
 
 import app.plainscan.R
+import app.plainscan.ocr.Recognizer
 
 /** What a document is for: its colour in the library, and the filter it falls under. */
 enum class DocKind(val label: Int) {
@@ -9,6 +10,7 @@ enum class DocKind(val label: Int) {
   BANK(R.string.kind_bank),
   TAX(R.string.kind_tax),
   WORK(R.string.kind_work),
+  CONTACT(R.string.kind_contact),
   OTHER(R.string.kind_other);
 
   /** Whether the paper is one to keep from other eyes. */
@@ -41,17 +43,24 @@ enum class DocKind(val label: Int) {
           "EXTRATO" to BANK,
           "STATEMENT" to BANK,
           "CONSTANCIA FISCAL" to TAX,
+          // Not everything called a card is someone's.
+          "TARJETA DE CREDITO" to BANK,
+          "TARJETA DE DEBITO" to BANK,
+          "TARJETA BANCARIA" to BANK,
+          "CARTAO DE CREDITO" to BANK,
+          "CARTAO DE DEBITO" to BANK,
+          "TARJETA DE CIRCULACION" to OTHER,
         )
-      (papers + others).filter { it.second != OTHER }.distinct().sortedByDescending { it.first.length }
+      (papers + others).distinct().sortedByDescending { it.first.length }
     }
 
     private fun byName(name: String): DocKind? {
       val plain = DocNames.plain(name.replace('_', ' ').replace('-', ' ')).trim()
-      return STARTS.firstOrNull { (start, _) -> plain == start || plain.startsWith("$start ") }?.second
+      return STARTS.firstOrNull { (start, _) -> plain == start || plain.startsWith("$start ") }?.second?.takeIf { it != OTHER }
     }
 
     /** By the document's name, or failing that by what its text says it is. */
     fun of(doc: ScanDocument): DocKind =
-      byName(doc.name) ?: doc.kind ?: DocNames.detect(doc.fullText)?.kind?.takeIf { it != OTHER } ?: if (doc.idCard != null) IDENTITY else OTHER
+      byName(doc.name) ?: doc.kind ?: Recognizer.paper(doc)?.kind?.takeIf { it != OTHER } ?: if (doc.idCard != null) IDENTITY else OTHER
   }
 }

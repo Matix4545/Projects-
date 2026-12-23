@@ -91,6 +91,12 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
   /** Encrypts the document, for its owner's eyes only. */
   suspend fun protect(): Boolean = work(R.string.protect_failed) { store.protect(id) } != null
 
+  /** Puts an ID scanned like any page at real size on one page. */
+  suspend fun makeIdCard(): Boolean = work { container.makeIdCard(id) } != null
+
+  /** The sides of the ID as pages again. */
+  suspend fun undoIdCard(): Boolean = work { container.undoIdCard(id) } != null
+
   suspend fun unprotect(): Boolean = work { store.unprotect(id) } != null
 
   fun declineProtection() = mutate { store.declineProtection(id) }

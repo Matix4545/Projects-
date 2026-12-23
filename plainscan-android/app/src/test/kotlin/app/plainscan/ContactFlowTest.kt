@@ -146,7 +146,7 @@ class ContactFlowTest {
   fun aCardScannedLikeAnyDocumentOffersToSaveTheContact() {
     flow.container.text.useReader(ScriptedReader(listOf(SAMPLE_CARD)))
     flow.waitForText("Aún no hay escaneos")
-    flow.container.settings.update { it.copy(recognizeText = true) }
+    flow.container.settings.update { it.copy(recognizeText = true, recognizeScans = false) }
     val pages = listOf(fakeScanPage(flow.app, "hoja"))
     rule.runOnUiThread { flow.main.saveScan(pages, ScanPurpose.DOCUMENT) }
     flow.waitForText("Es una tarjeta de presentación", millis = 20_000)

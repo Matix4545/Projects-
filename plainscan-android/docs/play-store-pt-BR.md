@@ -40,10 +40,10 @@ PLANO GRÁTIS, SEM LIMITE DE PÁGINAS
 ★ Sem anúncios, sem marca d’água e sem criar conta.
 
 MAIS COM O ESCANEAYA PRO
-★ PASSAPORTE em tamanho real em uma folha.
-★ RECUPERE RECIBOS VELHOS: escurece a tinta desbotada de cupons e cópias apagadas. Nunca inventa letras nem números.
+★ RECONHECE O QUE VOCÊ ESCANEIA: é só tocar em Escanear. Um recibo abre o gasto com o total; um cartão, o contato pronto para salvar; RG, CNH ou passaporte fica em tamanho real em uma folha.
+★ RECUPERE RECIBOS VELHOS: escurece a tinta desbotada. Nunca inventa letras nem números.
 ★ EDITE PÁGINAS: marcador, caneta, texto, oculte dados pessoais para sempre e limpe manchas.
-★ CARTÕES DE VISITA: escaneie e salve nos contatos o nome, a empresa, os telefones e o e-mail.
+★ CARTÕES DE VISITA: salve nos contatos o nome, a empresa, os telefones e o e-mail.
 ★ CONTROLE DE GASTOS: escaneie seus recibos e o app anota onde, quando e quanto; você confirma. Veja cada mês por categoria e envie em Excel.
 ★ ASSINE com o dedo e coloque a assinatura onde precisar.
 ★ COPIE CPF, CNPJ, PIS E A LINHA DIGITÁVEL DO BOLETO com um toque. Confere o dígito verificador, inclusive do novo CNPJ com letras.

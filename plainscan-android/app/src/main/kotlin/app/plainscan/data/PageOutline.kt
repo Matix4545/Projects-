@@ -66,6 +66,13 @@ class PageOutline(val corners: FloatArray, val bends: FloatArray = FloatArray(8)
       return true
     }
 
+  /** Whether the point ([x], [y]), as fractions of the photo, is between its four corners. */
+  fun surrounds(x: Float, y: Float): Boolean =
+    (0 until 4).all { i ->
+      val j = (i + 1) % 4
+      (x(j) - x(i)) * (y - y(i)) - (y(j) - y(i)) * (x - x(i)) >= 0
+    }
+
   /** Whether what it surrounds in a [width] × [height] photo has the shape of an ID card or a passport page. */
   fun looksLikeCard(width: Int, height: Int): Boolean {
     val (w, h) = PageCutter.size(this, width, height)

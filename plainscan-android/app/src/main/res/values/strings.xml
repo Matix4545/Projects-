@@ -10,9 +10,16 @@
     <string name="close_search">Close search</string>
     <string name="settings">Settings</string>
     <string name="empty_title">No scans yet</string>
-    <string name="empty_body">Tap Scan and point the camera at a page.</string>
+    <string name="empty_body">Scan a receipt, a card or any page: the app works out what it is.</string>
     <string name="no_results">Nothing matches “%1$s”</string>
     <string name="saving_scan">Saving scan…</string>
+    <string name="recognizing">Working out what it is…</string>
+    <string name="found_receipt">This looks like a receipt</string>
+    <string name="found_card">This looks like a business card</string>
+    <string name="found_statement">This looks like a bank statement</string>
+    <string name="found_id">This is an ID, now at real size on one page</string>
+    <string name="found_passport">This is a passport, now at real size on one page</string>
+    <string name="found_only_document">Just the document</string>
     <string name="doc_summary">%1$s · %2$s · %3$s</string>
     <plurals name="pages">
         <item quantity="one">%d page</item>
@@ -61,6 +68,8 @@
     <string name="setting_auto_crop_body">Finds the sheet and squares it up.</string>
     <string name="setting_auto_enhance">Enhance scans automatically</string>
     <string name="setting_auto_enhance_body">White background and crisp text.</string>
+    <string name="setting_recognize">Recognize what I scan</string>
+    <string name="setting_recognize_body">A receipt opens the expense, a business card the contact, and an ID goes to real size.</string>
     <string name="setting_ocr">Make text searchable</string>
     <string name="setting_ocr_body">To search and copy the words in your scans.</string>
     <string name="setting_paper">Page size</string>
@@ -224,6 +233,7 @@
     <string name="kind_bank">Bank</string>
     <string name="kind_tax">Taxes</string>
     <string name="kind_work">Work</string>
+    <string name="kind_contact">Contacts</string>
     <string name="kind_other">Other</string>
     <string name="search_inside_pro">With EscaneaYA Pro you can also search the words inside your documents.</string>
 
@@ -274,6 +284,9 @@
     <string name="contact_share">Share contact</string>
     <string name="contact_banner">This is a business card</string>
     <string name="contact_banner_body">Save the person to your contacts.</string>
+    <string name="id_card_banner">This is an ID</string>
+    <string name="id_card_banner_body">Put it at real size on one page, ready to print.</string>
+    <string name="id_card_undo">Turn back into a regular scan</string>
     <string name="restore_tool">Rescue a faded receipt</string>
     <string name="restore_tool_body">Darkens faded ink and cleans the paper.</string>
     <string name="import_tool">Import PDF or photos</string>
@@ -387,6 +400,8 @@
     <string name="pro_no_ads">No ads</string>
     <string name="pro_statement">Bank statements to Excel</string>
     <string name="pro_statement_body">Scan or import the bank’s PDF. Transactions come out in columns, with totals and a check that everything adds up.</string>
+    <string name="pro_recognize">It knows what you scan</string>
+    <string name="pro_recognize_body">Just scan: a receipt opens the expense, a business card the contact, and an ID goes to real size.</string>
     <string name="pro_id_card">ID, license and passport</string>
     <string name="pro_id_card_body">Front and back on one page, at real size, with a “For verification only” mark.</string>
     <string name="pro_contact">Business cards to contacts</string>

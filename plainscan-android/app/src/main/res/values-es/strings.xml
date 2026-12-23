@@ -9,9 +9,16 @@
     <string name="close_search">Cerrar búsqueda</string>
     <string name="settings">Ajustes</string>
     <string name="empty_title">Aún no hay escaneos</string>
-    <string name="empty_body">Toca Escanear y apunta la cámara a una hoja.</string>
+    <string name="empty_body">Escanea un recibo, una tarjeta o cualquier hoja: la app reconoce qué es.</string>
     <string name="no_results">Nada coincide con “%1$s”</string>
     <string name="saving_scan">Guardando escaneo…</string>
+    <string name="recognizing">Viendo qué es…</string>
+    <string name="found_receipt">Reconocí un recibo</string>
+    <string name="found_card">Reconocí una tarjeta de presentación</string>
+    <string name="found_statement">Reconocí un estado de cuenta</string>
+    <string name="found_id">Reconocí una identificación y la puse a tamaño real</string>
+    <string name="found_passport">Reconocí un pasaporte y lo puse a tamaño real</string>
+    <string name="found_only_document">Solo el documento</string>
     <string name="doc_summary">%1$s · %2$s · %3$s</string>
     <plurals name="pages">
         <item quantity="one">%d página</item>
@@ -61,6 +68,8 @@
     <string name="setting_auto_crop_body">Encuentra la hoja y la deja derecha.</string>
     <string name="setting_auto_enhance">Mejorar escaneos automáticamente</string>
     <string name="setting_auto_enhance_body">Fondo blanco y texto nítido.</string>
+    <string name="setting_recognize">Reconocer lo que escaneo</string>
+    <string name="setting_recognize_body">Un recibo abre el gasto; una tarjeta, el contacto; y una identificación queda a tamaño real.</string>
     <string name="setting_ocr">Hacer el texto buscable</string>
     <string name="setting_ocr_body">Para buscar y copiar lo que dicen tus escaneos.</string>
     <string name="setting_paper">Tamaño de página</string>
@@ -221,6 +230,7 @@
     <string name="kind_bank">Banco</string>
     <string name="kind_tax">Impuestos</string>
     <string name="kind_work">Trabajo</string>
+    <string name="kind_contact">Contactos</string>
     <string name="kind_other">Otros</string>
     <string name="search_inside_pro">Con EscaneaYA Pro también buscas las palabras que están dentro de tus documentos.</string>
 
@@ -267,6 +277,9 @@
     <string name="contact_share">Compartir contacto</string>
     <string name="contact_banner">Es una tarjeta de presentación</string>
     <string name="contact_banner_body">Guarda a la persona en tus contactos.</string>
+    <string name="id_card_banner">Es una identificación</string>
+    <string name="id_card_banner_body">Ponla a tamaño real en una hoja, lista para imprimir.</string>
+    <string name="id_card_undo">Dejar como escaneo normal</string>
     <string name="restore_tool">Rescatar recibo borroso</string>
     <string name="restore_tool_body">Oscurece la tinta desteñida y limpia el papel.</string>
     <string name="import_tool">Importar PDF o fotos</string>
@@ -379,6 +392,8 @@
     <string name="pro_no_ads">Sin anuncios</string>
     <string name="pro_statement">Estados de cuenta a Excel</string>
     <string name="pro_statement_body">Escanea o importa el PDF del banco. Los movimientos salen en columnas, con totales y la revisión de que todo cuadre.</string>
+    <string name="pro_recognize">Reconoce lo que escaneas</string>
+    <string name="pro_recognize_body">Solo escanea: un recibo abre el gasto; una tarjeta, el contacto; y tu identificación queda a tamaño real.</string>
     <string name="pro_id_card">Cédula, DNI y pasaporte</string>
     <string name="pro_id_card_body">Los dos lados en una hoja, a tamaño real, con la marca «Solo para trámite».</string>
     <string name="pro_contact">Tarjetas de presentación a Contactos</string>

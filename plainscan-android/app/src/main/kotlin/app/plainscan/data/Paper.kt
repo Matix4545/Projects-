@@ -18,7 +18,8 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
     "ID_Card",
     "RG",
     { t ->
-      has(t, "INSTITUTO NACIONAL ELECTORAL", "CREDENCIAL PARA VOTAR", "INSTITUTO FEDERAL ELECTORAL") ||
+      // Contracts and forms also name the ID that people show.
+      (isShort(t) && has(t, "INSTITUTO NACIONAL ELECTORAL", "CREDENCIAL PARA VOTAR", "INSTITUTO FEDERAL ELECTORAL", "IDMEX")) ||
         (isCard(t) &&
           has(
             t, "CARTEIRA DE IDENTIDADE", "REGISTRO GERAL", "IDENTIFICATION CARD", "CEDULA DE CIUDADANIA", "CEDULA DE IDENTIDAD",
@@ -32,9 +33,11 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
     "Passport",
     "Passaporte",
     { t ->
-      ("PASAPORTE" in t && has(t, "MEXICO", "P<MEX")) ||
-        ("PASSAPORTE" in t && has(t, "REPUBLICA FEDERATIVA DO BRASIL", "P<BRA")) ||
-        ("PASSPORT" in t && "P<" in t)
+      PASSPORT_CODE.containsMatchIn(t) ||
+        isShort(t) &&
+          (("PASAPORTE" in t && has(t, "MEXICO", "P<")) ||
+            ("PASSAPORTE" in t && has(t, "REPUBLICA FEDERATIVA DO BRASIL", "P<")) ||
+            ("PASSPORT" in t && "P<" in t))
     },
   ),
   LICENSE(
@@ -43,7 +46,7 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
     "Driver_License",
     "CNH",
     { t ->
-      has(t, "LICENCIA DE CONDUCIR", "LICENCIA PARA CONDUCIR", "LICENCIA DE MANEJO", "CARTEIRA NACIONAL DE HABILITACAO") ||
+      (isShort(t) && has(t, "LICENCIA DE CONDUCIR", "LICENCIA PARA CONDUCIR", "LICENCIA DE MANEJO", "CARTEIRA NACIONAL DE HABILITACAO")) ||
         (isCard(t) && has(t, "DRIVER LICENSE", "DRIVER'S LICENSE"))
     },
   ),
@@ -163,10 +166,12 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
     { t -> ("CONTRATO" in t && "CLAUSULA" in t) || ("AGREEMENT" in t && "HEREINAFTER" in t) || has(t, "LEASE AGREEMENT") },
   ),
 
+  // What no single word on them tells: see app.plainscan.ocr.Recognizer.
+  RECEIPT(DocKind.BILL, "Recibo", "Receipt", "Recibo", { false }),
+  BUSINESS_CARD(DocKind.CONTACT, "Tarjeta", "Business_Card", "Cartao", { false }),
+
   // Offered or given as names, but not something a text says it is.
   PROOF_OF_ADDRESS(DocKind.BILL, "Comprobante_Domicilio", "Proof_of_Address", "Comprovante_Residencia", { false }),
-  RECEIPT(DocKind.BILL, "Recibo", "Receipt", "Recibo", { false }),
-  BUSINESS_CARD(DocKind.OTHER, "Tarjeta", "Business_Card", "Cartao", { false }),
   /** Several papers for one errand, in one document. */
   FILE(DocKind.OTHER, "Expediente", "Merged", "Dossie", { false });
 
@@ -214,3 +219,9 @@ private fun has(text: String, vararg words: String): Boolean = words.any { it in
 
 /** Forms also ask for a license or an ID; the card itself says little else. */
 private fun isCard(text: String): Boolean = text.length < 700
+
+/** No longer than the two sides of a card. */
+private fun isShort(text: String): Boolean = text.length < 1_000
+
+/** The start of the two lines for machines at the foot of any country's passport. */
+private val PASSPORT_CODE = Regex("P<[A-Z]{3}[A-Z<]*<<")

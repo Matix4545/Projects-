@@ -12,6 +12,8 @@ import android.net.Uri
 import android.util.Base64
 import app.plainscan.backup.CopyFile
 import app.plainscan.export.DocxWriter
+import app.plainscan.ocr.PageWords
+import app.plainscan.ocr.Recognizer
 import app.plainscan.pdf.JpegInfo
 import app.plainscan.pdf.PaperSize
 import app.plainscan.pdf.PdfWriter
@@ -183,6 +185,58 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   suspend fun cropCard(id: String, front: PageOutline?, back: PageOutline?): ScanDocument? =
     withContext(Dispatchers.IO) { layOutCard(id, keepText = false) { it.copy(frontOutline = front, backOutline = back) } }
 
+  /**
+   * Turns document [id], whose pages are the sides of a card scanned like any page, into the same
+   * as [createIdCard] makes: both at real size on one page. Null if it can't be.
+   */
+  suspend fun makeIdCard(id: String, a4: Boolean, format: CardFormat): ScanDocument? =
+    withContext(Dispatchers.IO) {
+      val doc = get(id)?.takeUnless { it.locked || it.idCard != null } ?: return@withContext null
+      if (doc.pages.size !in 1..2) return@withContext null
+      // From the untouched photos, cut where the pages were: a card keeps its own colours.
+      val sides = doc.pages.map(doc::source)
+      val outlines = sides.map { cardOutline(doc.dir, it) }
+      val card = IdCard(sides[0].photo, sides.getOrNull(1)?.photo, "", null, a4, outlines[0], outlines.getOrNull(1), format)
+      val laidOut = card.copy(sheet = composeSheet(doc.dir, card))
+      val updated =
+        edit(id) { d ->
+          if (d.pages != doc.pages || d.idCard != null) return@edit null
+          val text = d.pages.mapNotNull { d.pageText[it] }
+          d.copy(
+            pages = listOf(laidOut.sheet),
+            pageText = if (text.size == d.pages.size) mapOf(laidOut.sheet to text.joinToString("\n\n")) else emptyMap(),
+            originals = emptyMap(),
+            idCard = laidOut,
+          )
+        }
+      if (updated == null) File(doc.dir, laidOut.sheet).delete()
+      else doc.pages.filter { page -> sides.none { it.photo == page } }.forEach { File(doc.dir, it).delete() }
+      updated
+    }
+
+  /** The other way round: the sides of the ID card in document [id] as pages, made from their photos like those of any scan. */
+  suspend fun undoIdCard(id: String, enhance: Boolean, crop: Boolean): ScanDocument? =
+    withContext(Dispatchers.IO) {
+      val doc = get(id) ?: return@withContext null
+      val card = doc.activeIdCard ?: return@withContext null
+      val originals = mutableMapOf<String, PageSource>()
+      val sides = listOfNotNull(card.front, card.back)
+      val pages = sides.map { makePage(doc.dir, it, crop, enhance, originals) }
+      val updated =
+        edit(id) { d ->
+          val at = d.pages.indexOf(card.sheet)
+          if (at < 0 || d.idCard != card) return@edit null
+          d.copy(
+            pages = d.pages.take(at) + pages + d.pages.drop(at + 1),
+            pageText = d.pageText - card.sheet,
+            originals = d.originals + originals,
+            idCard = null,
+          )
+        }
+      (if (updated == null) pages - sides.toSet() else listOf(card.sheet)).forEach { File(doc.dir, it).delete() }
+      updated
+    }
+
   private suspend fun layOutCard(id: String, keepText: Boolean, change: (IdCard) -> IdCard): ScanDocument? {
     val doc = get(id) ?: return null
     val card = doc.activeIdCard ?: return null
@@ -284,14 +338,18 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   /**
    * If the document still has the name the app gave it, renames it after what its text says
-   * it is: "INE_Dic2026", "Recibo_Luz_Dic2026", "Constancia_SAT_Dic2026"…
+   * it is: "INE_Dic2026", "Recibo_Luz_Dic2026", "Constancia_SAT_Dic2026"… With the [words] of its
+   * first pages at hand, also whose it is: "Recibo_Oxxo_Dic2026", "Tarjeta_Ana_Lopez".
    */
-  suspend fun applyDetectedName(id: String): ScanDocument? {
+  suspend fun applyDetectedName(id: String, words: List<PageWords?> = emptyList()): ScanDocument? {
     val doc = get(id) ?: return null
     if (!doc.autoNamed) return null
-    val kind = DocNames.detect(doc.fullText) ?: return null
-    val target = DocNames.typed(kind, doc.createdAt)
+    val paper = Recognizer.paper(doc) ?: return null
+    val typed = DocNames.typed(paper, doc.createdAt)
+    val target = Recognizer.nameOf(paper, words, doc.createdAt)
     if (doc.name == target || doc.name.startsWith(target + "_")) return null
+    // Saying only what it is would be saying less than before.
+    if (target == typed && Paper.named(doc.name) == paper) return null
     return edit(id, touch = false) { d ->
       if (!d.autoNamed) return@edit null
       d.copy(name = DocNames.unique(target, otherNames(d.id)))
@@ -778,6 +836,15 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   private fun writePage(file: File, page: Bitmap) {
     Vault.write(file) { out -> page.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out) }
+  }
+
+  /** Where the card is in the photo of a page: where that was cut, unless it was cut in some other shape. */
+  private fun cardOutline(dir: File, page: PageSource): PageOutline? {
+    val outline = page.outline ?: return null
+    val photo = Images.decodeSampled(File(dir, page.photo), ID_SIDE) ?: return null
+    val fits = outline.looksLikeCard(photo.width, photo.height)
+    photo.recycle()
+    return if (fits) outline else findCard(dir, page.photo)
   }
 
   /** The outline of the card in a photo, if what is found there has the shape of one. */

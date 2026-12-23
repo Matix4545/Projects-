@@ -66,6 +66,7 @@ fun SettingsScreen(
   onChange: ((Settings) -> Settings) -> Unit,
   onExportSizeChange: (ExportSize) -> Unit,
   onLockChange: (Boolean) -> Unit,
+  onRecognizeChange: (Boolean) -> Unit,
   onGalleryChange: (Boolean) -> Unit,
   onPro: () -> Unit,
   onBack: () -> Unit,
@@ -115,6 +116,13 @@ fun SettingsScreen(
         SwitchRow(R.string.setting_auto_enhance, R.string.setting_auto_enhance_body, settings.autoEnhance) { v ->
           onChange { it.copy(autoEnhance = v) }
         }
+        SwitchRow(
+          R.string.setting_recognize,
+          R.string.setting_recognize_body,
+          checked = pro && settings.recognizeScans && settings.recognizeText,
+          pro = !pro,
+          onChange = onRecognizeChange,
+        )
         SwitchRow(R.string.setting_ocr, R.string.setting_ocr_body, settings.recognizeText) { v -> onChange { it.copy(recognizeText = v) } }
         SwitchRow(
           R.string.setting_gallery,
@@ -361,6 +369,7 @@ private fun SettingsPreview() {
       onChange = {},
       onExportSizeChange = {},
       onLockChange = {},
+      onRecognizeChange = {},
       onGalleryChange = {},
       onPro = {},
       onBack = {},

@@ -128,6 +128,14 @@ internal object CardWords {
       "mobi", "pro", "lat", "live", "law", "legal", "studio", "agency", "group", "global", "cloud", "design", "house", "homes", "realty", "travel", "global",
     )
 
+  /** What is on papers as short as a card, with someone's name and phone, that aren't one. */
+  val NOT_A_CARD =
+    Regex(
+      "\\$ ?\\d|R\\$|<<|\\b(?:PACIENTE|RECETA|RECEITA|PRESCRIPTION|PATIENT|DIAGNOSTICO|ELECTOR|CREDENCIAL|CURP|NACIMIENTO|NASCIMENTO|BIRTH|VIGENCIA|" +
+        "LICENCIA DE|LICENCIA PARA|DRIVER LICENSE|HABILITACAO|PASAPORTE|PASSAPORTE|PASSPORT|FACTURA|FOLIO|TICKET|DESTINATARIO|REMITENTE|SHIP TO|TRACKING|RASTREO|" +
+        "KWH|SALDO|VENCIMIENTO|VENCIMENTO|ASUNTO|ATENTAMENTE|ESTIMAD[OA]S?|PREZAD[OA]S?|DEAR|SINCERELY|A QUIEN CORRESPONDA|CLAUSULA|CONTRATO|CONSTANCIA|SOLICITUD|FORMULARIO)\\b"
+    )
+
   /** What stands before a phone, an e-mail or a page, and is not worth keeping. */
   val LABELS =
     Regex(
