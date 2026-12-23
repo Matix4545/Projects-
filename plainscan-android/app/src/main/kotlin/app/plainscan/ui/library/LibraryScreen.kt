@@ -175,10 +175,12 @@ fun LibraryScreen(
       columns = GridCells.Adaptive(minSize = CARD_WIDTH),
       state = grid,
       contentPadding =
-        PaddingValues(start = SIDE, end = SIDE, top = padding.calculateTopPadding() + (if (searching) 14.dp else 0.dp), bottom = padding.calculateBottomPadding() + 16.dp),
+        PaddingValues(start = SIDE, end = SIDE, top = padding.calculateTopPadding() + (if (searching) 14.dp else 0.dp), bottom = 16.dp),
       horizontalArrangement = Arrangement.spacedBy(GAP),
       verticalArrangement = Arrangement.spacedBy(GAP),
-      modifier = Modifier.fillMaxSize().testTag("library"),
+      // The list ends where the scan button's panel begins, so nothing, least of all the ad, sits
+      // unseen behind it.
+      modifier = Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()).testTag("library"),
     ) {
       val full: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
       if (!searching) {
