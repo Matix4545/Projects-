@@ -1,6 +1,6 @@
 # Política de privacidade do EscaneaYA
 
-**Em vigor desde 22 de dezembro de 2026**
+**Em vigor desde 23 de dezembro de 2026**
 
 O EscaneaYA é um app para escanear documentos com o celular. Esta política explica o que acontece com
 as suas informações quando você o usa.
@@ -56,6 +56,12 @@ dados de desempenho e erros, e um identificador técnico usado para estatística
 informações trafegam criptografadas (HTTPS), o Google não as compartilha com terceiros e elas não
 incluem seus documentos. Aplica-se a
 [Política de Privacidade do Google](https://policies.google.com/privacy).
+
+## Cartões de visita
+
+Quando você escaneia um cartão de visita, o app lê os dados **dentro do seu celular** e abre o seu app
+de Contatos com tudo preenchido; é lá que você decide se salva. O EscaneaYA não consegue ver seus
+contatos: não tem essa permissão.
 
 ## Quando você compartilha um documento
 

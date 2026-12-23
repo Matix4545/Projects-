@@ -40,6 +40,7 @@ MORE WITH ESCANEAYA PRO
 ★ PASSPORT page at real size on one sheet.
 ★ RESCUE OLD RECEIPTS: darkens faded ink on receipts and pale copies. It only lightens and darkens what is already in the photo; it never makes up letters or numbers.
 ★ EDIT PAGES: marker, pen, text, hide private details for good and clean stains.
+★ BUSINESS CARDS: scan one and save the name, company, phones and email to your contacts.
 ★ SIGN with your finger and place the signature where it’s needed.
 ★ COPY ROUTING NUMBERS AND EINs with a tap. Routing numbers are only shown when their check digit is right.
 ★ IMPORT PDFS AND PHOTOS, merge documents into one file and split them by page.

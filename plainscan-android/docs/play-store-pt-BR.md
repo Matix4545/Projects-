@@ -41,6 +41,7 @@ MAIS COM O ESCANEAYA PRO
 ★ PASSAPORTE em tamanho real em uma folha.
 ★ RECUPERE RECIBOS VELHOS: escurece a tinta desbotada de cupons e cópias apagadas. Só clareia e escurece o que já está na foto; nunca inventa letras nem números.
 ★ EDITE PÁGINAS: marcador, caneta, texto, oculte dados pessoais para sempre e limpe manchas.
+★ CARTÕES DE VISITA: escaneie e salve nos contatos o nome, a empresa, os telefones e o e-mail.
 ★ ASSINE com o dedo e coloque a assinatura onde precisar.
 ★ COPIE CPF, CNPJ, PIS E A LINHA DIGITÁVEL DO BOLETO com um toque. Só mostra números que passam na conferência do dígito verificador, inclusive o novo CNPJ com letras.
 ★ IMPORTE PDF E FOTOS, junte documentos em um só arquivo e separe por página.

@@ -47,6 +47,7 @@ MÁS CON ESCANEAYA PRO
 ★ PASAPORTE a tamaño real en una hoja.
 ★ RESCATA RECIBOS VIEJOS: oscurece la tinta desteñida de tickets y copias borrosas. Solo aclara y oscurece lo que ya está en la foto; nunca inventa letras ni números.
 ★ EDITA PÁGINAS: marcador, pluma, texto, tapa datos privados para siempre y limpia manchas.
+★ TARJETAS DE PRESENTACIÓN: escanéala y guarda en tus contactos el nombre, la empresa, los teléfonos y el correo.
 ★ FIRMA con el dedo y ponla donde haga falta.
 ★ COPIA TU CURP, RFC Y CLABE con un toque. Solo muestra datos que pasan la validación del dígito verificador.
 ★ IMPORTA PDF Y FOTOS, une documentos en un expediente y sepáralos por página.
@@ -77,7 +78,7 @@ Requiere Android 7.0 o superior con Google Play Services.
 escáner sin marca de agua · escanear INE dos lados · INE frente y vuelta · comprimir PDF para trámite ·
 PDF menos de 2 MB · portal SAT · IMSS · Infonavit · constancia de situación fiscal · CURP · RFC · CLABE ·
 comprobante de domicilio · recibo de luz · firma · escáner PDF · enviar por WhatsApp ·
-estado de cuenta a Excel · PDF a Excel · escáner para contadores
+estado de cuenta a Excel · PDF a Excel · escáner para contadores · escanear tarjeta de presentación a contactos
 
 Google Play no tiene un campo de palabras clave: las toma del nombre, la descripción breve y la completa.
 Por eso las más importantes («trámites», «INE», «PDF», «escáner», «portales», «Excel») están en
@@ -173,9 +174,11 @@ Descripción completa: la misma de México con estos tres cambios.
 | Mandar por WhatsApp, compartir, guardar, imprimir | Texto, CURP/RFC/CLABE, Word y JPG |
 | Ordenar, girar y borrar páginas | PDF ligero, importar PDF y fotos, unir y separar |
 | Buscar por nombre | Buscar dentro del texto, candado |
+| | Tarjetas de presentación a Contactos |
 
 - La lista vive en `app/src/main/kotlin/app/plainscan/pro/ProFeature.kt` y las puertas en
   `Navigation.kt`: pasar una función a gratis es quitar su `withPro(…)`.
 - No pongas precios en la descripción: cambian por país y Google los muestra en la ficha.
-- No agregues anuncios: necesitan el permiso de internet y romperían la promesa «ni siquiera tiene
-  permiso para usar internet».
+- Este texto es el de la versión **sin** anuncios. La versión con anuncios necesita internet y otro
+  texto: está en [`con-anuncios/`](con-anuncios/README.md). No los mezcles: la ficha no puede decir
+  «sin anuncios» si la app los tiene.

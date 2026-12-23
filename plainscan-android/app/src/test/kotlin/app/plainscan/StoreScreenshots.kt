@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import app.plainscan.contact.storeCard
+import app.plainscan.data.Paper
 import app.plainscan.statement.storeStatement
 import app.plainscan.statement.ScriptedReader
 import android.content.Intent
@@ -371,6 +373,18 @@ class StoreScreenshots {
     waitForText("Português")
     shoot("x-ajustes")
     back()
+    val card = storeCard(language)
+    flow.container.text.useReader(ScriptedReader(listOf(card)))
+    val picture = save(businessCard(card))
+    rule.runOnUiThread { flow.main.saveScan(listOf(picture), ScanPurpose.CONTACT) }
+    waitForText(str(R.string.contact_save))
+    Thread.sleep(1_000)
+    rule.waitForIdle()
+    shoot("x-tarjeta")
+    back()
+    waitForText(str(R.string.contact_banner))
+    shoot("x-tarjeta-documento")
+    runBlocking { store.delete(store.documents.value!!.first { it.name.startsWith(Paper.BUSINESS_CARD.fileName + "_") }.id) }
     flow.app.pro.active = false
     waitForText(title(id))
     shoot("x-inicio-gratis")
@@ -421,6 +435,26 @@ class StoreScreenshots {
     val file = File(folder, "shot-${System.nanoTime()}.jpg")
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
     return Uri.fromFile(file)
+  }
+
+  /** The card [words] were read from, twice as large. */
+  private fun businessCard(words: PageWords): Bitmap {
+    val bitmap = Bitmap.createBitmap(words.width * 2, words.height * 2, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bitmap)
+    c.drawColor(Color.rgb(252, 250, 245))
+    c.drawRect(0f, 0f, 44f, bitmap.height.toFloat(), Paint().apply { color = Color.rgb(196, 92, 40) })
+    val tallest = words.words.maxOf { it.height }
+    for (line in words.lines) {
+      val first = line.words.first()
+      val paint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+          color = if (first.height == tallest) Color.rgb(196, 92, 40) else Color.rgb(40, 38, 48)
+          textSize = first.height * 1.9f
+          typeface = if (first.height > 30) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+      c.drawText(line.text, first.left * 2f + 40f, first.bottom * 2f, paint)
+    }
+    return bitmap
   }
 
   /** A made-up document page: a heading, details and a table of amounts. */

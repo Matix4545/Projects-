@@ -34,6 +34,9 @@ import kotlinx.serialization.Serializable
 /** The movements of the bank statement scanned or imported as document [id]. */
 @Serializable data class StatementKey(val id: String) : NavKey
 
+/** Whose business card was scanned as document [id], to be saved as a contact. */
+@Serializable data class ContactKey(val id: String) : NavKey
+
 /** Joining documents into one. */
 @Serializable data object MergeKey : NavKey
 

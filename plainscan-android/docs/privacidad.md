@@ -1,6 +1,6 @@
 # Aviso de privacidad de EscaneaYA
 
-**Vigente desde el 22 de diciembre de 2026**
+**Vigente desde el 23 de diciembre de 2026**
 
 EscaneaYA es una app para escanear documentos con el celular. Este aviso explica qué pasa con tu
 información cuando la usas.
@@ -54,6 +54,12 @@ técnica de diagnóstico**: el modelo y fabricante del teléfono, la versión de
 la app, datos de rendimiento y errores, y un identificador técnico usado para estadísticas de uso.
 Esa información viaja cifrada (HTTPS), Google no la comparte con terceros y no incluye tus
 documentos. Se rige por la [Política de privacidad de Google](https://policies.google.com/privacy).
+
+## Tarjetas de presentación
+
+Cuando escaneas una tarjeta de presentación, la app lee los datos **dentro de tu celular** y abre tu
+app de Contactos con ellos ya escritos; ahí decides tú si los guardas. EscaneaYA no puede ver tus
+contactos: no tiene ese permiso.
 
 ## Cuando compartes un documento
 

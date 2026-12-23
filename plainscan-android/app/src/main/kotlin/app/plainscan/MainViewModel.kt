@@ -40,6 +40,8 @@ enum class ScanPurpose {
   ID_CARD,
   /** A passport's photo page, true to size on one page. */
   PASSPORT,
+  /** A business card, to save whose it is as a contact. */
+  CONTACT,
 }
 
 sealed interface MainEvent {
@@ -72,6 +74,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
       ScanPurpose.ID_CARD -> save(purpose) { container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed(Paper.ID_CARD, now), a4, crop, idFormat) }
       ScanPurpose.PASSPORT -> save(purpose) { container.store.createIdCard(pages[0], null, DocNames.typed(Paper.PASSPORT, now), a4, crop, CardFormat.PASSPORT) }
       ScanPurpose.STATEMENT -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.STATEMENT, now), enhance = enhance, crop = crop) }
+      // A card is made of colours and small print: cleaning it like a sheet of paper could lose some.
+      ScanPurpose.CONTACT -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.BUSINESS_CARD, now), crop = crop) }
       // Restoring starts from the photo itself, not from a page that was cleaned up already.
       ScanPurpose.RESTORE -> save(purpose) { container.store.create(pages, DocNames.scan(now), crop = crop) }
       ScanPurpose.DOCUMENT,
@@ -86,16 +90,18 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     save(purpose, failure = R.string.error_import) {
       val imported = container.importer.read(files)
       val now = System.currentTimeMillis()
-      val statement = purpose == ScanPurpose.STATEMENT
+      val paper =
+        when (purpose) {
+          ScanPurpose.STATEMENT -> Paper.STATEMENT
+          ScanPurpose.CONTACT -> Paper.BUSINESS_CARD
+          else -> null
+        }
       container.store.create(
         imported.pages,
-        when {
-          statement -> DocNames.typed(Paper.STATEMENT, now)
-          else -> imported.name ?: DocNames.scan(now)
-        },
-        autoNamed = statement || imported.name == null,
+        paper?.let { DocNames.typed(it, now) } ?: imported.name ?: DocNames.scan(now),
+        autoNamed = paper != null || imported.name == null,
         // Pages drawn from a PDF are clean and straight already.
-        enhance = enhance && !imported.fromPdf,
+        enhance = enhance && !imported.fromPdf && paper != Paper.BUSINESS_CARD,
         crop = crop && !imported.fromPdf,
       )
     }
@@ -111,8 +117,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         val doc = create()
         // The document opens with the size portals take already picked.
         if (purpose == ScanPurpose.PORTAL) container.settings.update { it.copy(exportSize = ExportSize.PORTAL) }
-        // A statement is read straight away by its own screen.
-        if (purpose != ScanPurpose.STATEMENT) container.indexText(doc.id)
+        // Statements and business cards are read straight away by their own screens.
+        if (purpose != ScanPurpose.STATEMENT && purpose != ScanPurpose.CONTACT) container.indexText(doc.id)
         val pdf = if (purpose == ScanPurpose.SHARE) exportForSharing(doc) else null
         _events.send(MainEvent.Saved(doc.id, doc.title, purpose, doc.pages.firstOrNull(), pdf))
       } catch (e: CancellationException) {

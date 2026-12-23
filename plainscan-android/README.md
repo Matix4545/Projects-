@@ -44,7 +44,7 @@ so 1.2.1 and later install as a separate app next to them.
   is in `values-es-rMX` over neutral Spanish in `values-es`. Papers and numbers from every country
   are recognised whatever the language.
 - **Private by design**: the app has **no internet permission**, so it can't show ads or
-  upload anything. Documents live in the app's private storage.
+  upload anything (an optional build has two small ads; see [below](#with-or-without-ads)). Documents live in the app's private storage.
 
 ### EscaneaYA Pro
 
@@ -54,6 +54,10 @@ so 1.2.1 and later install as a separate app next to them.
   that don't add up are marked. Several statements can go into one workbook. It reads Spanish
   (Mexican, Argentine and Chilean ways of writing amounts), Brazilian (C/D marks, balances per day)
   and US statements (month first, a table each for deposits and withdrawals).
+- **Business cards to contacts**: scan the front (and back) of a card, or pick a photo of one. Name,
+  company, job title, phones with their kind and extension, e-mail, web page and address are read off
+  it and shown next to its picture to be corrected; then the phone's own Contacts app opens with
+  everything filled in. No contacts permission. The contact can also be sent as a .vcf file.
 - **Mejorar / restore**: on any page, pick *Original*, *Color* or *B/N* and *Suave*, *Normal*
   or *Fuerte*, with a live preview (hold to compare with the photo). *B/N, Fuerte* brings back
   faded thermal receipts and pale photocopies. The untouched photo is kept, so a page can always
@@ -103,6 +107,15 @@ export ANDROID_HOME=/path/to/android-sdk
 `./gradlew assembleRelease -PproUnlocked=true` builds an APK with Pro open, to try everything
 without a subscription. Never publish it; bundles with that flag are refused.
 
+### With or without ads
+
+By default there are no ads, no ads library and no internet permission. A file `admob.properties`
+next to `settings.gradle.kts`, with `appId`, `nativeId` and `interstitialId` from AdMob, turns on the
+version with two small ads (`app/src/ads/`, against `app/src/noAds/`) and changes the version number.
+`-PtestAds=true` builds that version with Google's sample ads, to try it; bundles with that flag are
+refused. The rules for when an ad may show are in `…/ads/Ads.kt`. What changes on Google Play is in
+[`docs/con-anuncios/`](docs/con-anuncios/README.md).
+
 Release builds are shrunk with R8. Without a signing key they are signed with your local
 debug key, which is fine for installing by hand. Android only installs an update over an
 existing install if both are signed with the same key, so for the Play Store or long-term use,
@@ -129,10 +142,12 @@ keyPassword=…
 | `…/ui/crop/` | The *Recortar página* screen |
 | `…/ui/enhance/` | The *Mejorar página* screen |
 | `…/statement/` | Reads bank statement movements from the OCR word layout, checks that they add up, builds the workbook |
+| `…/contact/`, `…/share/Contacts.kt` | Works out whose business card it is, and hands it to the Contacts app or a .vcf file |
 | `…/data/Importer.kt` | Turns PDFs and photos into pages |
 | `…/data/PageMark.kt`, `…/ui/edit/` | What can be drawn on a page, and the page editor |
 | `…/pro/ProFeature.kt` | The list of what needs Pro; the gates are the `withPro(…)` calls in `Navigation.kt` |
 | `…/pro/PlayProStore.kt` | Google Play subscription `escaneaya_pro` (prices always come from Play) |
+| `…/ads/` | When the version with ads may show one |
 | `…/AppLock.kt` | The lock, with Android's own unlock screen |
 | `…/ui/common/Brand.kt`, `…/ui/theme/` | EscaneaYA's look: ink header with the scan line, folded-corner documents, Archivo type |
 | `…/export/XlsxWriter.kt` | Minimal Excel (.xlsx) writer |

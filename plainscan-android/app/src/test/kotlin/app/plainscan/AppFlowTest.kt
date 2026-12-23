@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -171,7 +172,8 @@ class AppFlowTest {
     rule.onNodeWithText("Tomar una foto").assertExists()
     rule.onNodeWithTag("tools_list").performScrollToNode(hasText("Unir documentos"))
     rule.onNodeWithText("Importar PDF o fotos").assertExists()
-    rule.onNodeWithTag("tools_list").performScrollToNode(hasText("Escaneo por lotes"))
+    // Not to the node: that can leave it behind the top bar.
+    rule.onNodeWithTag("tools_list").performScrollToIndex(0)
     rule.onNodeWithText("Escaneo por lotes").performClick()
     // No Play services here, so the scanner explains itself rather than crashing.
     waitForText("No se pudo abrir el escáner")

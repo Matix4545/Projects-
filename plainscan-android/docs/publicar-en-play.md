@@ -9,7 +9,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 
 | Archivo | Para qué |
 | --- | --- |
-| `EscaneaYA-1.4.0.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.0, código 8). |
+| `EscaneaYA-1.4.1.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.1, código 9). Sin anuncios. |
 | `escaneaya-upload.jks` + `LEEME-llave.txt` | Tu **llave de subida** y su contraseña. Guárdalas; no las subas a GitHub ni las compartas. |
 | `docs/play-store-icon-512.png` | Ícono de alta resolución (512 × 512). |
 | `docs/play/es-419/`, `latam/`, `pt-BR/`, `en-US/` | Imágenes de cada ficha: `captura-1.png` … `captura-8.png` (1080 × 1920) y `grafico-destacado-1024x500.png`. |
@@ -18,7 +18,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 > El `.apk` con la misma firma sirve para instalarlo a mano en tu celular y probarlo. A Play se
 > sube el `.aab`.
 >
-> `EscaneaYA-1.4.0-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
+> `EscaneaYA-1.4.1-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
 > funciones antes de que exista la suscripción. **Es solo para ti: no la subas a Play ni la
 > compartas.**
 
@@ -172,18 +172,18 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 3. **Crear versión**:
    - Cuando lo pida, acepta **Firma de apps de Google Play** (opción recomendada). Google guarda la
      llave final de la app; tú solo usas la de subida.
-   - Sube `EscaneaYA-1.4.0.aab`.
-   - Nombre de la versión: `1.4.0`.
+   - Sube `EscaneaYA-1.4.1.aab`.
+   - Nombre de la versión: `1.4.1`.
    - Notas de la versión, con las etiquetas de idioma como las pide Play:
      ```
      <es-419>
-     Recorta y endereza cada hoja sola, y si quieres mueves las esquinas tú. Abre en la página principal con tus trámites: INE lista para entregar, PDF para portales y estado de cuenta a Excel. Ahora en español, inglés y portugués.
+     Recorta y endereza cada hoja sola, y si quieres mueves las esquinas tú. Abre en la página principal con tus trámites: INE lista para entregar, PDF para portales y estado de cuenta a Excel. Escanea una tarjeta de presentación y guarda el contacto. Ahora en español, inglés y portugués.
      </es-419>
      <pt-BR>
-     Recorta e endireita cada folha sozinho, e você pode mover os cantos. Abre na página inicial com o que você precisa resolver: RG ou CNH para entregar, PDF para portais e extrato no Excel. Agora em português, com CPF, CNPJ e boleto.
+     Recorta e endireita cada folha sozinho, e você pode mover os cantos. Abre na página inicial com o que você precisa resolver: RG ou CNH para entregar, PDF para portais e extrato no Excel. Escaneie um cartão de visita e salve o contato. Agora em português, com CPF, CNPJ e boleto.
      </pt-BR>
      <en-US>
-     Crops and straightens every page by itself, and you can move the corners too. Opens on a home page with what you need to get done: bank statements to Excel, small PDFs for uploads and ID copies. Now in English, for US paperwork.
+     Crops and straightens every page by itself, and you can move the corners too. Opens on a home page with what you need to get done: bank statements to Excel, small PDFs for uploads and ID copies. Scan a business card and save the contact. Now in English, for US paperwork.
      </en-US>
      ```
 4. **Países**: México, los de Latinoamérica que quieras, Brasil y Estados Unidos.
@@ -225,9 +225,11 @@ o sube uno más nuevo, elige países y lanza. La revisión tarda de horas a unos
 
 ## 9. Actualizaciones
 
-- Cada `.aab` nuevo debe tener un **código de versión mayor** (9, 10, …) y firmarse con la **misma
+- Cada `.aab` nuevo debe tener un **código de versión mayor** (10, 11, …) y firmarse con la **misma
   llave de subida**. Pídeme la versión y la armo.
 - Lo que digan las notas de la versión es lo que los usuarios ven en «Novedades».
+- La versión **con anuncios** (1.5.0, código 20) lleva otros textos y otras respuestas en Play Console:
+  sigue [`con-anuncios/README.md`](con-anuncios/README.md) antes de subirla.
 
 ## 10. Cuida la llave de subida
 
@@ -249,7 +251,7 @@ documentos que quieras conservar; después desinstálala.
 | --- | --- |
 | Mencionar INE, SAT o IMSS sin aclarar que no eres gobierno | La descripción completa dice que la app no está afiliada a ninguna dependencia. |
 | Aviso de privacidad que no coincide con «Seguridad de los datos» | Ambos declaran lo mismo: diagnóstico de Google Play Services, nada más. |
-| Pedir permisos sensibles | Solo pide el de cobros de Google Play (`BILLING`) y uno interno de Android; ni cámara, ni internet, ni archivos. |
+| Pedir permisos sensibles | Solo pide el de cobros de Google Play (`BILLING`) y uno interno de Android; ni cámara, ni internet, ni contactos, ni archivos. |
 | Capturas que no muestran la app real | Son pantallas reales de la app con documentos de ejemplo. |
 | Suscripción poco clara | La pantalla de Pro muestra precio, periodo, días gratis, que se renueva sola y cómo cancelarla antes de cobrar, y tiene «Ya soy Pro» para recuperar la compra. |
 | Anunciar como gratis algo que se paga | La descripción separa lo gratis de lo que es Pro, y las capturas de funciones de pago dicen «Con EscaneaYA Pro». |

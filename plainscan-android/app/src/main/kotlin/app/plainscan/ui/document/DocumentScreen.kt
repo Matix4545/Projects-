@@ -57,9 +57,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
+import app.plainscan.contact.ContactParser
+import app.plainscan.data.AppLanguage
 import app.plainscan.data.DocKind
 import app.plainscan.data.ExportSize
 import app.plainscan.data.IdCard
+import app.plainscan.data.Paper
 import app.plainscan.data.ScanDocument
 import app.plainscan.ui.common.BarIcon
 import app.plainscan.ui.common.BottomPanel
@@ -97,6 +100,7 @@ fun DocumentScreen(
   onShareImages: () -> Unit,
   onShareWord: () -> Unit,
   onStatement: () -> Unit,
+  onContact: () -> Unit,
   onText: () -> Unit,
   onAddPages: () -> Unit,
   onSave: () -> Unit,
@@ -111,6 +115,7 @@ fun DocumentScreen(
   var renaming by rememberSaveable { mutableStateOf(false) }
   var deleting by rememberSaveable { mutableStateOf(false) }
   val kind = remember(doc) { DocKind.of(doc) }
+  val isCard = remember(doc) { isBusinessCard(doc) }
 
   Scaffold(
     modifier = modifier,
@@ -186,7 +191,11 @@ fun DocumentScreen(
             Action(R.drawable.ic_image, R.string.jpg, pro = !pro, enabled = !busy, onClick = onShareImages)
             Action(R.drawable.ic_print, R.string.print, enabled = !busy, onClick = onPrint)
           }
-          if (kind == DocKind.BANK) StatementBanner(onStatement)
+          if (kind == DocKind.BANK) {
+            Suggestion(R.drawable.ic_bank, R.string.statement_banner, R.string.statement_banner_body, onStatement)
+          } else if (isCard) {
+            Suggestion(R.drawable.ic_contact, R.string.contact_banner, R.string.contact_banner_body, onContact)
+          }
         }
       }
       itemsIndexed(doc.pages, key = { _, page -> page }) { index, page ->
@@ -230,15 +239,22 @@ private fun Action(icon: Int, label: Int, onClick: () -> Unit, pro: Boolean = fa
   }
 }
 
+/** Whether [doc] is somebody's card, scanned as one or not. */
+private fun isBusinessCard(doc: ScanDocument): Boolean =
+  doc.idCard == null &&
+    doc.pageCount <= 2 &&
+    (Paper.named(doc.name) == Paper.BUSINESS_CARD || ContactParser.looksLikeCard(doc.fullText, AppLanguage.country))
+
+/** The one thing worth doing with this document, knowing what it is. */
 @Composable
-private fun StatementBanner(onClick: () -> Unit) {
+private fun Suggestion(icon: Int, title: Int, body: Int, onClick: () -> Unit) {
   val colors = MaterialTheme.accents
   Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = colors.goodContainer, contentColor = colors.onContainer) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-      Icon(painterResource(R.drawable.ic_bank), contentDescription = null, tint = colors.good, modifier = Modifier.size(28.dp))
+      Icon(painterResource(icon), contentDescription = null, tint = colors.good, modifier = Modifier.size(28.dp))
       Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-        Text(stringResource(R.string.statement_banner), style = MaterialTheme.typography.titleSmall)
-        Text(stringResource(R.string.statement_banner_body), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(body), style = MaterialTheme.typography.bodySmall)
       }
       Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.good)
     }
@@ -418,6 +434,7 @@ private fun PreviewScreen(doc: ScanDocument, exportSize: ExportSize, hasWhatsApp
       onShareImages = {},
       onShareWord = {},
       onStatement = {},
+      onContact = {},
       onText = {},
       onAddPages = {},
       onSave = {},

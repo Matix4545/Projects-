@@ -166,6 +166,7 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
   // Offered or given as names, but not something a text says it is.
   PROOF_OF_ADDRESS(DocKind.BILL, "Comprobante_Domicilio", "Proof_of_Address", "Comprovante_Residencia", { false }),
   RECEIPT(DocKind.BILL, "Recibo", "Receipt", "Recibo", { false }),
+  BUSINESS_CARD(DocKind.OTHER, "Tarjeta", "Business_Card", "Cartao", { false }),
   /** Several papers for one errand, in one document. */
   FILE(DocKind.OTHER, "Expediente", "Merged", "Dossie", { false });
 
@@ -195,6 +196,14 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
         PORTUGUESE ->
           listOf(ID_CARD, LICENSE, PROOF_OF_ADDRESS, POWER_BILL, BOLETO, INVOICE, STATEMENT, PAYSLIP, CPF, BIRTH_CERTIFICATE, PASSPORT)
       }
+
+    /** The paper a document called [name] is, in whatever language it was named, or null. */
+    fun named(name: String): Paper? =
+      entries
+        .flatMap { paper -> AppLanguage.entries.map { paper.nameIn(it) to paper } }
+        .filter { (start, _) -> name == start || name.startsWith(start + "_") }
+        .maxByOrNull { (start, _) -> start.length }
+        ?.second
 
     /** The paper whose text this is ([plain]: upper case, no accents), or null if it isn't clear. */
     internal fun of(plain: String): Paper? = entries.firstOrNull { it.test(plain) }

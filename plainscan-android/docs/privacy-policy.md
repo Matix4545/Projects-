@@ -1,6 +1,6 @@
 # EscaneaYA privacy policy
 
-**In effect since December 22, 2026**
+**In effect since December 23, 2026**
 
 EscaneaYA is an app for scanning documents with your phone. This policy explains what happens to
 your information when you use it.
@@ -53,6 +53,12 @@ information**: the phone's model and maker, the Android version, the app version
 data, and a technical identifier used for usage statistics. That information is encrypted in transit
 (HTTPS), Google doesn't share it with third parties, and it doesn't include your documents. It is
 covered by [Google's Privacy Policy](https://policies.google.com/privacy).
+
+## Business cards
+
+When you scan a business card, the app reads it **on your phone** and opens your Contacts app with the
+details filled in; you decide there whether to save them. EscaneaYA can't see your contacts: it doesn't
+have that permission.
 
 ## When you share a document
 

@@ -1,5 +1,6 @@
 package app.plainscan
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
@@ -53,7 +54,11 @@ import app.plainscan.pro.ProFeature
 import app.plainscan.pro.ProOutcome
 import app.plainscan.scan.ScannerDialogs
 import app.plainscan.scan.rememberDocumentScanner
+import app.plainscan.share.Contacts
 import app.plainscan.share.Sharing
+import app.plainscan.ui.contact.ContactScreen
+import app.plainscan.ui.contact.ContactState
+import app.plainscan.ui.contact.ContactViewModel
 import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.formatSize
 import app.plainscan.ui.document.DocState
@@ -120,7 +125,8 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   fun scan(next: ScanPurpose) {
     purpose = next
     when (next) {
-      ScanPurpose.ID_CARD -> scanCard
+      ScanPurpose.ID_CARD,
+      ScanPurpose.CONTACT -> scanCard
       ScanPurpose.PASSPORT,
       ScanPurpose.RESTORE -> scanOne
       else -> scanPages
@@ -153,6 +159,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
           backStack.add(DocumentKey(event.id))
           when (event.purpose) {
             ScanPurpose.STATEMENT -> backStack.add(StatementKey(event.id))
+            ScanPurpose.CONTACT -> backStack.add(ContactKey(event.id))
             ScanPurpose.RESTORE -> event.firstPage?.let { backStack.add(EnhanceKey(event.id, it, restore = true)) }
             else -> Unit
           }
@@ -345,6 +352,9 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
         entry<StatementKey> { key ->
           StatementRoute(key.id, snackbar, onBack = back, onClose = { backStack.remove(key) }, onOpenPage = { backStack.add(PagesKey(key.id, it)) })
         }
+        entry<ContactKey> { key ->
+          ContactRoute(key.id, snackbar, onBack = back, onClose = { backStack.remove(key) }, onOpenPage = { backStack.add(PagesKey(key.id, it)) })
+        }
         entry<MergeKey> {
           val documents by main.documents.collectAsStateWithLifecycle()
           MergeScreen(documents = documents.orEmpty(), busy = saving, onBack = back, onMerge = main::merge)
@@ -378,6 +388,9 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                     },
                     tool(R.drawable.ic_bank, R.string.statement_tool, R.string.statement_tool_body, ProFeature.STATEMENT) {
                       choosing = ScanPurpose.STATEMENT
+                    },
+                    tool(R.drawable.ic_contact, R.string.contact_tool, R.string.contact_tool_body, ProFeature.CONTACT) {
+                      choosing = ScanPurpose.CONTACT
                     },
                     tool(R.drawable.ic_enhance, R.string.restore_tool, R.string.restore_tool_body, ProFeature.RESTORE) {
                       scan(ScanPurpose.RESTORE)
@@ -426,7 +439,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   )
   choosing?.let { next ->
     SourceSheet(
-      statement = next == ScanPurpose.STATEMENT,
+      purpose = next,
       onDismiss = { choosing = null },
       onScan = {
         choosing = null
@@ -454,23 +467,39 @@ private fun pickExportSize(size: ExportSize, container: AppContainer, withPro: (
   if (size == ExportSize.ORIGINAL) pick() else withPro(ProFeature.LIGHT_PDF, pick)
 }
 
+/** What to ask, and what to answer, about something that can be scanned or picked. */
+private class Source(val title: Int, val body: Int, val pick: Int, val scan: Int)
+
+private val STATEMENT_SOURCE = Source(R.string.statement_source, R.string.statement_source_body, R.string.statement_pick, R.string.statement_scan)
+private val PORTAL_SOURCE = Source(R.string.portal_source, R.string.portal_source_body, R.string.portal_pick, R.string.portal_scan)
+private val CONTACT_SOURCE = Source(R.string.contact_tool, R.string.contact_source_body, R.string.contact_pick, R.string.contact_scan)
+
 /** "Scan it or pick the file?" A PDF from the bank reads better than its photo; a heavy PDF only needs shrinking. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SourceSheet(statement: Boolean, onDismiss: () -> Unit, onScan: () -> Unit, onPick: () -> Unit) {
+private fun SourceSheet(purpose: ScanPurpose, onDismiss: () -> Unit, onScan: () -> Unit, onPick: () -> Unit) {
+  val source =
+    when (purpose) {
+      ScanPurpose.STATEMENT -> STATEMENT_SOURCE
+      ScanPurpose.CONTACT -> CONTACT_SOURCE
+      else -> PORTAL_SOURCE
+    }
+  // The PDF from the bank and the heavy PDF are better picked; a card is usually in the hand.
+  val scanFirst = purpose == ScanPurpose.CONTACT
   ModalBottomSheet(onDismissRequest = onDismiss) {
     Column(
       Modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Text(stringResource(if (statement) R.string.statement_source else R.string.portal_source), style = MaterialTheme.typography.headlineSmall)
+      Text(stringResource(source.title), style = MaterialTheme.typography.headlineSmall)
       Text(
-        stringResource(if (statement) R.string.statement_source_body else R.string.portal_source_body),
+        stringResource(source.body),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      MainButton(stringResource(if (statement) R.string.statement_pick else R.string.portal_pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_import)
-      MainButton(stringResource(if (statement) R.string.statement_scan else R.string.portal_scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
+      if (scanFirst) MainButton(stringResource(source.scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
+      MainButton(stringResource(source.pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_import)
+      if (!scanFirst) MainButton(stringResource(source.scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
     }
   }
 }
@@ -563,6 +592,7 @@ private fun DocumentRoute(
         }
       },
       onStatement = { withPro(ProFeature.STATEMENT) { onOpen(StatementKey(id)) } },
+      onContact = { withPro(ProFeature.CONTACT) { onOpen(ContactKey(id)) } },
       onText = { withPro(ProFeature.TEXT) { onOpen(TextKey(id)) } },
       onAddPages = addPages::launch,
       onSave = { saveToDevice.launch(safeFileName(doc.name) + ".pdf") },
@@ -618,6 +648,50 @@ private fun StatementRoute(id: String, snackbar: SnackbarHostState, onBack: () -
       onSend = { withWorkbook { Sharing.sendToWhatsApp(context, it, doc.title, Sharing.XLSX) } },
       onShare = { withWorkbook { Sharing.shareFile(context, it, Sharing.XLSX, doc.title) } },
       onSave = { saveToDevice.launch(safeFileName(doc.name) + ".xlsx") },
+    )
+  }
+}
+
+@Composable
+private fun ContactRoute(id: String, snackbar: SnackbarHostState, onBack: () -> Unit, onClose: () -> Unit, onOpenPage: (Int) -> Unit) {
+  val context = LocalContext.current
+  val resources = LocalResources.current
+  val container = context.container
+  val scope = rememberCoroutineScope()
+  DocumentLoader(id, onMissing = onClose) { _, doc ->
+    val vm: ContactViewModel = viewModel { ContactViewModel(container, id) }
+    var busy by remember { mutableStateOf(false) }
+    val contacts =
+      rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) scope.launch { snackbar.showSnackbar(resources.getString(R.string.contact_saved)) }
+      }
+    ContactScreen(
+      doc = doc,
+      state = vm.state,
+      busy = busy,
+      snackbarHostState = snackbar,
+      onBack = onBack,
+      onRetry = vm::read,
+      onChange = vm::change,
+      onOpenPage = onOpenPage,
+      onSave = {
+        val card = (vm.state as? ContactState.Ready)?.card?.tidy()
+        if (card != null) {
+          try {
+            contacts.launch(Contacts.insert(card))
+          } catch (e: ActivityNotFoundException) {
+            scope.launch { snackbar.showSnackbar(resources.getString(R.string.contact_no_app)) }
+          }
+        }
+      },
+      onShare = {
+        scope.launch {
+          busy = true
+          val file = vm.export()
+          busy = false
+          if (file != null) Sharing.shareFile(context, file, Contacts.VCARD, doc.title) else snackbar.showSnackbar(resources.getString(R.string.error_generic))
+        }
+      },
     )
   }
 }
