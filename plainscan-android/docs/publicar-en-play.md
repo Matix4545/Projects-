@@ -1,7 +1,9 @@
 # Cómo publicar EscaneaYA en Google Play
 
 Guía paso a paso para la primera publicación. Los textos de la ficha están en
-[`play-store-es.md`](play-store-es.md) y las imágenes en [`play/`](play/).
+[`play-store-es.md`](play-store-es.md) (México y Latinoamérica),
+[`play-store-pt-BR.md`](play-store-pt-BR.md) (Brasil) y [`play-store-en-US.md`](play-store-en-US.md)
+(Estados Unidos), y las imágenes en [`play/`](play/), en una carpeta por ficha.
 
 ## Lo que ya está listo
 
@@ -10,8 +12,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 | `EscaneaYA-1.4.0.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.0, código 8). |
 | `escaneaya-upload.jks` + `LEEME-llave.txt` | Tu **llave de subida** y su contraseña. Guárdalas; no las subas a GitHub ni las compartas. |
 | `docs/play-store-icon-512.png` | Ícono de alta resolución (512 × 512). |
-| `docs/play/grafico-destacado-1024x500.png` | Gráfico destacado (1024 × 500). |
-| `docs/play/captura-1.png` … `captura-8.png` | Capturas para teléfono (1080 × 1920). |
+| `docs/play/es-419/`, `latam/`, `pt-BR/`, `en-US/` | Imágenes de cada ficha: `captura-1.png` … `captura-8.png` (1080 × 1920) y `grafico-destacado-1024x500.png`. |
 | `docs/privacidad.md` / `docs/privacidad.html` | Aviso de privacidad (Play exige un enlace público). |
 
 > El `.apk` con la misma firma sirve para instalarlo a mano en tu celular y probarlo. A Play se
@@ -106,9 +107,19 @@ app solo consulta en el celular si la suscripción está activa, sin mandarlo a 
 
 - **Nombre, descripción breve y descripción completa:** cópialos de `play-store-es.md`.
 - **Ícono:** `docs/play-store-icon-512.png`.
-- **Gráfico destacado:** `docs/play/grafico-destacado-1024x500.png`.
-- **Capturas de teléfono:** `docs/play/captura-1.png` a `captura-8.png`, en ese orden.
+- **Gráfico destacado:** `docs/play/es-419/grafico-destacado-1024x500.png`.
+- **Capturas de teléfono:** `docs/play/es-419/captura-1.png` a `captura-8.png`, en ese orden.
 - Tablets y Chromebook: no son obligatorias; déjalas vacías.
+
+Después, las de los otros mercados. La app ya se adapta sola a cada país; esto es para que la tienda
+también:
+
+1. **Brasil y Estados Unidos:** en la ficha principal, **Administrar traducciones → Agregar tus
+   propios textos**, elige **Portugués (Brasil)** e **Inglés (Estados Unidos)**, y copia el texto y
+   las imágenes de cada uno (`docs/play/pt-BR/` y `docs/play/en-US/`). Si no subes imágenes propias,
+   Play muestra las mexicanas.
+2. **Resto de Latinoamérica:** una **ficha personalizada** por país con «cédula o DNI» en lugar de
+   INE. El texto está al final de `play-store-es.md` y las imágenes en `docs/play/latam/`.
 
 **Configuración de la tienda**: categoría **Productividad**, etiquetas «Escáner de documentos» y
 «PDF», y el correo de contacto.
@@ -133,8 +144,9 @@ versión nueva.
    | `mensual` | Mensual | $9.99 MXN |
    | `anual` | Anual | $99.99 MXN |
 
-   Para los demás países, deja que Play convierta el precio o pon uno por país. Toca **Activar** en
-   cada plan.
+   Para los demás países, Play convierte el precio solo. Revisa sobre todo **Brasil** y **Estados
+   Unidos** y pon ahí el que quieras: el precio mexicano convertido puede quedar muy bajo para EE. UU.
+   Toca **Activar** en cada plan.
 5. **Opcional, muy recomendable: 7 días gratis.** En el plan `anual` → **Agregar oferta** → ID
    `prueba-7-dias` → elegibilidad **Adquisición de clientes nuevos, nunca tuvo esta suscripción** →
    fase **Prueba gratuita de 7 días** → **Activar**. La app la muestra sola: el botón cambia a
@@ -161,11 +173,19 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
      llave final de la app; tú solo usas la de subida.
    - Sube `EscaneaYA-1.4.0.aab`.
    - Nombre de la versión: `1.4.0`.
-   - Notas de la versión (es-419):
+   - Notas de la versión, con las etiquetas de idioma como las pide Play:
      ```
+     <es-419>
      Recorta y endereza cada hoja sola, y si quieres mueves las esquinas tú. Abre en la página principal con tus trámites: INE lista para entregar, PDF para portales y estado de cuenta a Excel. Ahora en español, inglés y portugués.
+     </es-419>
+     <pt-BR>
+     Recorta e endireita cada folha sozinho, e você pode mover os cantos. Abre na página inicial com o que você precisa resolver: RG ou CNH para entregar, PDF para portais e extrato no Excel. Agora em português, com CPF, CNPJ e boleto.
+     </pt-BR>
+     <en-US>
+     Crops and straightens every page by itself, and you can move the corners too. Opens on a home page with what you need to get done: bank statements to Excel, small PDFs for uploads and ID copies. Now in English, for US paperwork.
+     </en-US>
      ```
-4. **Países**: México y los de Latinoamérica que quieras.
+4. **Países**: México, los de Latinoamérica que quieras, Brasil y Estados Unidos.
 5. **Revisar versión → Iniciar lanzamiento en Alpha**. Google la revisa (de horas a unos días).
 6. Cuando esté aprobada, copia el **enlace para unirse** («Unirse en la Web») y mándalo a tus
    testers. Cada uno debe abrirlo con su Gmail, tocar **«Convertirse en verificador»** e instalar

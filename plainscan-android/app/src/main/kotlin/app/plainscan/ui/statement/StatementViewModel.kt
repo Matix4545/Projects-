@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.plainscan.data.AppLanguage
 import app.plainscan.AppContainer
 import app.plainscan.R
 import app.plainscan.data.DocNames
@@ -52,7 +53,7 @@ class StatementViewModel(private val container: AppContainer, private val id: St
           try {
             val words =
               container.text.readWords(id) { done, total -> _state.value = StatementState.Reading((done + 1).coerceAtMost(total), total) }
-            val statement = withContext(Dispatchers.Default) { StatementParser.parse(words, today()) }
+            val statement = withContext(Dispatchers.Default) { StatementParser.parse(words, today(), AppLanguage.current) }
             if (statement.movements.isNotEmpty()) name(statement)
             StatementState.Ready(statement)
           } catch (e: CancellationException) {

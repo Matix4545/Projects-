@@ -25,7 +25,7 @@ object IdCardSheet {
   const val A4_WIDTH = 2480
   const val A4_HEIGHT = 3508
 
-  /** ID-1 cards (INE, driving licences, bank cards): 85.6 × 54 mm. */
+  /** ID-1 cards (INE, driving licences, bank cards, Brazil's new identity card): 85.6 × 54 mm. */
   const val ID1_LONG_MM = 85.6f
 
   /** ID-3 (passport data pages): 125 × 88 mm. */
@@ -34,18 +34,40 @@ object IdCardSheet {
   /** Long side ÷ short side: ID-1 is 1.586, ID-3 is 1.42. Anything squarer is treated as ID-3. */
   private const val ID1_MIN_RATIO = 1.5f
 
+  /** The RG, on paper: 102 × 68 mm (Decreto 89.250/1983). */
+  const val RG_LONG_MM = 102f
+
+  /** The CNH on paper: 85 × 120 mm open, taller than wide, and 85 × 60 mm folded. */
+  const val CNH_OPEN_LONG_MM = 120f
+  const val CNH_FOLDED_LONG_MM = 85f
+
+  /** Between a card (1.586) and the RG (1.5), and between the RG and the CNH (1.41). */
+  private const val BRAZIL_CARD_MIN_RATIO = 1.545f
+  private const val BRAZIL_RG_MIN_RATIO = 1.455f
+
   /** Where the centre of each side goes, as a fraction of the page height. */
   private const val FRONT_CENTER = 0.28f
   private const val BACK_CENTER = 0.62f
 
-
   fun mmToPx(mm: Float): Float = mm / MM_PER_INCH * DPI
 
   /** The size, in page pixels, that a scanned side should be drawn at. */
-  fun realSize(width: Int, height: Int): Pair<Float, Float> {
+  fun realSize(width: Int, height: Int, format: CardFormat = CardFormat.CARD): Pair<Float, Float> {
     val long = max(width, height).toFloat()
     val short = min(width, height).toFloat().coerceAtLeast(1f)
-    val longMm = if (long / short >= ID1_MIN_RATIO) ID1_LONG_MM else ID3_LONG_MM
+    val ratio = long / short
+    val longMm =
+      when (format) {
+        CardFormat.CARD -> if (ratio >= ID1_MIN_RATIO) ID1_LONG_MM else ID3_LONG_MM
+        CardFormat.PASSPORT -> ID3_LONG_MM
+        CardFormat.BRAZIL ->
+          when {
+            ratio >= BRAZIL_CARD_MIN_RATIO -> ID1_LONG_MM
+            ratio >= BRAZIL_RG_MIN_RATIO -> RG_LONG_MM
+            height > width -> CNH_OPEN_LONG_MM
+            else -> CNH_FOLDED_LONG_MM
+          }
+      }
     val scale = mmToPx(longMm) / long
     return width * scale to height * scale
   }
@@ -54,7 +76,7 @@ object IdCardSheet {
    * Composes [front] and, if given, [back] onto a white page. [watermark] is the text to stamp
    * across the card, or null for none; [date] is added after it.
    */
-  fun compose(front: Bitmap, back: Bitmap?, a4: Boolean, watermark: String?, date: String = ""): Bitmap {
+  fun compose(front: Bitmap, back: Bitmap?, a4: Boolean, watermark: String?, date: String = "", format: CardFormat = CardFormat.CARD): Bitmap {
     val width = if (a4) A4_WIDTH else LETTER_WIDTH
     val height = if (a4) A4_HEIGHT else LETTER_HEIGHT
     val page = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -68,7 +90,7 @@ object IdCardSheet {
         color = Color.rgb(0xD0, 0xD0, 0xD0)
       }
     fun place(side: Bitmap, centerY: Float) {
-      val (w, h) = realSize(side.width, side.height)
+      val (w, h) = realSize(side.width, side.height, format)
       val left = (width - w) / 2f
       val top = centerY - h / 2f
       val rect = RectF(left, top, left + w, top + h)

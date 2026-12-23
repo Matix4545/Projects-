@@ -26,11 +26,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.plainscan.data.AppLanguage
 import app.plainscan.R
 import app.plainscan.statement.BalanceCheck
 import app.plainscan.statement.Day
@@ -121,7 +124,10 @@ fun StatementScreen(
       state is StatementState.Reading -> Reading(state, Modifier.padding(padding))
       state is StatementState.Failed -> Problem(stringResource(state.message), onRetry, Modifier.padding(padding))
       statement == null -> Problem(stringResource(R.string.statement_none), onRetry, Modifier.padding(padding))
-      else -> Movements(statement, busy, padding, onOpenPage)
+      else ->
+          CompositionLocalProvider(LocalStatementLanguage provides statement.language) {
+            Movements(statement, busy, padding, onOpenPage)
+          }
     }
   }
 }
@@ -216,6 +222,12 @@ private fun Movements(statement: Statement, busy: Boolean, padding: PaddingValue
   }
 }
 
+/** The language of the statement being shown, which decides how its amounts are written. */
+private val LocalStatementLanguage = staticCompositionLocalOf { AppLanguage.SPANISH }
+
+@Composable
+private fun money(amount: BigDecimal): String = formatMoney(amount, LocalStatementLanguage.current)
+
 @Composable
 private fun Summary(statement: Statement, busy: Boolean) {
   InkSurface {
@@ -247,7 +259,7 @@ private fun Summary(statement: Statement, busy: Boolean) {
 private fun Figure(label: Int, amount: BigDecimal, color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
   Column(modifier) {
     Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = Tint.OnInkSoft)
-    Text(formatMoney(amount), style = MaterialTheme.typography.titleMedium.tabular(), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(money(amount), style = MaterialTheme.typography.titleMedium.tabular(), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
   }
 }
 
@@ -275,7 +287,7 @@ private fun BalanceCard(statement: Statement, modifier: Modifier) {
           when {
             checks.isEmpty() -> stringResource(R.string.balance_unknown)
             good -> stringResource(R.string.balance_ok)
-            else -> stringResource(R.string.balance_off, formatMoney(checks.maxOf { it.difference.abs() }))
+            else -> stringResource(R.string.balance_off, money(checks.maxOf { it.difference.abs() }))
           },
           style = MaterialTheme.typography.titleMedium,
         )
@@ -300,11 +312,11 @@ private fun BalanceCard(statement: Statement, modifier: Modifier) {
 private fun balanceLine(check: BalanceCheck): String =
   stringResource(
     if (check.creditCard) R.string.balance_line_card else R.string.balance_line,
-    formatMoney(check.opening),
-    formatMoney(check.charges),
-    formatMoney(check.credits),
-    formatMoney(check.expected),
-    formatMoney(check.closing),
+    money(check.opening),
+    money(check.charges),
+    money(check.credits),
+    money(check.expected),
+    money(check.closing),
   )
 
 @Composable
@@ -345,10 +357,10 @@ private fun MovementRow(movement: Movement, onClick: () -> Unit) {
       }
     }
     Column(horizontalAlignment = Alignment.End) {
-      movement.credit?.let { Text("+" + formatMoney(it), style = MaterialTheme.typography.titleSmall.tabular(), color = colors.good) }
-      movement.charge?.let { Text("−" + formatMoney(it), style = MaterialTheme.typography.titleSmall.tabular()) }
+      movement.credit?.let { Text("+" + money(it), style = MaterialTheme.typography.titleSmall.tabular(), color = colors.good) }
+      movement.charge?.let { Text("−" + money(it), style = MaterialTheme.typography.titleSmall.tabular()) }
       movement.balance?.let {
-        Text(formatMoney(it), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(money(it), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
   }

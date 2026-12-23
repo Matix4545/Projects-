@@ -1,16 +1,18 @@
 """Frames the raw app screens into Google Play listing images.
 
-The raw screens come from the StoreScreenshots test (run it with -PscreenshotsDir=<dir>).
+The raw screens come from the StoreScreenshots test (run it with -PscreenshotsDir=<dir>), in a
+folder per place. The images come out in a folder per Google Play listing: es-419 (Mexico), latam (the
+custom listing for the rest of Latin America), pt-BR and en-US.
 
 Usage: python3 tools/frame_listing.py <shots dir> <icon 512 png> <out dir>
 """
+import multiprocessing
 import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-SHOTS, ICON, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-os.makedirs(OUT, exist_ok=True)
+ROOT, ICON, OUT_ROOT = sys.argv[1], sys.argv[2], sys.argv[3]
 
 # The app's own typeface and colours (ui/theme/Theme.kt).
 FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../app/src/main/res/font/")
@@ -99,7 +101,7 @@ def captions(img, color, title, subtitle, pro, top=92):
     if pro:
         # Says plainly which screens need the subscription.
         f = ImageFont.truetype(BOLD, 28)
-        text = "Con EscaneaYA Pro"
+        text = TEXTS["pro"]
         w = d.textlength(text, font=f)
         y += 12
         smooth_box(img, (MARGIN, y, MARGIN + w + 40, y + 50), 14, INK if color != INK else MARIGOLD)
@@ -210,21 +212,87 @@ def before_after_frame(color, title, subtitle):
     for card, (x, y) in ((before, (bx, by)), (after, (ax, ay))):
         shadow(canvas, (x + 20, y + 20, x + card.width - 20, y + card.height - 20), 20, blur=24, offset=18, alpha=110)
         canvas.alpha_composite(card, (x, y))
-    pill(canvas, (bx + 70, by - 4), "Antes", WHITE, INK)
-    pill(canvas, (ax + 30, ay - 20), "Después", INK, WHITE, check=True)
+    pill(canvas, (bx + 70, by - 4), TEXTS["before"], WHITE, INK)
+    pill(canvas, (ax + 30, ay - 20), TEXTS["after"], INK, WHITE, check=True)
     return canvas.convert("RGB")
 
 
-FRAMES = [
-    ("1-inicio", INK, "Resuelve tu trámite\ndesde el celular", "INE, portales y banco: tus papeles como te los piden", False),
-    ("3-ine", PINK, "Tu INE lista\npara entregar", "Los dos lados a tamaño real, con «Solo para trámite»", True),
-    ("7-portales", MARIGOLD, "El PDF que sí\nacepta el portal", "Menos de 2 MB, con el texto legible", True),
-    ("2-excel", GREEN, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
-    (None, LIGHT, "Recorta y\nendereza sola", "Quita la mesa y las sombras. Gratis, sin marca de agua", False),
-    ("4-rescatar", LILAC, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
-    ("5-editar", VIOLET, "Tapa tus datos\nantes de mandar", "También marcador, pluma, texto y firma", True),
-    ("6-datos", PINK, "Copia tu CURP,\nRFC y CLABE", "Los encuentra solos en tus documentos", True),
-]
+# For each listing: the folder with its screens, small texts, and the images in the order Play shows
+# them (screen, colour, title, subtitle, whether it needs Pro). No screen means the before and after.
+LISTINGS = {
+    "es-419": {
+        "shots": "es",
+        "pro": "Con EscaneaYA Pro",
+        "before": "Antes",
+        "after": "Después",
+        "slogan": ("Resuelve tu trámite", "desde el celular"),
+        "pills": ("INE", "Portales", "Excel", "Firma"),
+        "frames": [
+            ("1-inicio", INK, "Resuelve tu trámite\ndesde el celular", "INE, portales y banco: tus papeles como te los piden", False),
+            ("3-ine", PINK, "Tu INE lista\npara entregar", "Los dos lados a tamaño real, con «Solo para trámite»", True),
+            ("7-portales", MARIGOLD, "El PDF del tamaño\nque pide el portal", "Menos de 2 MB, con el texto legible", True),
+            ("2-excel", GREEN, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
+            (None, LIGHT, "Recorta y\nendereza sola", "Quita la mesa y las sombras. Gratis, sin marca de agua", False),
+            ("4-rescatar", LILAC, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
+            ("5-editar", VIOLET, "Tapa tus datos\nantes de mandar", "También marcador, pluma, texto y firma", True),
+            ("6-datos", PINK, "Copia tu CURP,\nRFC y CLABE", "Los encuentra solos en tus documentos", True),
+        ],
+    },
+    "latam": {
+        "shots": "latam",
+        "pro": "Con EscaneaYA Pro",
+        "before": "Antes",
+        "after": "Después",
+        "slogan": ("Resuelve tu trámite", "desde el celular"),
+        "pills": ("Cédula o DNI", "Portales", "Excel", "Firma"),
+        "frames": [
+            ("1-inicio", INK, "Resuelve tu trámite\ndesde el celular", "Cédula, portales y banco, como te los piden", False),
+            ("3-ine", PINK, "Cédula o DNI\npara entregar", "Los dos lados a tamaño real, con «Solo para trámite»", True),
+            ("7-portales", MARIGOLD, "El PDF del tamaño\nque pide el portal", "Menos de 2 MB, con el texto legible", True),
+            ("2-excel", GREEN, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
+            (None, LIGHT, "Recorta y\nendereza sola", "Quita la mesa y las sombras. Gratis, sin marca de agua", False),
+            ("4-rescatar", LILAC, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
+            ("5-editar", VIOLET, "Tapa tus datos\nantes de mandar", "También marcador, lápiz, texto y firma", True),
+            ("6-datos", PINK, "Copia tu RUT,\nNIT, RUC o CUIT", "Los encuentra solos en tus documentos", True),
+        ],
+    },
+    "pt-BR": {
+        "shots": "pt",
+        "pro": "Com o EscaneaYA Pro",
+        "before": "Antes",
+        "after": "Depois",
+        "slogan": ("Resolva sua papelada", "pelo celular"),
+        "pills": ("RG e CNH", "Portais", "Excel", "Assinar"),
+        "frames": [
+            ("1-inicio", INK, "Resolva sua papelada\npelo celular", "RG, portais e banco: seus papéis do jeito que pedem", False),
+            ("3-ine", PINK, "RG ou CNH pronto\npara entregar", "Frente e verso em tamanho real, na mesma folha", True),
+            ("7-portales", MARIGOLD, "O PDF no tamanho\nque o portal pede", "Menos de 2 MB, com o texto legível", True),
+            ("2-excel", GREEN, "Seu extrato do\nbanco no Excel", "Do PDF do banco para colunas, e confere se bate", True),
+            (None, LIGHT, "Recorta e\nendireita sozinho", "Tira a mesa e as sombras. Grátis, sem marca d’água", False),
+            ("4-rescatar", LILAC, "Recibos velhos,\nlegíveis de novo", "Escurece o que desbotou, sem inventar nada", True),
+            ("5-editar", VIOLET, "Oculte seus dados\nantes de enviar", "Também marcador, caneta, texto e assinatura", True),
+            ("6-datos", PINK, "Copie CPF, CNPJ\ne linha digitável", "Encontra sozinho nos seus documentos", True),
+        ],
+    },
+    "en-US": {
+        "shots": "en",
+        "pro": "With EscaneaYA Pro",
+        "before": "Before",
+        "after": "After",
+        "slogan": ("Get paperwork done", "from your phone"),
+        "pills": ("ID copies", "Uploads", "Excel", "Sign"),
+        "frames": [
+            ("1-inicio", INK, "Get paperwork done\nfrom your phone", "IDs, upload forms and bank statements, ready to send", False),
+            ("2-excel", GREEN, "Your bank statement\nin Excel", "From the bank’s PDF to columns, and it checks the math", True),
+            (None, LIGHT, "Crops and\nstraightens itself", "No table, no shadows. Free, with no watermark", False),
+            ("7-portales", MARIGOLD, "PDFs small enough\nto upload", "Under 2 MB, with the text still readable", True),
+            ("3-ine", PINK, "An ID copy,\nready to hand in", "Both sides at real size, marked “For verification only”", True),
+            ("4-rescatar", LILAC, "Old receipts,\nreadable again", "Darkens faded ink without making anything up", True),
+            ("5-editar", VIOLET, "Hide private details\nbefore you send", "Plus marker, pen, text and signature", True),
+            ("6-datos", PINK, "Copy routing\nnumbers and EINs", "It finds them in your documents", True),
+        ],
+    },
+}
 
 
 def feature_graphic():
@@ -236,10 +304,10 @@ def feature_graphic():
     font = ImageFont.truetype(TITLE, 82)
     d.text((60, 262), "Escanea", font=font, fill=WHITE, anchor="ls")
     d.text((60 + d.textlength("Escanea", font=font), 262), "YA", font=font, fill=LIGHT, anchor="ls")
-    d.text((62, 318), "Resuelve tu trámite", font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
-    d.text((62, 360), "desde el celular", font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
+    d.text((62, 318), TEXTS["slogan"][0], font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
+    d.text((62, 360), TEXTS["slogan"][1], font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
     x = 62
-    for text, color in (("INE", PINK), ("Portales", MARIGOLD), ("Excel", GREEN), ("Firma", VIOLET)):
+    for text, color in zip(TEXTS["pills"], (PINK, MARIGOLD, GREEN, VIOLET)):
         pill(canvas, (x, 400), text, color, INK, size=24)
         x += d.textlength(text, font=ImageFont.truetype(BOLD, 24)) + 36 + 14
     before = paper_card(os.path.join(SHOTS, "antes.png"), 250, 6)
@@ -247,15 +315,27 @@ def feature_graphic():
     for card, (cx, cy) in ((before, (590, 44)), (after, (690, 128))):
         shadow(canvas, (cx + 10, cy + 10, cx + card.width - 10, cy + card.height - 10), 14, blur=16, offset=12, alpha=150)
         canvas.alpha_composite(card, (cx, cy))
-    pill(canvas, (700, 116), "Después", LIGHT, INK, size=24, check=True)
+    pill(canvas, (700, 116), TEXTS["after"], LIGHT, INK, size=24, check=True)
     path = os.path.join(OUT, "grafico-destacado-1024x500.png")
     canvas.convert("RGB").save(path, optimize=True)
     print(path)
 
 
-for i, (name, color, title, subtitle, pro) in enumerate(FRAMES, 1):
-    img = before_after_frame(color, title, subtitle) if name is None else screen_frame(name, color, title, subtitle, pro)
-    path = os.path.join(OUT, f"captura-{i}.png")
-    img.save(path, optimize=True)
-    print(path, img.size)
-feature_graphic()
+def make(listing):
+    global TEXTS, SHOTS, OUT
+    TEXTS = LISTINGS[listing]
+    SHOTS = os.path.join(ROOT, TEXTS["shots"])
+    OUT = os.path.join(OUT_ROOT, listing)
+    os.makedirs(OUT, exist_ok=True)
+    for i, (name, color, title, subtitle, pro) in enumerate(TEXTS["frames"], 1):
+        img = before_after_frame(color, title, subtitle) if name is None else screen_frame(name, color, title, subtitle, pro)
+        path = os.path.join(OUT, f"captura-{i}.png")
+        img.save(path, optimize=True)
+        print(path, img.size, flush=True)
+    feature_graphic()
+
+
+if __name__ == "__main__":
+    # One process per listing: each takes the better part of a minute.
+    with multiprocessing.Pool() as pool:
+        pool.map(make, LISTINGS, chunksize=1)

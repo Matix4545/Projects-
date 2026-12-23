@@ -109,8 +109,8 @@
     </plurals>
 
     <!-- INE / identificación -->
-    <string name="id_card_tool">INE o identificación</string>
-    <string name="id_card_tool_body">Escanea frente y vuelta: quedan juntos en una hoja tamaño carta, al tamaño real de la credencial.</string>
+    <string name="id_card_tool">Cédula, DNI o identificación</string>
+    <string name="id_card_tool_body">Escanea los dos lados: quedan juntos en una sola hoja, al tamaño real del documento.</string>
     <string name="tools_documents">Documentos</string>
     <string name="watermark">Marca «Solo para trámite»</string>
     <string name="watermark_default">SOLO PARA TRÁMITE</string>
@@ -123,10 +123,10 @@
     <string name="compressing">Comprimiendo…</string>
     <string name="size_original">Original</string>
     <string name="size_original_body">Calidad completa · %1$s</string>
-    <string name="size_portal">Portal SAT / IMSS</string>
+    <string name="size_portal">Portales de trámites</string>
     <string name="size_portal_body">Menos de 2 MB, con el texto legible</string>
     <string name="size_chat">Correo / WhatsApp</string>
-    <string name="size_portal_short">SAT / IMSS</string>
+    <string name="size_portal_short">Portales</string>
     <string name="size_chat_short">Correo</string>
     <string name="size_chat_body">Menos de 1 MB</string>
     <string name="compressed_to">PDF comprimido a %1$s</string>
@@ -169,8 +169,8 @@
     <string name="crop">Recortar</string>
     <string name="crop_title">Recortar página</string>
     <string name="crop_card_front">Recortar el frente</string>
-    <string name="crop_card_back">Recortar la vuelta</string>
-    <string name="crop_next_side">Seguir con la vuelta</string>
+    <string name="crop_card_back">Recortar el reverso</string>
+    <string name="crop_next_side">Seguir con el reverso</string>
     <string name="crop_help">Arrastra cada esquina hasta la de la hoja. Queda derecha y sin lo que hay alrededor.</string>
     <string name="crop_auto">Automático</string>
     <string name="crop_whole">Toda la foto</string>
@@ -201,14 +201,14 @@
     <string name="enhance_after">Vista previa de la página mejorada</string>
     <string name="enhanced">Página guardada</string>
     <!-- Inicio -->
-    <string name="home_question">¿Qué trámite traes hoy?</string>
+    <string name="home_question">¿Qué trámite tienes hoy?</string>
     <string name="see_all_tools">Ver todo</string>
-    <string name="errand_id_card">INE lista para entregar</string>
+    <string name="errand_id_card">Cédula o DNI para entregar</string>
     <string name="errand_statement">Estado de cuenta a Excel</string>
     <string name="errand_restore">Rescatar recibo</string>
     <string name="errand_portal">PDF para portales</string>
     <string name="portal_source">PDF para subir a un portal</string>
-    <string name="portal_source_body">Queda en menos de 2 MB, como lo piden el SAT, el IMSS y casi todos los portales. Escanea la hoja o elige un PDF que pesa de más.</string>
+    <string name="portal_source_body">Queda en menos de 2 MB, el límite de muchos portales de gobierno, escuelas y trabajos. Escanea la hoja o elige un PDF que pesa de más.</string>
     <string name="portal_scan">Escanear hojas</string>
     <string name="portal_pick">Elegir PDF o fotos</string>
     <string name="your_documents">Tus documentos</string>
@@ -217,7 +217,7 @@
     <string name="kind_identity">Identidad</string>
     <string name="kind_bill">Recibos</string>
     <string name="kind_bank">Banco</string>
-    <string name="kind_tax">SAT</string>
+    <string name="kind_tax">Impuestos</string>
     <string name="kind_work">Trabajo</string>
     <string name="kind_other">Otros</string>
     <string name="search_inside_pro">Con EscaneaYA Pro también buscas las palabras que están dentro de tus documentos.</string>
@@ -260,7 +260,7 @@
     <!-- Estado de cuenta -->
     <string name="statement_title">Estado de cuenta a Excel</string>
     <string name="statement_source">Tu estado de cuenta</string>
-    <string name="statement_source_body">El PDF que te manda el banco se lee mejor que una foto. Si solo lo tienes en papel, escanea todas las hojas.</string>
+    <string name="statement_source_body">El PDF que te manda el banco se lee mejor que una foto. Si solo lo tienes en papel, escanea todas las hojas. Lee estados de cuenta en español, portugués e inglés.</string>
     <string name="statement_pick">Elegir PDF o fotos</string>
     <string name="statement_scan">Escanear las hojas</string>
     <string name="statement_preparing">Preparando…</string>
@@ -278,7 +278,7 @@
     <string name="show_all">Todos</string>
     <string name="show_check">Por revisar</string>
     <string name="filter_count">%1$s %2$d</string>
-    <string name="balance_ok">Cuadra al centavo</string>
+    <string name="balance_ok">Las cuentas cuadran</string>
     <string name="balance_off">No cuadra por %1$s</string>
     <string name="balance_unknown">No pude comprobar si cuadra</string>
     <string name="balance_unknown_body">No encontré el saldo inicial o el final. Compara los totales con los del banco.</string>
@@ -303,7 +303,7 @@
     <string name="undo">Deshacer</string>
     <string name="tool_marker">Marcador</string>
     <string name="tool_marker_hint">Pasa el dedo por el texto</string>
-    <string name="tool_pen">Pluma</string>
+    <string name="tool_pen">Lápiz</string>
     <string name="tool_pen_hint">Escribe o dibuja con el dedo</string>
     <string name="tool_text">Texto</string>
     <string name="tool_text_hint">Toca donde va el texto; arrástralo para moverlo</string>
@@ -341,31 +341,31 @@
 
     <!-- EscaneaYA Pro -->
     <string name="see_pro">Ver EscaneaYA Pro</string>
-    <string name="pro_card_free">Estados de cuenta a Excel, INE, firma, Word y más.</string>
+    <string name="pro_card_free">Estados de cuenta a Excel, cédula o DNI, firma, Word y más.</string>
     <string name="pro_card_active">Está activo. Gracias por apoyar la app.</string>
     <string name="pro_headline">Todo lo que pide un trámite, en tu celular</string>
     <string name="pro_also">También incluye</string>
     <string name="pro_free_note">Escanear y mandar tu PDF sigue siendo gratis: sin marca de agua, sin anuncios y sin límite de páginas.</string>
     <string name="pro_statement">Estados de cuenta a Excel</string>
     <string name="pro_statement_body">Escanea o importa el PDF del banco. Los movimientos salen en columnas, con totales y la revisión de que todo cuadre.</string>
-    <string name="pro_id_card">INE y pasaporte</string>
-    <string name="pro_id_card_body">Frente y vuelta en una hoja, a tamaño real, con la marca «Solo para trámite».</string>
+    <string name="pro_id_card">Cédula, DNI y pasaporte</string>
+    <string name="pro_id_card_body">Los dos lados en una hoja, a tamaño real, con la marca «Solo para trámite».</string>
     <string name="pro_restore">Rescatar papeles viejos</string>
     <string name="pro_restore_body">Recupera tickets y recibos desteñidos: elige color o B/N y la fuerza de la limpieza.</string>
     <string name="pro_edit">Editar páginas</string>
-    <string name="pro_edit_body">Marcador, pluma, texto, tapar datos privados y limpiar manchas.</string>
+    <string name="pro_edit_body">Marcador, lápiz, texto, tapar datos privados y limpiar manchas.</string>
     <string name="pro_sign">Firmar</string>
     <string name="pro_sign_body">Dibuja tu firma una vez y ponla donde haga falta.</string>
     <string name="pro_text">Texto y datos</string>
-    <string name="pro_text_body">Copia el texto, la CURP, el RFC o la CLABE, y busca dentro de tus documentos.</string>
+    <string name="pro_text_body">Copia el texto o tu número de RUT, NIT, RUC o CUIT, y busca dentro de tus documentos.</string>
     <string name="pro_convert">Word y JPG</string>
     <string name="pro_convert_body">Convierte lo escaneado en un documento de Word o en imágenes.</string>
     <string name="pro_light">PDF ligero para portales</string>
-    <string name="pro_light_body">Menos de 2 MB para el SAT o el IMSS, o menos de 1 MB para el correo.</string>
+    <string name="pro_light_body">Menos de 2 MB para portales, o menos de 1 MB para el correo.</string>
     <string name="pro_import">Importar PDF y fotos</string>
     <string name="pro_import_body">Trae archivos que ya tienes y trabájalos como si los hubieras escaneado.</string>
     <string name="pro_merge">Unir documentos</string>
-    <string name="pro_merge_body">Junta INE, comprobante y contrato en un solo PDF.</string>
+    <string name="pro_merge_body">Junta tu identificación, un recibo y el contrato en un solo PDF.</string>
     <string name="pro_split">Un documento por página</string>
     <string name="pro_split_body">Escanea un montón de recibos de corrido y cada uno se guarda aparte.</string>
     <string name="pro_lock">Candado</string>
@@ -389,4 +389,6 @@
     <string name="pro_thanks">Ya tienes todo</string>
     <string name="pro_thanks_body">EscaneaYA Pro está activo en esta cuenta de Google Play.</string>
     <string name="pro_manage">Administrar en Google Play</string>
+    <string name="data_boleto">Código del boleto</string>
+    <string name="data_routing">Número de ruta (routing)</string>
 </resources>

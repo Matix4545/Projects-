@@ -91,7 +91,7 @@
     <string name="scanner_problem_detail">Detalhes: %1$s</string>
     <string name="try_again">Tentar de novo</string>
     <string name="take_photo">Tirar uma foto</string>
-    <string name="take_photo_body">Use o app de câmera para uma foto rápida de uma página. O EscaneaYA corta e endireita ao salvar.</string>
+    <string name="take_photo_body">Use o app de câmera para uma foto rápida de uma página. O EscaneaYA recorta e endireita ao salvar.</string>
     <string name="pick_pictures">Escolher imagens</string>
     <string name="no_camera_app">Nenhum app de câmera foi encontrado.</string>
 
@@ -109,8 +109,8 @@
     </plurals>
 
     <!-- Identidade -->
-    <string name="id_card_tool">RG, CNH ou identidade</string>
-    <string name="id_card_tool_body">Escaneie frente e verso: ficam juntos em uma folha, no tamanho real do documento.</string>
+    <string name="id_card_tool">RG, CNH ou CIN</string>
+    <string name="id_card_tool_body">Escaneie frente e verso: ficam juntos em uma folha A4, no tamanho real do documento.</string>
     <string name="tools_documents">Documentos</string>
     <string name="watermark">Marca “Somente para cadastro”</string>
     <string name="watermark_default">SOMENTE PARA CADASTRO</string>
@@ -123,7 +123,7 @@
     <string name="compressing">Comprimindo…</string>
     <string name="size_original">Original</string>
     <string name="size_original_body">Qualidade total · %1$s</string>
-    <string name="size_portal">Portais e cadastros</string>
+    <string name="size_portal">Portais (gov.br, INSS)</string>
     <string name="size_portal_body">Menos de 2 MB, com o texto legível</string>
     <string name="size_chat">E-mail / WhatsApp</string>
     <string name="size_portal_short">Portais</string>
@@ -175,7 +175,7 @@
     <string name="crop_auto">Automático</string>
     <string name="crop_whole">Foto inteira</string>
     <string name="crop_not_found">Não encontrei as bordas aqui. Arraste os cantos com o dedo.</string>
-    <string name="crop_photo">Foto original com o contorno do corte</string>
+    <string name="crop_photo">Foto original com o contorno do recorte</string>
     <string name="corner_top_left">Canto superior esquerdo</string>
     <string name="corner_top_right">Canto superior direito</string>
     <string name="corner_bottom_right">Canto inferior direito</string>
@@ -203,12 +203,12 @@
     <!-- Início -->
     <string name="home_question">O que você precisa resolver?</string>
     <string name="see_all_tools">Ver tudo</string>
-    <string name="errand_id_card">RG pronto para entregar</string>
+    <string name="errand_id_card">RG ou CNH para entregar</string>
     <string name="errand_statement">Extrato para Excel</string>
-    <string name="errand_restore">Salvar recibo apagado</string>
+    <string name="errand_restore">Recuperar recibo</string>
     <string name="errand_portal">PDF para portais</string>
     <string name="portal_source">PDF para enviar a um portal</string>
-    <string name="portal_source_body">Fica com menos de 2 MB, o limite da maioria dos portais. Escaneie a folha ou escolha um PDF pesado demais.</string>
+    <string name="portal_source_body">Fica com menos de 2 MB, para passar nos portais do governo, da escola ou da vaga de emprego. Escaneie a folha ou escolha um PDF pesado demais.</string>
     <string name="portal_scan">Escanear folhas</string>
     <string name="portal_pick">Escolher PDF ou fotos</string>
     <string name="your_documents">Seus documentos</string>
@@ -236,20 +236,20 @@
     <string name="passport_tool">Passaporte</string>
     <string name="passport_tool_body">A página com seus dados, em tamanho real, em uma folha pronta para imprimir.</string>
     <string name="statement_tool">Extrato bancário para Excel</string>
-    <string name="statement_tool_body">Escaneie ou escolha o PDF do banco: data, descrição, débito, crédito e saldo em colunas. Para extratos em espanhol.</string>
+    <string name="statement_tool_body">Escaneie ou escolha o PDF do banco: data, descrição, débito, crédito e saldo em colunas.</string>
     <string name="restore_tool">Recuperar recibo apagado</string>
     <string name="restore_tool_body">Escurece a tinta desbotada e limpa o fundo de cupons e papéis velhos.</string>
     <string name="import_tool">Importar PDF ou fotos</string>
     <string name="import_tool_body">Traga arquivos do celular, do WhatsApp ou do Drive e junte tudo em um documento.</string>
     <string name="merge_tool">Juntar documentos</string>
-    <string name="merge_tool_body">Monte um dossiê: vários documentos em um só PDF, na ordem que você quiser.</string>
+    <string name="merge_tool_body">Junte vários documentos em um só PDF, na ordem que você quiser.</string>
     <string name="no_files_app">Nenhum app para escolher arquivos foi encontrado.</string>
     <string name="error_import">Não consegui ler esse arquivo. Verifique se ele abre bem e se é um PDF ou uma foto.</string>
     <string name="error_locked_pdf">Esse PDF tem senha. Abra com a senha, salve ou imprima como PDF sem ela e tente de novo.</string>
 
     <!-- Juntar -->
     <string name="merge_title">Juntar documentos</string>
-    <string name="merge_help">Toque neles na ordem em que vão</string>
+    <string name="merge_help">Toque neles na ordem em que devem ficar</string>
     <string name="merge_pick">Escolha pelo menos dois</string>
     <plurals name="merge_action">
         <item quantity="one">Juntar %1$d documentos · %2$d página</item>
@@ -260,7 +260,7 @@
     <!-- Extrato -->
     <string name="statement_title">Extrato para Excel</string>
     <string name="statement_source">Seu extrato bancário</string>
-    <string name="statement_source_body">O PDF que o banco envia é lido melhor que uma foto. Se você só tem em papel, escaneie todas as folhas. Por enquanto, lê extratos em espanhol.</string>
+    <string name="statement_source_body">O PDF que o banco envia é lido melhor que uma foto. Se você só tem em papel, escaneie todas as folhas. Lê extratos em português, espanhol e inglês.</string>
     <string name="statement_pick">Escolher PDF ou fotos</string>
     <string name="statement_scan">Escanear as folhas</string>
     <string name="statement_preparing">Preparando…</string>
@@ -307,10 +307,10 @@
     <string name="tool_pen_hint">Escreva ou desenhe com o dedo</string>
     <string name="tool_text">Texto</string>
     <string name="tool_text_hint">Toque onde vai o texto; arraste para mover</string>
-    <string name="tool_cover">Tapar</string>
-    <string name="tool_cover_hint">Arraste sobre o dado que quer esconder</string>
+    <string name="tool_cover">Ocultar</string>
+    <string name="tool_cover_hint">Arraste sobre o dado que você quer ocultar</string>
     <string name="tool_erase">Limpar</string>
-    <string name="tool_cover_note">Ao salvar, o que você tapar é apagado da página: ninguém poderá recuperar.</string>
+    <string name="tool_cover_note">Ao salvar, o que você ocultar é apagado da página: ninguém consegue recuperar.</string>
     <string name="tool_erase_note">Preenche a área com a cor do papel em volta.</string>
     <string name="tool_erase_hint">Arraste sobre a mancha ou o rabisco</string>
     <string name="color_yellow">Amarelo</string>
@@ -324,7 +324,7 @@
     <string name="size_medium">Médio</string>
     <string name="size_thick">Grosso</string>
     <string name="write_text">Escreva o texto</string>
-    <string name="write_text_hint">Toque no texto da página para mudar. Se deixar vazio, ele some.</string>
+    <string name="write_text_hint">Toque no texto da página para mudar. Se deixar vazio, ele é removido.</string>
     <string name="discard_title">Sair sem salvar?</string>
     <string name="discard_body">Você vai perder o que marcou nesta página.</string>
     <string name="discard">Sair</string>
@@ -341,23 +341,23 @@
 
     <!-- EscaneaYA Pro -->
     <string name="see_pro">Ver EscaneaYA Pro</string>
-    <string name="pro_card_free">Extratos para Excel, RG, assinatura, Word e mais.</string>
+    <string name="pro_card_free">Extratos para Excel, RG e CNH, assinatura, Word e mais.</string>
     <string name="pro_card_active">Está ativo. Obrigado por apoiar o app.</string>
     <string name="pro_headline">Tudo o que a papelada pede, no seu celular</string>
     <string name="pro_also">Também inclui</string>
     <string name="pro_free_note">Escanear e enviar seu PDF continua grátis: sem marca d’água, sem anúncios e sem limite de páginas.</string>
     <string name="pro_statement">Extratos bancários para Excel</string>
-    <string name="pro_statement_body">Escaneie ou importe o PDF do banco (extratos em espanhol). Os lançamentos saem em colunas, com totais e a conferência de que tudo bate.</string>
+    <string name="pro_statement_body">Escaneie ou importe o PDF do banco. Os lançamentos saem em colunas, com totais e a conferência de que tudo bate.</string>
     <string name="pro_id_card">RG, CNH e passaporte</string>
     <string name="pro_id_card_body">Frente e verso em uma folha, em tamanho real, com a marca “Somente para cadastro”.</string>
     <string name="pro_restore">Recuperar papéis velhos</string>
     <string name="pro_restore_body">Recupere cupons e recibos desbotados: escolha cor ou P&amp;B e a força da limpeza.</string>
     <string name="pro_edit">Editar páginas</string>
-    <string name="pro_edit_body">Marcador, caneta, texto, tapar dados pessoais e limpar manchas.</string>
+    <string name="pro_edit_body">Marcador, caneta, texto, ocultar dados pessoais e limpar manchas.</string>
     <string name="pro_sign">Assinar</string>
     <string name="pro_sign_body">Desenhe sua assinatura uma vez e use onde precisar.</string>
-    <string name="pro_text">Texto</string>
-    <string name="pro_text_body">Copie o texto das páginas e busque dentro dos seus documentos.</string>
+    <string name="pro_text">Texto e dados</string>
+    <string name="pro_text_body">Copie o texto, o CPF, o CNPJ ou o código do boleto, e busque dentro dos seus documentos.</string>
     <string name="pro_convert">Word e JPG</string>
     <string name="pro_convert_body">Transforme o que você escaneou em documento do Word ou em imagens.</string>
     <string name="pro_light">PDF leve para portais</string>
@@ -365,7 +365,7 @@
     <string name="pro_import">Importar PDF e fotos</string>
     <string name="pro_import_body">Traga arquivos que você já tem e trabalhe como se os tivesse escaneado.</string>
     <string name="pro_merge">Juntar documentos</string>
-    <string name="pro_merge_body">Junte RG, comprovante e contrato em um só PDF.</string>
+    <string name="pro_merge_body">Junte RG, comprovante de residência e contrato em um só PDF.</string>
     <string name="pro_split">Um documento por página</string>
     <string name="pro_split_body">Escaneie uma pilha de recibos de uma vez e cada um é salvo separado.</string>
     <string name="pro_lock">Bloqueio do app</string>
@@ -377,7 +377,7 @@
     <string name="price_year">%1$s por ano</string>
     <string name="price_month">%1$s por mês</string>
     <string name="pro_subscribe">Assinar o Pro</string>
-    <string name="pro_try">Testar %1$d dias grátis</string>
+    <string name="pro_try">Testar grátis por %1$d dias</string>
     <string name="pro_terms">%1$s. Renova automaticamente até você cancelar. Cancele quando quiser no Google Play.</string>
     <string name="pro_terms_trial">%1$d dias grátis; depois, %2$s. Renova automaticamente até você cancelar. Cancele quando quiser no Google Play.</string>
     <string name="pro_restore_purchase">Já sou Pro</string>
@@ -389,4 +389,6 @@
     <string name="pro_thanks">Você já tem tudo</string>
     <string name="pro_thanks_body">O EscaneaYA Pro está ativo nesta conta do Google Play.</string>
     <string name="pro_manage">Gerenciar no Google Play</string>
+    <string name="data_boleto">Linha digitável</string>
+    <string name="data_routing">Routing number</string>
 </resources>

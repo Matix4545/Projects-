@@ -3,10 +3,13 @@ package app.plainscan
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import app.plainscan.statement.STORE_STATEMENT
+import app.plainscan.statement.storeStatement
 import app.plainscan.statement.ScriptedReader
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -34,7 +37,11 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.plainscan.data.AppLanguage
+import app.plainscan.data.CardFormat
+import app.plainscan.data.DocNames
 import app.plainscan.data.PageMaker
+import app.plainscan.ocr.PageWords
+import app.plainscan.ui.common.formatMoney
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
@@ -49,22 +56,136 @@ import org.robolectric.annotation.Config
  * with `-PscreenshotsDir=/some/folder`:
  *
  *     ./gradlew :app:testDebugUnitTest --tests '*StoreScreenshots*' -PscreenshotsDir=/tmp/shots
+ *
+ * Each place gets a folder (es for Mexico, latam, pt, en), with its own paperwork.
  */
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 @RunWith(AndroidJUnit4::class)
 class StoreScreenshots {
-  private val dir: File? = System.getProperty("screenshots.dir")?.takeIf { it.isNotBlank() }?.let(::File)
+  private val root: File? = System.getProperty("screenshots.dir")?.takeIf { it.isNotBlank() }?.let(::File)
+  private var dir: File? = null
+  private lateinit var sample: Sample
+
+  /** What the made-up papers of a place say. */
+  private class Sample(
+    /** File names: tax form, old ticket, contract, bill, statement, ID, proof of address. */
+    val names: List<String>,
+    /** The headings of the first four and of the ID. */
+    val titles: List<String>,
+    val folio: String,
+    val labels: List<String>,
+    val values: List<String>,
+    val items: List<String>,
+    val total: String,
+    val card: List<Pair<String, String>>,
+    val signature: String,
+    val text: String,
+    /** An RG is not as long as a bank card. */
+    val cardHeight: Int,
+  )
+
+  /** For the Spanish-speaking countries that aren't Mexico: no INE, CURP or RFC. */
+  private val latinAmerica =
+    Sample(
+      names =
+        listOf(
+          "Declaracion_Impuestos_2026", "Ticket_Mar2024", "Contrato_Casa", "Recibo_Luz_Dic2026", "Estado_Cuenta_Nov2026", "Identificacion_Dic2026",
+          "Comprobante_Domicilio",
+        ),
+      titles = listOf("DATOS TRIBUTARIOS", "TICKET DE COMPRA", "CONTRATO DE ARRENDAMIENTO", "RECIBO DE SERVICIO", "DOCUMENTO DE IDENTIDAD"),
+      folio = "N.º %1\$d  ·  Fecha %2\$02d/12/2026",
+      labels = listOf("Nombre", "Dirección", "Periodo", "Referencia"),
+      values = listOf("JUAN PÉREZ GARCÍA", "CALLE 10 N.º 20-30, CENTRO", "NOVIEMBRE 2026"),
+      items = listOf("Cargo fijo", "Consumo del periodo", "Servicio adicional", "Ajuste", "Impuestos", "Pago anterior", "Saldo a favor"),
+      total = "TOTAL A PAGAR  $1.248,00",
+      card =
+        listOf(
+          "NOMBRE" to "MARÍA FERNANDA LÓPEZ RUIZ", "NACIONALIDAD" to "EJEMPLO", "FECHA DE NACIMIENTO" to "14/03/1990", "VENCE" to "2031",
+        ),
+      signature = "Firma",
+      text = "Datos tributarios\nNIT 890.903.938-8\nRUT 60.803.000-K\nRUC 20131312955",
+      cardHeight = 638,
+    )
+
+  private val samples =
+    mapOf(
+      AppLanguage.SPANISH to
+        Sample(
+          names =
+            listOf(
+              "Constancia_Fiscal_Dic2026", "Ticket_Mar2024", "Contrato_Casa", "Recibo_Luz_Dic2026", "Estado_Cuenta_Nov2026", "INE_Dic2026",
+              "Comprobante_Domicilio",
+            ),
+          titles =
+            listOf(
+              "CONSTANCIA DE DATOS FISCALES", "TICKET DE COMPRA", "CONTRATO DE ARRENDAMIENTO", "RECIBO DE SERVICIO", "CREDENCIAL DE IDENTIFICACIÓN",
+            ),
+          folio = "Folio %1\$d  ·  Fecha %2\$02d/12/2026",
+          labels = listOf("Nombre", "Domicilio", "Periodo", "Referencia"),
+          values = listOf("JUAN PÉREZ GARCÍA", "AV. JUÁREZ 120, COL. CENTRO", "NOVIEMBRE 2026"),
+          items = listOf("Cargo fijo", "Consumo del periodo", "Servicio adicional", "Ajuste", "IVA 16%", "Pago anterior", "Saldo a favor"),
+          total = "TOTAL A PAGAR  $1,248.00",
+          card =
+            listOf(
+              "NOMBRE" to "MARÍA FERNANDA LÓPEZ RUIZ", "DOMICILIO" to "C. HIDALGO 45, COL. CENTRO", "FECHA DE NACIMIENTO" to "14/03/1990",
+              "VIGENCIA" to "2031",
+            ),
+          signature = "Firma",
+          text = "Constancia de datos fiscales\nCURP: HEGG560427MVZRRL04\nRFC: GODE561231GR8\nCLABE: 032180000118359719",
+          cardHeight = 638,
+        ),
+      AppLanguage.PORTUGUESE to
+        Sample(
+          names =
+            listOf(
+              "Imposto_Renda_2026", "Cupom_Fiscal_Mar2024", "Contrato_Aluguel", "Conta_Luz_Dez2026", "Extrato_Bancario_Nov2026", "RG_Dez2026",
+              "Comprovante_Residencia",
+            ),
+          titles = listOf("DADOS PARA CADASTRO", "CUPOM DE COMPRA", "CONTRATO DE ALUGUEL", "CONTA DE SERVIÇO", "DOCUMENTO DE IDENTIFICAÇÃO"),
+          folio = "Nº %1\$d  ·  Data %2\$02d/12/2026",
+          labels = listOf("Nome", "Endereço", "Período", "Referência"),
+          values = listOf("JOÃO PEREIRA SILVA", "RUA DAS FLORES 120, CENTRO", "NOVEMBRO 2026"),
+          items = listOf("Tarifa mínima", "Consumo do período", "Serviço adicional", "Ajuste", "Impostos", "Pagamento anterior", "Crédito"),
+          total = "TOTAL A PAGAR  R$ 1.248,00",
+          card = listOf("NOME" to "MARIA FERNANDA SOUZA LIMA", "FILIAÇÃO" to "ANA SOUZA E CARLOS LIMA", "NASCIMENTO" to "14/03/1990", "NATURALIDADE" to "SÃO PAULO"),
+          signature = "Assinatura",
+          text = "Dados para cadastro\nCPF: 529.982.247-25\nCNPJ: 11.222.333/0001-81\n00190.50095 40144.816069 06809.350314 3 37370000000100",
+          cardHeight = 675,
+        ),
+      AppLanguage.ENGLISH to
+        Sample(
+          names =
+            listOf(
+              "Tax_Return_2026", "Receipt_Mar2024", "Lease_Apartment", "Electric_Bill_Dec2026", "Bank_Statement_Nov2026", "Driver_License_Dec2026",
+              "Proof_of_Address",
+            ),
+          titles = listOf("TAX DETAILS", "STORE RECEIPT", "LEASE AGREEMENT", "SERVICE BILL", "SAMPLE LICENSE"),
+          folio = "No. %1\$d  ·  Date 12/%2\$02d/2026",
+          labels = listOf("Name", "Address", "Period", "Reference"),
+          values = listOf("JORDAN SAMPLE", "120 MAIN ST, APT 4", "NOVEMBER 2026"),
+          items = listOf("Base charge", "Usage this period", "Additional service", "Adjustment", "Tax", "Previous payment", "Credit"),
+          total = "AMOUNT DUE  $1,248.00",
+          card = listOf("NAME" to "TAYLOR EXAMPLE", "ADDRESS" to "45 OAK AVE, SPRINGFIELD", "DATE OF BIRTH" to "03/14/1990", "EXPIRES" to "2031"),
+          signature = "Signature",
+          text = "Tax details\nEmployer identification number (EIN): 12-3456789\nRouting number: 123456780",
+          cardHeight = 638,
+        ),
+    )
+
+  private fun str(id: Int, vararg args: Any) = rule.activity.getString(id, *args)
 
   @get:Rule
   val flow =
     FlowRule(pro = true) { container ->
       container.settings.update { it.copy(autoEnhance = false) }
-      // Most phones in Mexico have WhatsApp, so show its button.
-      val app = ApplicationProvider.getApplicationContext<PlainScanApp>()
-      val send = Intent(Intent.ACTION_SEND).setType("application/pdf").setPackage("com.whatsapp")
-      val info = ResolveInfo().apply { activityInfo = ActivityInfo().apply { packageName = "com.whatsapp"; name = "Send" } }
-      shadowOf(app.packageManager).addResolveInfoForIntent(send, info)
     }
+
+  private fun installWhatsApp() {
+    val app = ApplicationProvider.getApplicationContext<PlainScanApp>()
+    val send = Intent(Intent.ACTION_SEND).setType("application/pdf").setPackage("com.whatsapp")
+    val info = ResolveInfo().apply { activityInfo = ActivityInfo().apply { packageName = "com.whatsapp"; name = "Send" } }
+    shadowOf(app.packageManager).addResolveInfoForIntent(send, info)
+  }
 
   private val rule
     get() = flow.compose
@@ -88,21 +209,21 @@ class StoreScreenshots {
     rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("library")).fetchSemanticsNodes().isNotEmpty() }
     rule.onNodeWithTag("library").performScrollToNode(hasText(title))
     rule.onNodeWithText(title).performClick()
-    waitForText("WhatsApp")
+    waitForText(str(R.string.size_portal_short))
   }
 
   private fun TouchInjectionScope.drag(x1: Float, y1: Float, x2: Float, y2: Float) =
     swipe(Offset(width * x1, height * y1), Offset(width * x2, height * y2), 300)
 
-  /** A made-up account statement, matching [STORE_STATEMENT]. */
-  private fun statementPaper(): Bitmap {
+  /** A made-up account statement, showing what [storeStatement] says. */
+  private fun statementPaper(page: PageWords): Bitmap {
     val bitmap = Bitmap.createBitmap(1240, 1604, Bitmap.Config.ARGB_8888)
     val c = Canvas(bitmap)
     c.drawColor(Color.WHITE)
     c.drawRect(0f, 0f, 1240f, 24f, Paint().apply { color = Color.rgb(0, 110, 90) })
-    val scale = 1240f / STORE_STATEMENT.width
+    val scale = 1240f / page.width
     val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(30, 30, 35) }
-    for (line in STORE_STATEMENT.lines) {
+    for (line in page.lines) {
       val first = line.words.first()
       ink.textSize = 15.5f
       ink.textScaleX = 1f
@@ -112,71 +233,88 @@ class StoreScreenshots {
     return bitmap
   }
 
-  @Test
-  fun capture() {
-    assumeTrue("set -PscreenshotsDir to save screenshots", dir != null)
-    dir!!.mkdirs()
-    val store = rule.activity.container.store
-    runBlocking {
-      val tax = store.create(listOf(save(paper("CONSTANCIA DE DATOS FISCALES", 3))), "Constancia_Fiscal_Dic2026", autoNamed = false)
-      store.setPageText(
-        tax.id,
-        mapOf(tax.pages[0] to "Constancia de datos fiscales\nCURP: HEGG560427MVZRRL04\nRFC: GODE561231GR8\nCLABE: 032180000118359719"),
-      )
-      store.create(listOf(save(paper("TICKET DE COMPRA", 5, photo = true))), "Ticket_Mar2024", autoNamed = false)
-      store.create(listOf(save(paper("CONTRATO DE ARRENDAMIENTO", 0))), "Contrato_Casa", autoNamed = false)
-      store.create(listOf(save(paper("RECIBO DE SERVICIO", 4))), "Recibo_Luz_Dic2026", autoNamed = false)
-      store.create(listOf(save(statementPaper())), "Estado_Cuenta_Nov2026", autoNamed = false)
-      val card = store.createIdCard(save(idCard(front = true)), save(idCard(front = false)), "INE_Dic2026", a4 = false)
-      store.setWatermark(card.id, "SOLO PARA TRÁMITE")
-      store.create(listOf(save(onTable(paper("RECIBO DE SERVICIO", 4)))), "Comprobante_Domicilio", autoNamed = false, enhance = true, crop = true)
-    }
-    flow.container.text.useReader(ScriptedReader(listOf(STORE_STATEMENT)))
+  @Test fun spanish() = capture(AppLanguage.SPANISH)
 
-    waitForText("INE Dic 2026")
+  @Test
+  @Config(qualifiers = "es-rCO-w411dp-h891dp-xxhdpi")
+  fun latinAmerica() = capture(AppLanguage.SPANISH)
+
+  @Test fun portuguese() = capture(AppLanguage.PORTUGUESE)
+
+  @Test fun english() = capture(AppLanguage.ENGLISH)
+
+  private fun capture(language: AppLanguage) {
+    assumeTrue("set -PscreenshotsDir to save screenshots", root != null)
+    val mexico = AppLanguage.country == "MX"
+    val folder =
+      File(root, when (language) { AppLanguage.SPANISH -> if (mexico) "es" else "latam"; AppLanguage.PORTUGUESE -> "pt"; AppLanguage.ENGLISH -> "en" })
+    folder.mkdirs()
+    dir = folder
+    sample = if (language == AppLanguage.SPANISH && !mexico) latinAmerica else samples.getValue(language)
+    flow.container.settings.update { it.copy(language = language) }
+    // Most phones in Latin America have WhatsApp, so its button shows. In the United States fewer do.
+    if (language != AppLanguage.ENGLISH) installWhatsApp()
+    rule.waitForIdle()
+    val statement = storeStatement(language, mexico)
+    val store = rule.activity.container.store
+    val (tax, ticket, contract, bill, account) = sample.names
+    val id = sample.names[5]
+    val address = sample.names[6]
+    runBlocking {
+      val form = store.create(listOf(save(paper(sample.titles[0], 3))), tax, autoNamed = false)
+      store.setPageText(form.id, mapOf(form.pages[0] to sample.text))
+      store.create(listOf(save(paper(sample.titles[1], 5, photo = true))), ticket, autoNamed = false)
+      store.create(listOf(save(paper(sample.titles[2], 0))), contract, autoNamed = false)
+      store.create(listOf(save(paper(sample.titles[3], 4))), bill, autoNamed = false)
+      store.create(listOf(save(statementPaper(statement))), account, autoNamed = false)
+      val brazil = language == AppLanguage.PORTUGUESE
+      val card =
+        store.createIdCard(
+          save(idCard(front = true)), save(idCard(front = false)), id, a4 = brazil, format = if (brazil) CardFormat.BRAZIL else CardFormat.CARD,
+        )
+      store.setWatermark(card.id, str(R.string.watermark_default))
+      store.create(listOf(save(onTable(paper(sample.titles[3], 4)))), address, autoNamed = false, enhance = true, crop = true)
+    }
+    flow.container.text.useReader(ScriptedReader(listOf(statement)))
+    fun title(name: String) = DocNames.pretty(name)
+
+    waitForText(title(id))
     shoot("1-inicio")
 
-    open("Estado Cuenta Nov 2026")
-    rule.onNodeWithText("Es un estado de cuenta").performClick()
-    waitForText("Cuadra al centavo")
+    open(title(account))
+    rule.onNodeWithText(str(R.string.statement_banner)).performClick()
+    waitForText(str(R.string.balance_ok))
     shoot("2-excel")
     back()
     back()
 
-    open("INE Dic 2026")
+    open(title(id))
     shoot("3-ine")
     back()
 
-    open("Constancia Fiscal Dic 2026")
-    rule.onNodeWithText("SAT / IMSS").performClick()
-    waitForText("Menos de 2 MB, con el texto legible")
+    open(title(tax))
+    rule.onNodeWithText(str(R.string.size_portal_short)).performClick()
+    waitForText(str(R.string.size_portal_body))
     shoot("7-portales")
     back()
 
-    open("Comprobante Domicilio")
-    rule.onNodeWithContentDescription("Página 1").performClick()
-    waitForText("Recortar")
-    rule.onNodeWithText("Recortar").performClick()
-    rule.waitUntil(10_000) { rule.onAllNodes(hasContentDescription("Esquina superior derecha")).fetchSemanticsNodes().isNotEmpty() }
+    open(title(address))
+    rule.onNodeWithContentDescription(str(R.string.page_number, 1)).performClick()
+    waitForText(str(R.string.crop))
+    rule.onNodeWithText(str(R.string.crop)).performClick()
+    rule.waitUntil(10_000) { rule.onAllNodes(hasContentDescription(str(R.string.corner_top_right))).fetchSemanticsNodes().isNotEmpty() }
     shoot("8-recortar")
-    // With a finger on a corner, the lens shows what is under it.
-    rule.onNodeWithTag("crop_photo").performTouchInput {
-      down(Offset(width * 0.2f, height * 0.2f))
-      moveBy(Offset(-12f, 14f))
-    }
-    shoot("x-recortar-lupa")
-    rule.onNodeWithTag("crop_photo").performTouchInput { up() }
     back()
     back()
     back()
 
-    open("Ticket Mar 2024")
-    rule.onNodeWithContentDescription("Página 1").performClick()
-    waitForText("Mejorar")
-    rule.onNodeWithText("Mejorar").performClick()
-    waitForText("Mantén presionado")
-    rule.onNodeWithText("B/N").performClick()
-    rule.onNodeWithText("Fuerte").performClick()
+    open(title(ticket))
+    rule.onNodeWithContentDescription(str(R.string.page_number, 1)).performClick()
+    waitForText(str(R.string.enhance))
+    rule.onNodeWithText(str(R.string.enhance)).performClick()
+    waitForText(str(R.string.enhance_hold_hint))
+    rule.onNodeWithText(str(R.string.enhance_gray)).performClick()
+    rule.onNodeWithText(str(R.string.strength_strong)).performClick()
     Thread.sleep(3_000)
     rule.waitForIdle()
     shoot("4-rescatar")
@@ -184,94 +322,64 @@ class StoreScreenshots {
     back()
     back()
 
-    open("Contrato Casa")
-    rule.onNodeWithContentDescription("Página 1").performClick()
-    waitForText("Editar")
+    open(title(contract))
+    rule.onNodeWithContentDescription(str(R.string.page_number, 1)).performClick()
+    waitForText(str(R.string.edit))
     Thread.sleep(1_000)
     // Not for the listing, only to look at: these screens need a real page.
     shoot("x-pagina")
-    rule.onNodeWithText("Firmar").performClick()
-    waitForText("Dibuja")
+    rule.onNodeWithText(str(R.string.sign)).performClick()
+    waitForText(str(R.string.signature_pad_title))
     shoot("x-firmar")
     back()
-    waitForText("Editar")
-    rule.onNodeWithText("Editar").performClick()
-    waitForText("Marcador")
+    waitForText(str(R.string.edit))
+    rule.onNodeWithText(str(R.string.edit)).performClick()
+    waitForText(str(R.string.tool_marker))
     Thread.sleep(1_500)
     rule.waitForIdle()
     val table = rule.onNodeWithTag("edit_page")
     table.performTouchInput { drag(0.385f, 0.635f, 0.895f, 0.635f) }
-    rule.onNodeWithText("Tapar").performClick()
+    rule.onNodeWithText(str(R.string.tool_cover)).performClick()
     table.performTouchInput { drag(0.342f, 0.25f, 0.68f, 0.275f) }
     rule.waitForIdle()
     shoot("5-editar")
     // Leaves without saving.
     back()
-    waitForText("¿Salir sin guardar?")
-    rule.onNodeWithText("Salir").performClick()
+    waitForText(str(R.string.discard_title))
+    rule.onNodeWithText(str(R.string.discard)).performClick()
     back()
     back()
 
-    open("Constancia Fiscal Dic 2026")
-    rule.onNodeWithText("Texto").performClick()
-    waitForText("Datos encontrados")
+    open(title(tax))
+    rule.onNodeWithText(str(R.string.text)).performClick()
+    waitForText(str(R.string.found_data))
     shoot("6-datos")
     back()
     back()
-    rule.onNodeWithTag("library").performScrollToNode(hasText("Ver todo"))
-    rule.onNodeWithText("Ver todo").performClick()
-    waitForText("Escaneo por lotes")
+    rule.onNodeWithTag("library").performScrollToNode(hasText(str(R.string.see_all_tools)))
+    rule.onNodeWithTag("portal").performClick()
+    waitForText(str(R.string.portal_source))
+    shoot("x-portal")
+    // The panel is a window of its own, which the activity's back doesn't reach.
+    rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
+    rule.waitUntil(5_000) { rule.onAllNodes(hasText(str(R.string.portal_source))).fetchSemanticsNodes().isEmpty() }
+    rule.onNodeWithText(str(R.string.see_all_tools)).performClick()
+    waitForText(str(R.string.batch_scan))
     shoot("x-herramientas")
     back()
-    rule.onNodeWithContentDescription("Ajustes").performClick()
-    waitForText("Candado")
+    rule.onNodeWithContentDescription(str(R.string.settings)).performClick()
+    waitForText("Português")
     shoot("x-ajustes")
     back()
     flow.app.pro.active = false
-    waitForText("INE Dic 2026")
+    waitForText(title(id))
     shoot("x-inicio-gratis")
     rule.onNodeWithText("Pro").performClick()
-    waitForText("Ya soy Pro")
+    waitForText(str(R.string.pro_restore_purchase))
     shoot("x-pro")
 
-    // The same screens in the other languages, to look at.
-    flow.app.pro.active = true
-    for ((language, texts) in
-      listOf(
-        AppLanguage.ENGLISH to listOf("What do you need to get done?", "Settings", "Page 1", "Crop"),
-        AppLanguage.PORTUGUESE to listOf("O que você precisa resolver?", "Configurações", "Página 1", "Recortar"),
-      )) {
-      back()
-      flow.container.settings.update { it.copy(language = language) }
-      waitForText(texts[0])
-      val name = language.name.take(2).lowercase()
-      shoot("$name-inicio")
-      rule.onNodeWithContentDescription(texts[1]).performClick()
-      waitForText("Português")
-      shoot("$name-ajustes")
-      back()
-      waitForText(texts[0])
-      open("Comprobante Domicilio")
-      shoot("$name-documento")
-      rule.onNodeWithContentDescription(texts[2]).performClick()
-      waitForText(texts[3])
-      shoot("$name-pagina")
-      rule.onNodeWithText(texts[3]).performClick()
-      Thread.sleep(1_500)
-      shoot("$name-recortar")
-      back()
-      back()
-      back()
-      flow.app.pro.active = false
-      waitForText(texts[0])
-      rule.onNodeWithText("Pro").performClick()
-      rule.waitForIdle()
-      shoot("$name-pro")
-      flow.app.pro.active = true
-    }
-
     // A before/after pair for the listing: a page photographed on a table, and what the app saves.
-    val photo = onTable(paper("RECIBO DE SERVICIO", 4))
+    val photo = onTable(paper(sample.titles[3], 4))
     val clean = PageMaker.auto(photo, "", crop = true, clean = true, maxSide = 2400)!!.first
     File(dir, "antes.png").outputStream().use { photo.compress(Bitmap.CompressFormat.PNG, 100, it) }
     File(dir, "despues.png").outputStream().use { clean.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -334,10 +442,10 @@ class StoreScreenshots {
     val line = Paint().apply { color = if (photo) ink else Color.rgb(190, 190, 200); strokeWidth = 3f }
     c.drawRect(90f, 90f, 260f, 260f, Paint().apply { color = accent; alpha = if (photo) 60 else 40 })
     c.drawText(title, 300f, 160f, bold)
-    c.drawText("Folio ${48210 + seed * 731}  ·  Fecha 0${seed % 9 + 1}/12/2026", 300f, 220f, text)
+    c.drawText(sample.folio.format(48210 + seed * 731, seed % 9 + 1), 300f, 220f, text)
     var y = 360f
-    val labels = listOf("Nombre", "Domicilio", "Periodo", "Referencia")
-    val values = listOf("JUAN PÉREZ GARCÍA", "AV. JUÁREZ 120, COL. CENTRO", "NOVIEMBRE 2026", "0045-${seed}${seed}81-77")
+    val labels = sample.labels
+    val values = sample.values + "0045-${seed}${seed}81-77"
     for (i in labels.indices) {
       c.drawText(labels[i], 100f, y, text)
       c.drawText(values[i], 420f, y, text)
@@ -346,16 +454,15 @@ class StoreScreenshots {
     y += 40f
     c.drawLine(90f, y, w - 90f, y, line)
     y += 60f
-    val items = listOf("Cargo fijo", "Consumo del periodo", "Servicio adicional", "Ajuste", "IVA 16%", "Pago anterior", "Saldo a favor")
-    for ((i, item) in items.withIndex()) {
+    for ((i, item) in sample.items.withIndex()) {
       c.drawText(item, 100f, y, text)
-      val amount = "$" + String.format(java.util.Locale.US, "%,.2f", 85.5 + (i * 173.25 + seed * 61.0) % 1900)
+      val amount = formatMoney((85.5 + (i * 173.25 + seed * 61.0) % 1900).toBigDecimal(), AppLanguage.current)
       c.drawText(amount, w - 100f - text.measureText(amount), y, text)
       y += 58f
     }
     c.drawLine(90f, y, w - 90f, y, line)
     y += 70f
-    val total = "TOTAL A PAGAR  $1,248.00"
+    val total = sample.total
     c.drawText(total, w - 100f - bold.measureText(total), y, bold)
     y += 140f
     for (i in 0 until 10) {
@@ -368,7 +475,7 @@ class StoreScreenshots {
   /** A made-up ID card, front or back. */
   private fun idCard(front: Boolean): Bitmap {
     val w = 1012
-    val h = 638
+    val h = sample.cardHeight
     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val c = Canvas(bitmap)
     c.drawColor(Color.rgb(60, 60, 66))
@@ -377,13 +484,12 @@ class StoreScreenshots {
     val dark = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 40, 50); textSize = 34f }
     val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(110, 110, 120); textSize = 24f }
     if (front) {
-      c.drawText("CREDENCIAL DE IDENTIFICACIÓN", 60f, 80f, dark.apply { typeface = Typeface.DEFAULT_BOLD })
+      c.drawText(sample.titles[4], 60f, 80f, dark.apply { typeface = Typeface.DEFAULT_BOLD })
       c.drawRoundRect(RectF(60f, 130f, 300f, 450f), 18f, 18f, Paint().apply { color = Color.rgb(170, 180, 200) })
       c.drawCircle(180f, 250f, 70f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(120, 130, 155) })
       c.drawRoundRect(RectF(90f, 330f, 270f, 450f), 60f, 60f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(120, 130, 155) })
-      val rows = listOf("NOMBRE" to "MARÍA FERNANDA LÓPEZ RUIZ", "DOMICILIO" to "C. HIDALGO 45, COL. CENTRO", "FECHA DE NACIMIENTO" to "14/03/1990", "VIGENCIA" to "2031")
       var y = 160f
-      for ((label, value) in rows) {
+      for ((label, value) in sample.card) {
         c.drawText(label, 340f, y, small)
         c.drawText(value, 340f, y + 40f, dark.apply { typeface = Typeface.DEFAULT; textSize = 30f })
         y += 100f
@@ -391,7 +497,7 @@ class StoreScreenshots {
     } else {
       for (i in 0 until 3) c.drawRect(60f, 380f + i * 60f, w - 60f, 410f + i * 60f, Paint().apply { color = Color.rgb(150, 150, 165) })
       c.drawRect(60f, 80f, 330f, 330f, Paint().apply { color = Color.rgb(50, 50, 60) })
-      c.drawText("Firma", 420f, 200f, small)
+      c.drawText(sample.signature, 420f, 200f, small)
       c.drawLine(420f, 260f, 900f, 260f, Paint().apply { color = Color.rgb(90, 90, 100); strokeWidth = 3f })
     }
     return bitmap

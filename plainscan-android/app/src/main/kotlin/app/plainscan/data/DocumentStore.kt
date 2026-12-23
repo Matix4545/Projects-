@@ -115,7 +115,14 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
    * page (A4 with [a4]), like a photocopier's ID-copy mode. With [crop], the card is cut out of
    * whatever is around it in each photo.
    */
-  suspend fun createIdCard(front: Uri, back: Uri?, name: String, a4: Boolean, crop: Boolean = false): ScanDocument =
+  suspend fun createIdCard(
+    front: Uri,
+    back: Uri?,
+    name: String,
+    a4: Boolean,
+    crop: Boolean = false,
+    format: CardFormat = CardFormat.CARD,
+  ): ScanDocument =
     withContext(Dispatchers.IO) {
       val id = UUID.randomUUID().toString()
       val dir = File(root, id).apply { mkdirs() }
@@ -131,6 +138,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
             a4 = a4,
             frontOutline = if (crop) findCard(dir, frontPage) else null,
             backOutline = if (crop && backPage != null) findCard(dir, backPage) else null,
+            format = format,
           )
         val sheet = composeSheet(dir, card)
         val now = System.currentTimeMillis()
@@ -599,8 +607,8 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
     }
     val front = side(card.front, card.frontOutline)
     val back = card.back?.let { side(it, card.backOutline) }
-    val date = SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).format(Date())
-    val sheet = IdCardSheet.compose(front, back, card.a4, card.watermark, date)
+    val date = SimpleDateFormat(if (AppLanguage.country == "US") "MM/dd/yyyy" else "dd/MM/yyyy", Locale.ROOT).format(Date())
+    val sheet = IdCardSheet.compose(front, back, card.a4, card.watermark, date, card.format)
     val name = newPageName()
     writePage(File(dir, name), sheet)
     sheet.recycle()
@@ -683,6 +691,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
               sheet = it.getString("sheet"),
               watermark = it.optString("watermark").takeIf(String::isNotEmpty),
               a4 = it.optBoolean("a4"),
+              format = runCatching { CardFormat.valueOf(it.optString("format")) }.getOrDefault(CardFormat.CARD),
               frontOutline = it.optJSONObject("frontOutline")?.let(::readOutline),
               backOutline = it.optJSONObject("backOutline")?.let(::readOutline),
             )
@@ -736,6 +745,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
           .put("sheet", card.sheet)
           .put("watermark", card.watermark ?: "")
           .put("a4", card.a4)
+          .put("format", card.format.name)
           .put("frontOutline", card.frontOutline?.let(::writeOutline))
           .put("backOutline", card.backOutline?.let(::writeOutline)),
       )

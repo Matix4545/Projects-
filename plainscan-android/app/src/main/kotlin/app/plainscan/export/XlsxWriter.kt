@@ -20,7 +20,7 @@ object XlsxWriter {
 
   data class Whole(val number: Long) : Value
 
-  /** A date as Excel counts days (see [app.plainscan.statement.Day.excelSerial]), shown as dd/mm/yyyy. */
+  /** A date as Excel counts days (see [app.plainscan.statement.Day.excelSerial]), shown as dd/mm/yyyy or mm/dd/yyyy. */
   data class Date(val serial: Long) : Value
 
   /** The sum of rows [fromRow]..[toRow] (from 1) of this column, with its value worked out already. */
@@ -32,7 +32,8 @@ object XlsxWriter {
    */
   class Sheet(val name: String, val widths: List<Int>, val rows: List<List<Value?>>, val heading: Boolean)
 
-  fun write(out: OutputStream, title: String, sheets: List<Sheet>) {
+  /** Dates are shown as mm/dd/yyyy with [monthFirst], and otherwise as dd/mm/yyyy. */
+  fun write(out: OutputStream, title: String, sheets: List<Sheet>, monthFirst: Boolean = false) {
     val strings = LinkedHashMap<String, Int>()
     fun stringIndex(s: String) = strings.getOrPut(s) { strings.size }
     val sheetXml = sheets.map { sheet(it, ::stringIndex) }
@@ -43,7 +44,7 @@ object XlsxWriter {
     files += "docProps/core.xml" to OfficeFiles.coreProperties(title)
     files += "xl/workbook.xml" to workbook(sheets)
     files += "xl/_rels/workbook.xml.rels" to workbookRels(sheets.size)
-    files += "xl/styles.xml" to STYLES
+    files += "xl/styles.xml" to styles(if (monthFirst) "mm/dd/yyyy" else "dd/mm/yyyy")
     files += "xl/sharedStrings.xml" to sharedStrings(strings.keys)
     sheetXml.forEachIndexed { i, xml -> files += "xl/worksheets/sheet${i + 1}.xml" to xml }
     OfficeFiles.zip(out, files)
@@ -201,10 +202,10 @@ object XlsxWriter {
   private const val S_BOLD = 4
   private const val S_MONEY_BOLD = 5
 
-  private val STYLES =
+  private fun styles(dates: String) =
     XML_HEADER +
       "<styleSheet xmlns=\"$MAIN_NS\">" +
-      "<numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"dd/mm/yyyy\"/><numFmt numFmtId=\"165\" formatCode=\"#,##0.00\"/></numFmts>" +
+      "<numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"$dates\"/><numFmt numFmtId=\"165\" formatCode=\"#,##0.00\"/></numFmts>" +
       "<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/></font>" +
       "<font><b/><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/></font></fonts>" +
       "<fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>" +

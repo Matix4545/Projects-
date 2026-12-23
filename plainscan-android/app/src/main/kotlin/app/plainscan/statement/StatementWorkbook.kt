@@ -17,7 +17,8 @@ import java.io.OutputStream
  * headings are in the app's language.
  */
 object StatementWorkbook {
-  fun write(out: OutputStream, statement: Statement, title: String) = XlsxWriter.write(out, title, sheets(statement))
+  fun write(out: OutputStream, statement: Statement, title: String) = 
+    XlsxWriter.write(out, title, sheets(statement), monthFirst = AppLanguage.current == AppLanguage.ENGLISH && AppLanguage.country == "US")
 
   internal fun sheets(statement: Statement, language: AppLanguage = AppLanguage.current): List<Sheet> {
     val words =
@@ -79,7 +80,7 @@ object StatementWorkbook {
   private val ENGLISH =
     Words(
       movements = "Transactions",
-      headings = listOf("Date", "Description", "Reference", "Charge", "Credit", "Balance", "Page", "Check"),
+      headings = listOf("Date", "Description", "Reference", "Debit", "Credit", "Balance", "Page", "Check"),
       check = "Check",
       summary = "Summary",
       bank = "Bank",
@@ -90,11 +91,11 @@ object StatementWorkbook {
       from = "From",
       to = "To",
       toCheck = "To check",
-      totalCharges = "Total charges",
+      totalCharges = "Total debits",
       totalCredits = "Total credits",
       addsUp = "Adds up?",
-      cannotTell = "The opening and closing balances weren't found, so it couldn't be checked.",
-      checkHeadings = listOf("Statement", "Opening balance", "Charges", "Credits", "Closing balance", "Difference", "Adds up?"),
+      cannotTell = "The beginning and ending balances weren't found, so it couldn't be checked.",
+      checkHeadings = listOf("Statement", "Beginning balance", "Debits", "Credits", "Ending balance", "Difference", "Adds up?"),
       yes = "Yes",
       no = "No",
       note = "Read from a scan with EscaneaYA. Compare it with the original before using it.",

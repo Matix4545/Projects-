@@ -42,9 +42,31 @@ fun formatDay(day: Day): String =
 fun formatDayShort(day: Day): String =
   if (AppLanguage.current == AppLanguage.ENGLISH) "${month(day)} ${day.day}" else "${day.day} ${month(day)}"
 
-/** "$1,284.00", as amounts are written in Mexico. */
-fun formatMoney(amount: BigDecimal): String =
-  (if (amount.signum() < 0) "−$" else "$") + DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US)).format(amount.abs())
+/** Spanish-speaking countries that write 1.284,00, and those whose money isn't written with "$". */
+private val COMMA_DECIMALS = setOf("AR", "BO", "CL", "CO", "CR", "EC", "ES", "PY", "UY", "VE")
+private val NOT_DOLLAR_SIGN = setOf("BO", "CR", "ES", "GT", "HN", "NI", "PE", "PY", "VE")
+
+/** Where amounts have no cents. */
+private val NO_CENTS = setOf("CL", "PY")
+
+/**
+ * [amount] from a paper in [language], as written in Brazil ("R$ 1.284,00"), the United States
+ * ("$1,284.00") or the Spanish-speaking [country]. The paper could be in another currency than
+ * the country's, so no other symbol is guessed: Peru gets "1,284.00".
+ */
+fun formatMoney(amount: BigDecimal, language: AppLanguage = AppLanguage.SPANISH, country: String = AppLanguage.country): String {
+  val brazil = language == AppLanguage.PORTUGUESE
+  val local = country.takeIf { language == AppLanguage.SPANISH }
+  val symbols = DecimalFormatSymbols(Locale.US)
+  if (brazil || local in COMMA_DECIMALS) {
+    symbols.groupingSeparator = '.'
+    symbols.decimalSeparator = ','
+  }
+  val sign = if (amount.signum() < 0) "−" else ""
+  val currency = if (brazil) "R$\u00A0" else if (local in NOT_DOLLAR_SIGN) "" else "$"
+  val whole = local in NO_CENTS && amount.stripTrailingZeros().scale() <= 0
+  return sign + currency + DecimalFormat(if (whole) "#,##0" else "#,##0.00", symbols).format(amount.abs())
+}
 
 @Composable
 fun pagesLabel(count: Int): String = pluralStringResource(R.plurals.pages, count, count)

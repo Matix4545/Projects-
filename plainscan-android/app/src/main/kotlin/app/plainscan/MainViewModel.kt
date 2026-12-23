@@ -3,6 +3,8 @@ package app.plainscan
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.plainscan.data.AppLanguage
+import app.plainscan.data.CardFormat
 import app.plainscan.data.DocNames
 import app.plainscan.data.ExportSize
 import app.plainscan.data.Paper
@@ -67,8 +69,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     val now = System.currentTimeMillis()
     when (purpose) {
       ScanPurpose.EACH_PAGE -> if (pages.size > 1) saveEachPage(pages) else saveScan(pages, ScanPurpose.DOCUMENT)
-      ScanPurpose.ID_CARD -> save(purpose) { container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed(Paper.ID_CARD, now), a4, crop) }
-      ScanPurpose.PASSPORT -> save(purpose) { container.store.createIdCard(pages[0], null, DocNames.typed(Paper.PASSPORT, now), a4, crop) }
+      ScanPurpose.ID_CARD -> save(purpose) { container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed(Paper.ID_CARD, now), a4, crop, idFormat) }
+      ScanPurpose.PASSPORT -> save(purpose) { container.store.createIdCard(pages[0], null, DocNames.typed(Paper.PASSPORT, now), a4, crop, CardFormat.PASSPORT) }
       ScanPurpose.STATEMENT -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.STATEMENT, now), enhance = enhance, crop = crop) }
       // Restoring starts from the photo itself, not from a page that was cleaned up already.
       ScanPurpose.RESTORE -> save(purpose) { container.store.create(pages, DocNames.scan(now), crop = crop) }
@@ -156,8 +158,17 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
   private val crop: Boolean
     get() = container.settings.current.autoCrop
 
+  /** The sheet an ID is laid out on: the one picked in Settings, or the one used in the country. */
   private val a4: Boolean
-    get() = container.settings.current.paperSize == PaperSize.A4
+    get() =
+      when (container.settings.current.paperSize) {
+        PaperSize.A4 -> true
+        PaperSize.LETTER -> false
+        PaperSize.FIT -> AppLanguage.printsOnA4
+      }
+
+  private val idFormat: CardFormat
+    get() = if (AppLanguage.country == "BR") CardFormat.BRAZIL else CardFormat.CARD
 
   /** The PDF to share, at the size the user last picked. */
   private suspend fun exportForSharing(doc: ScanDocument): File =

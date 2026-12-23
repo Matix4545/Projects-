@@ -1,0 +1,75 @@
+# Ficha de Google Play para Estados Unidos (en-US)
+
+Texto listo para copiar en Play Console → Ficha principal → **Administrar traducciones** →
+**Inglés (Estados Unidos) – en-US**. También la ve quien use el celular en otro inglés. Aquí el orden
+cambia: primero el estado de cuenta a Excel y el recorte, y después la copia de la identificación,
+que en EE. UU. se pide menos.
+
+## Nombre de la app (máx. 30 caracteres)
+
+```
+EscaneaYA: Paperwork, ID & PDF
+```
+
+## Descripción breve (máx. 80 caracteres)
+
+```
+Get paperwork done: bank statements to Excel, small PDFs, ID copies. PDF scanner
+```
+
+## Descripción completa (máx. 4000 caracteres)
+
+```
+Get paperwork done from your phone. EscaneaYA doesn’t just scan: it gets your papers ready the way they’re asked for.
+
+★ YOUR BANK STATEMENT IN EXCEL: scan it or import the bank’s PDF. Transactions come out in columns (date, description, reference, debit, credit and balance) with totals. The app checks that everything adds up to the ending balance and marks the lines worth a second look.
+★ PDFS SMALL ENOUGH TO UPLOAD: under 2 MB, with the text still readable. Scan the paper or pick a PDF that is too heavy for the form.
+★ AN ID COPY, READY TO HAND IN: both sides of your driver’s license or ID on one letter-size page, at real size. With a “For verification only” mark and the date, so it’s clear what the copy is for.
+
+These three are part of EscaneaYA Pro, the optional subscription. Scanning and sending your PDF is free.
+
+FREE, WITH NO PAGE LIMIT
+★ Automatic crop: finds the edges of the page, removes the table and straightens it, even if the photo is crooked or the paper was folded. You can move the corners yourself.
+★ Even white background, no shadows or yellowed paper, and sharp text.
+★ One page or twenty in a row, in a single PDF.
+★ Clear names: Electric_Bill_Dec2026.pdf instead of Scan_20261215_001. It recognizes bills, receipts, tax forms, leases, statements and more.
+★ Share the PDF by email, text or WhatsApp, save it or print it.
+★ No ads, no watermark and no account.
+
+MORE WITH ESCANEAYA PRO
+★ PASSPORT page at real size on one sheet.
+★ RESCUE OLD RECEIPTS: darkens faded ink on receipts and pale copies. It only lightens and darkens what is already in the photo; it never makes up letters or numbers.
+★ EDIT PAGES: marker, pen, text, hide private details for good and clean stains.
+★ SIGN with your finger and place the signature where it’s needed.
+★ COPY ROUTING NUMBERS AND EINs with a tap. Routing numbers are only shown when their check digit is right.
+★ IMPORT PDFS AND PHOTOS, merge documents into one file and split them by page.
+★ CONVERT to Word or JPG, and search inside the text of your documents.
+★ LOCK: open the app with your fingerprint, face or phone PIN.
+
+IN ENGLISH, SPANISH AND PORTUGUESE
+The app follows your phone’s language, or you pick another in Settings. It reads bank statements in all three.
+
+REAL PRIVACY
+Everything is processed on your phone. EscaneaYA doesn’t even have permission to use the internet: no account, no ads and no advertising trackers. Your documents only leave your phone when you share them.
+
+ABOUT THE SUBSCRIPTION
+EscaneaYA Pro is optional, monthly or yearly. The price is shown in the app before you pay. Google Play handles the payment, and the subscription renews by itself until you cancel it in Google Play → Payments & subscriptions. If you cancel, your documents stay on your phone.
+
+EscaneaYA is an independent app. It isn’t affiliated with the IRS, any DMV, any bank or any government agency, and it doesn’t give tax or legal advice. It gets your documents ready; you submit them on the official site or at the office.
+
+Requires Android 7.0 or later with Google Play Services.
+```
+
+## Imágenes
+
+En `docs/play/en-US/`: `captura-1.png` a `captura-8.png`, en ese orden, y
+`grafico-destacado-1024x500.png`.
+
+1. «Get paperwork done from your phone» (inicio)
+2. «Your bank statement in Excel»
+3. «Crops and straightens itself» (antes y después)
+4. «PDFs small enough to upload»
+5. «An ID copy, ready to hand in»
+6. «Old receipts, readable again»
+7. «Hide private details before you send»
+8. «Copy routing numbers and EINs»

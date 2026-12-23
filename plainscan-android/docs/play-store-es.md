@@ -1,7 +1,10 @@
 # Ficha de Google Play (español, México y Latinoamérica)
 
 Texto listo para copiar en Play Console → Presencia en la tienda → Ficha principal.
-Idioma de la ficha: **Español (Latinoamérica) – es-419**. Puedes añadir también **es-MX** con el mismo texto.
+Idioma de la ficha: **Español (Latinoamérica) – es-419**. Esta es la de México. Para los demás países
+de habla hispana hay una variante [al final](#variante-para-el-resto-de-latinoamérica); para Brasil,
+[`play-store-pt-BR.md`](play-store-pt-BR.md), y para Estados Unidos,
+[`play-store-en-US.md`](play-store-en-US.md).
 
 La idea de la ficha: se vende como **«resuelve tu trámite»**, no como otro escáner. El celular ya
 escanea gratis; la copia de la INE lista para entregar, el PDF del tamaño que piden los portales y
@@ -26,7 +29,7 @@ Resuelve tu trámite: INE lista, PDF para portales y banco a Excel. Escáner PDF
 ```
 Resuelve tu trámite desde el celular. EscaneaYA no solo escanea: deja tus papeles como te los piden.
 
-★ TU INE LISTA PARA ENTREGAR: frente y vuelta en una sola hoja, al tamaño real de la credencial, como la copia de una papelería. Con la marca «Solo para trámite» y la fecha, para que la copia no sirva para otra cosa.
+★ TU INE LISTA PARA ENTREGAR: frente y vuelta en una sola hoja, al tamaño real de la credencial, como la copia de una papelería. Con la marca «Solo para trámite» y la fecha, para que quede claro para qué es la copia.
 ★ EL PDF DEL TAMAÑO QUE PIDEN LOS PORTALES: menos de 2 MB, con el texto legible. Escanea la hoja o elige un PDF que pesa de más.
 ★ TU ESTADO DE CUENTA EN EXCEL: escanéalo o importa el PDF del banco. Los movimientos salen en columnas (fecha, descripción, referencia, cargo, abono y saldo) con totales. La app comprueba que todo cuadre con el saldo final y marca los renglones que conviene revisar.
 
@@ -51,7 +54,7 @@ MÁS CON ESCANEAYA PRO
 ★ CANDADO: abre la app con tu huella, tu rostro o el PIN del celular.
 
 EN ESPAÑOL, INGLÉS Y PORTUGUÉS
-La app sigue el idioma de tu celular, o eliges otro en Ajustes. Los estados de cuenta se leen en español.
+La app sigue el idioma de tu celular, o eliges otro en Ajustes. Lee estados de cuenta en los tres idiomas.
 
 PRIVACIDAD DE VERDAD
 Todo se procesa en tu celular. EscaneaYA ni siquiera tiene permiso para usar internet: sin cuenta, sin anuncios y sin rastreadores de publicidad. Tus documentos solo salen de tu celular cuando tú los compartes.
@@ -82,13 +85,13 @@ las dos primeras.
 
 ## Capturas de pantalla (teléfono, 1080 × 1920)
 
-Listas en `docs/play/`, en este orden. Se generan con documentos inventados:
+Listas en `docs/play/es-419/`, en este orden. Se generan con documentos inventados:
 `./gradlew :app:testDebugUnitTest --tests '*StoreScreenshots*' -PscreenshotsDir=<carpeta>` y luego
 `python3 tools/frame_listing.py <carpeta> docs/play-store-icon-512.png docs/play`.
 
 1. `captura-1.png`: «Resuelve tu trámite desde el celular» (inicio)
 2. `captura-2.png`: «Tu INE lista para entregar» (con la marca «Solo para trámite»)
-3. `captura-3.png`: «El PDF que sí acepta el portal» (tamaño «SAT / IMSS», menos de 2 MB)
+3. `captura-3.png`: «El PDF del tamaño que pide el portal» (tamaño «SAT / IMSS», menos de 2 MB)
 4. `captura-4.png`: «Tu estado de cuenta en Excel» (movimientos y «Cuadra al centavo»)
 5. `captura-5.png`: «Recorta y endereza sola» (antes y después de un recibo sobre la mesa)
 6. `captura-6.png`: «Recibos viejos, otra vez legibles» (Mejorar página en B/N Fuerte)
@@ -99,7 +102,7 @@ Las que muestran funciones de pago llevan la etiqueta «Con EscaneaYA Pro», com
 
 ## Gráfico destacado
 
-`docs/play/grafico-destacado-1024x500.png` (1024 × 500): ícono, nombre, «Resuelve tu
+`docs/play/es-419/grafico-destacado-1024x500.png` (1024 × 500): ícono, nombre, «Resuelve tu
 trámite desde el celular» y el antes y después.
 
 ## Ícono de alta resolución
@@ -132,6 +135,33 @@ Paso a paso completo en [`publicar-en-play.md`](publicar-en-play.md).
 3. «Nunca más copies tu CURP letra por letra»: tocar la CURP y pegarla en un formulario.
 4. «Contador: deja de capturar estados de cuenta a mano»: importar el PDF, ver «Cuadra al centavo»
    y abrir el Excel.
+
+## Variante para el resto de Latinoamérica
+
+En Colombia, Argentina, Chile o Perú nadie sabe qué es la INE. Play deja mostrar otra ficha según el
+país: **Presencia en la tienda → Fichas personalizadas → Crear**, elige los países de habla hispana
+menos México, idioma **es-419**, y usa las imágenes de `docs/play/latam/`. La app hace lo mismo sola:
+en un celular de esos países dice «cédula o DNI» en lugar de INE.
+
+Nombre:
+
+```
+EscaneaYA: Trámites, DNI y PDF
+```
+
+Descripción breve:
+
+```
+Resuelve tu trámite: cédula o DNI, PDF para portales y banco a Excel. Escáner.
+```
+
+Descripción completa: la misma de México con estos tres cambios.
+
+| En la de México | Aquí |
+| --- | --- |
+| El punto «TU INE LISTA PARA ENTREGAR» | `★ TU CÉDULA O DNI PARA ENTREGAR: los dos lados en una sola hoja, al tamaño real, como una fotocopia. Con la marca «Solo para trámite» y la fecha, para que quede claro para qué es la copia.` |
+| El punto «COPIA TU CURP, RFC Y CLABE» | `★ COPIA TU RUT, NIT, RUC O CUIT con un toque. Solo muestra números que pasan la validación del dígito verificador.` |
+| «no está afiliada al INE, al SAT, al IMSS, a ningún banco…» | `no está afiliada a ningún registro civil, autoridad tributaria, banco ni dependencia de gobierno.` |
 
 ## Gratis y Pro
 

@@ -108,11 +108,11 @@
     </plurals>
 
     <!-- ID card -->
-    <string name="id_card_tool">ID card</string>
-    <string name="id_card_tool_body">Scan the front and the back: they go together on one letter-size page, at the card’s real size.</string>
+    <string name="id_card_tool">ID or driver’s license</string>
+    <string name="id_card_tool_body">Scan the front and the back: they go together on one page, at the card’s real size.</string>
     <string name="tools_documents">Documents</string>
-    <string name="watermark">“For this procedure only” mark</string>
-    <string name="watermark_default">FOR THIS PROCEDURE ONLY</string>
+    <string name="watermark">“For verification only” mark</string>
+    <string name="watermark_default">FOR VERIFICATION ONLY</string>
     <string name="watermark_edit">Edit the text of the mark</string>
     <string name="watermark_text">Text of the mark</string>
     <string name="watermark_text_hint">Today’s date is added for you.</string>
@@ -122,10 +122,10 @@
     <string name="compressing">Compressing…</string>
     <string name="size_original">Original</string>
     <string name="size_original_body">Full quality · %1$s</string>
-    <string name="size_portal">Upload portals</string>
+    <string name="size_portal">Upload forms</string>
     <string name="size_portal_body">Under 2 MB, with the text still readable</string>
     <string name="size_chat">Email / WhatsApp</string>
-    <string name="size_portal_short">Portals</string>
+    <string name="size_portal_short">Uploads</string>
     <string name="size_chat_short">Email</string>
     <string name="size_chat_body">Under 1 MB</string>
     <string name="compressed_to">PDF compressed to %1$s</string>
@@ -207,11 +207,11 @@
     <string name="home_question">What do you need to get done?</string>
     <string name="see_all_tools">See all</string>
     <string name="errand_id_card">ID copy, ready to hand in</string>
-    <string name="errand_statement">Bank statement to Excel</string>
+    <string name="errand_statement">Statement to Excel</string>
     <string name="errand_restore">Rescue a receipt</string>
-    <string name="errand_portal">PDF for upload portals</string>
+    <string name="errand_portal">PDF for upload forms</string>
     <string name="portal_source">A PDF to upload</string>
-    <string name="portal_source_body">It comes out under 2 MB, the limit on most government and school portals. Scan the paper, or pick a PDF that is too heavy.</string>
+    <string name="portal_source_body">It comes out under 2 MB, a limit many government, school and job sites set. Scan the paper, or pick a PDF that is too heavy.</string>
     <string name="portal_scan">Scan pages</string>
     <string name="portal_pick">Pick a PDF or photos</string>
     <string name="your_documents">Your documents</string>
@@ -242,7 +242,7 @@
     <string name="passport_tool">Passport</string>
     <string name="passport_tool_body">The page with your details, at real size on a sheet ready to print.</string>
     <string name="statement_tool">Bank statement to Excel</string>
-    <string name="statement_tool_body">Scan it or choose the bank’s PDF: date, description, charge, credit and balance in columns. For statements in Spanish.</string>
+    <string name="statement_tool_body">Scan it or choose the bank’s PDF: date, description, debit, credit and balance in columns.</string>
     <string name="restore_tool">Rescue a faded receipt</string>
     <string name="restore_tool_body">Darkens faded ink and cleans the background of old receipts and papers.</string>
     <string name="import_tool">Import PDF or photos</string>
@@ -265,7 +265,7 @@
     <!-- Bank statement -->
     <string name="statement_title">Bank statement to Excel</string>
     <string name="statement_source">Your bank statement</string>
-    <string name="statement_source_body">The PDF your bank sends reads better than a photo. If you only have it on paper, scan every sheet. For now it reads statements in Spanish.</string>
+    <string name="statement_source_body">The PDF your bank sends reads better than a photo. If you only have it on paper, scan every sheet. It reads statements in English, Spanish and Portuguese.</string>
     <string name="statement_pick">Choose PDF or photos</string>
     <string name="statement_scan">Scan the sheets</string>
     <string name="statement_preparing">Getting ready…</string>
@@ -277,16 +277,16 @@
     <string name="period_until">Up to %1$s</string>
     <string name="credit_card">Credit card</string>
     <string name="account">Account</string>
-    <string name="charges">Charges</string>
-    <string name="credits">Credits</string>
-    <string name="closing_balance">Closing balance</string>
+    <string name="charges">Money out</string>
+    <string name="credits">Money in</string>
+    <string name="closing_balance">Ending balance</string>
     <string name="show_all">All</string>
     <string name="show_check">To check</string>
     <string name="filter_count">%1$s %2$d</string>
     <string name="balance_ok">Adds up to the cent</string>
     <string name="balance_off">Off by %1$s</string>
     <string name="balance_unknown">I couldn’t check whether it adds up</string>
-    <string name="balance_unknown_body">I didn’t find the opening or the closing balance. Compare the totals with the bank’s.</string>
+    <string name="balance_unknown_body">I didn’t find the beginning or the ending balance. Compare the totals with the bank’s.</string>
     <string name="balance_off_body">A transaction is missing or an amount was misread. Start with the ones marked “Check”.</string>
     <string name="balance_line">%1$s − %2$s + %3$s = %4$s. The bank says %5$s.</string>
     <string name="balance_line_card">%1$s + %2$s − %3$s = %4$s. The bank says %5$s.</string>
@@ -348,15 +348,15 @@
     <string name="pro_name" translatable="false">EscaneaYA Pro</string>
     <string name="get_pro" translatable="false">Pro</string>
     <string name="see_pro">See EscaneaYA Pro</string>
-    <string name="pro_card_free">Statements to Excel, ID cards, signature, Word and more.</string>
+    <string name="pro_card_free">Statements to Excel, ID copies, signature, Word and more.</string>
     <string name="pro_card_active">It’s active. Thank you for supporting the app.</string>
     <string name="pro_headline">Everything your paperwork asks for, on your phone</string>
     <string name="pro_also">Also included</string>
     <string name="pro_free_note">Scanning and sending your PDF is still free: no watermark, no ads and no page limit.</string>
     <string name="pro_statement">Bank statements to Excel</string>
-    <string name="pro_statement_body">Scan or import the bank’s PDF (statements in Spanish). Transactions come out in columns, with totals and a check that everything adds up.</string>
-    <string name="pro_id_card">ID card and passport</string>
-    <string name="pro_id_card_body">Front and back on one page, at real size, with a “For this procedure only” mark.</string>
+    <string name="pro_statement_body">Scan or import the bank’s PDF. Transactions come out in columns, with totals and a check that everything adds up.</string>
+    <string name="pro_id_card">ID, license and passport</string>
+    <string name="pro_id_card_body">Front and back on one page, at real size, with a “For verification only” mark.</string>
     <string name="pro_restore">Rescue old papers</string>
     <string name="pro_restore_body">Bring back faded receipts: choose color or B&amp;W and how strong the cleaning is.</string>
     <string name="pro_edit">Edit pages</string>
@@ -364,15 +364,15 @@
     <string name="pro_sign">Sign</string>
     <string name="pro_sign_body">Draw your signature once and place it wherever it’s needed.</string>
     <string name="pro_text">Text and details</string>
-    <string name="pro_text_body">Copy the text, the CURP, RFC or CLABE numbers, and search inside your documents.</string>
+    <string name="pro_text_body">Copy the text, or the routing number, EIN or other numbers it finds, and search inside your documents.</string>
     <string name="pro_convert">Word and JPG</string>
     <string name="pro_convert_body">Turn what you scanned into a Word document or into pictures.</string>
-    <string name="pro_light">Light PDFs for portals</string>
-    <string name="pro_light_body">Under 2 MB for upload portals, or under 1 MB for email.</string>
+    <string name="pro_light">Light PDFs for uploads</string>
+    <string name="pro_light_body">Under 2 MB for upload forms, or under 1 MB for email.</string>
     <string name="pro_import">Import PDFs and photos</string>
     <string name="pro_import_body">Bring files you already have and work on them as if you had scanned them.</string>
     <string name="pro_merge">Merge documents</string>
-    <string name="pro_merge_body">Put your ID, proof of address and contract in one PDF.</string>
+    <string name="pro_merge_body">Put your ID, proof of address and lease in one PDF.</string>
     <string name="pro_split">One document per page</string>
     <string name="pro_split_body">Scan a pile of receipts in one go and each is saved on its own.</string>
     <string name="pro_lock">App lock</string>
@@ -396,4 +396,15 @@
     <string name="pro_thanks">You have everything</string>
     <string name="pro_thanks_body">EscaneaYA Pro is active on this Google Play account.</string>
     <string name="pro_manage">Manage in Google Play</string>
+    <string name="data_boleto">Boleto payment code</string>
+    <string name="data_routing">Routing number</string>
+    <string name="data_cpf" translatable="false">CPF</string>
+    <string name="data_cnpj" translatable="false">CNPJ</string>
+    <string name="data_pis" translatable="false">PIS / NIS</string>
+    <string name="data_cuit" translatable="false">CUIT / CUIL</string>
+    <string name="data_rut" translatable="false">RUT</string>
+    <string name="data_ruc" translatable="false">RUC</string>
+    <string name="data_nit" translatable="false">NIT</string>
+    <string name="data_ein" translatable="false">EIN</string>
+    <string name="data_ssn" translatable="false">SSN</string>
 </resources>

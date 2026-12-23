@@ -64,10 +64,8 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
 
   /** [base] with its texts, dates and Material's built-in labels in the app's language. */
   fun localized(base: Context): Context {
-    val language = settings.current.language ?: AppLanguage.ofPhone(base)
-    AppLanguage.current = language
     val config = Configuration(base.resources.configuration)
-    config.setLocale(language.locale)
+    config.setLocale(AppLanguage.use(settings.current.language ?: AppLanguage.ofPhone(base), base))
     return base.createConfigurationContext(config)
   }
 

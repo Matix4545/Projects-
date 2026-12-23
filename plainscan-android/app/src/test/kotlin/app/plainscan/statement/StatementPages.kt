@@ -1,5 +1,6 @@
 package app.plainscan.statement
 
+import app.plainscan.data.AppLanguage
 import app.plainscan.ocr.OcrLine
 import app.plainscan.ocr.OcrWord
 import app.plainscan.ocr.PageReader
@@ -46,35 +47,67 @@ val SAMPLE_STATEMENT =
     ),
   )
 
-/** A fuller made-up month, for the screenshots on Google Play. */
-val STORE_STATEMENT: PageWords = run {
+/** A fuller made-up month as a bank of each place prints it, for the screenshots on Google Play. */
+fun storeStatement(language: AppLanguage, mexico: Boolean = true): PageWords {
   val opening = BigDecimal("18420.35")
   var balance = opening
-  val moves =
-    listOf(
-      Triple("02/NOV", "SPEI RECIBIDO CLIENTE NORTE", "24500.00"),
-      Triple("03/NOV", "RENTA LOCAL COMERCIAL", "-9800.00"),
-      Triple("05/NOV", "PAGO SERVICIO DE LUZ", "-1284.00"),
-      Triple("09/NOV", "PAPELERIA Y CONSUMIBLES", "-642.50"),
-      Triple("12/NOV", "DEPOSITO EN VENTANILLA", "7350.00"),
-      Triple("15/NOV", "NOMINA QUINCENAL", "-16400.00"),
-      Triple("19/NOV", "SPEI RECIBIDO CLIENTE SUR", "12800.00"),
-      Triple("22/NOV", "PAGO PROVISIONAL IMPUESTOS", "-3915.00"),
-      Triple("28/NOV", "COMISION MANEJO DE CUENTA", "-350.00"),
-    )
-  fun money(v: BigDecimal) = String.format(Locale.US, "%,.2f", v)
+  val amounts = listOf("24500.00", "-9800.00", "-1284.00", "-642.50", "7350.00", "-16400.00", "12800.00", "-3915.00", "-350.00")
+  val days = listOf(2, 3, 5, 9, 12, 15, 19, 22, 28)
+  fun money(v: BigDecimal): String {
+    val text = String.format(Locale.US, "%,.2f", v)
+    return if (language == AppLanguage.PORTUGUESE || language == AppLanguage.SPANISH && !mexico) text.map { if (it == ',') '.' else if (it == '.') ',' else it }.joinToString("") else text
+  }
+  val texts =
+    when (language) {
+      AppLanguage.SPANISH ->
+        listOf(
+          "SPEI RECIBIDO CLIENTE NORTE", "RENTA LOCAL COMERCIAL", "PAGO SERVICIO DE LUZ", "PAPELERIA Y CONSUMIBLES", "DEPOSITO EN VENTANILLA",
+          "NOMINA QUINCENAL", "SPEI RECIBIDO CLIENTE SUR", "PAGO PROVISIONAL IMPUESTOS", "COMISION MANEJO DE CUENTA",
+        ).map { if (mexico) it else it.replace("SPEI RECIBIDO", "TRANSFERENCIA DE").replace("RENTA", "ARRIENDO") }
+      AppLanguage.PORTUGUESE ->
+        listOf(
+          "PIX RECEBIDO CLIENTE NORTE", "ALUGUEL DA LOJA", "PAGTO CONTA DE LUZ", "PAPELARIA E MATERIAIS", "DEPOSITO EM DINHEIRO",
+          "FOLHA DE PAGAMENTO", "PIX RECEBIDO CLIENTE SUL", "PAGTO DAS SIMPLES NACIONAL", "TARIFA PACOTE DE SERVICOS",
+        )
+      AppLanguage.ENGLISH ->
+        listOf(
+          "ACH Credit Northside Client", "Shop Rent November", "Electric Company Payment", "Office Supplies", "Counter Deposit",
+          "Payroll Transfer", "ACH Credit Southside Client", "Estimated Tax Payment", "Monthly Service Fee",
+        )
+    }
+  val months = when (language) { AppLanguage.SPANISH -> "NOV"; AppLanguage.PORTUGUESE -> "11"; AppLanguage.ENGLISH -> "11" }
   val rows =
-    moves.mapIndexed { i, (date, text, amount) ->
-      val value = BigDecimal(amount)
+    texts.mapIndexed { i, text ->
+      val value = BigDecimal(amounts[i])
       balance += value
+      val day = "%02d".format(days[i])
+      val date = if (language == AppLanguage.ENGLISH) "$months/$day" else "$day/$months"
       listOf(l(60, date), l(400, text), l(1150, "00${4120 + i * 37}"), r(if (value.signum() < 0) 1650 else 1950, money(value.abs())), r(2400, money(balance)))
     }
-  statementPage(
-    listOf(l(60, "BANCO EJEMPLO"), l(1500, "ESTADO DE CUENTA")),
-    listOf(l(60, "PERIODO DEL 01/11/2026 AL 30/11/2026")),
-    listOf(l(60, "Saldo Anterior"), r(900, money(opening))),
-    listOf(l(60, "Saldo Final"), r(900, money(balance))),
-    listOf(l(60, "FECHA"), l(400, "DESCRIPCIÓN"), l(1150, "REFERENCIA"), r(1650, "CARGOS"), r(1950, "ABONOS"), r(2400, "SALDO")),
+  val words =
+    when (language) {
+      AppLanguage.SPANISH ->
+        listOf(
+          "BANCO EJEMPLO", "ESTADO DE CUENTA", "PERIODO DEL 01/11/2026 AL 30/11/2026", "Saldo Anterior", "Saldo Final",
+          "FECHA", "DESCRIPCIÓN", "REFERENCIA", "CARGOS", "ABONOS", "SALDO",
+        )
+      AppLanguage.PORTUGUESE ->
+        listOf(
+          "BANCO EXEMPLO", "EXTRATO DE CONTA CORRENTE", "PERIODO DE 01/11/2026 A 30/11/2026", "Saldo Anterior", "Saldo Final",
+          "DATA", "HISTÓRICO", "DOCTO", "DÉBITO", "CRÉDITO", "SALDO",
+        )
+      AppLanguage.ENGLISH ->
+        listOf(
+          "SAMPLE BANK", "ACCOUNT STATEMENT", "Statement period 11/01/2026 to 11/30/2026", "Beginning balance", "Ending balance",
+          "Date", "Description", "Reference", "Withdrawals", "Deposits", "Balance",
+        )
+    }
+  return statementPage(
+    listOf(l(60, words[0]), l(1500, words[1])),
+    listOf(l(60, words[2])),
+    listOf(l(60, words[3]), r(900, money(opening))),
+    listOf(l(60, words[4]), r(900, money(balance))),
+    listOf(l(60, words[5]), l(400, words[6]), l(1150, words[7]), r(1650, words[8]), r(1950, words[9]), r(2400, words[10])),
     *rows.toTypedArray(),
   )
 }

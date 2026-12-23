@@ -16,10 +16,14 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
     DocKind.IDENTITY,
     "INE",
     "ID_Card",
-    "Identidade",
+    "RG",
     { t ->
       has(t, "INSTITUTO NACIONAL ELECTORAL", "CREDENCIAL PARA VOTAR", "INSTITUTO FEDERAL ELECTORAL") ||
-        (isCard(t) && has(t, "CARTEIRA DE IDENTIDADE", "REGISTRO GERAL", "IDENTIFICATION CARD"))
+        (isCard(t) &&
+          has(
+            t, "CARTEIRA DE IDENTIDADE", "REGISTRO GERAL", "IDENTIFICATION CARD", "CEDULA DE CIUDADANIA", "CEDULA DE IDENTIDAD",
+            "DOCUMENTO NACIONAL DE IDENTIDAD",
+          ))
     },
   ),
   PASSPORT(
@@ -48,6 +52,33 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
   WORK_WEEKS(DocKind.WORK, "Semanas_IMSS", "Semanas_IMSS", "Semanas_IMSS", { has(it, "SEMANAS COTIZADAS") }),
   CURP(DocKind.IDENTITY, "CURP", "CURP", "CURP", { has(it, "CLAVE UNICA DE REGISTRO DE POBLACION", "CONSTANCIA DE LA CLAVE UNICA") }),
   CPF(DocKind.IDENTITY, "CPF", "CPF", "CPF", { has(it, "COMPROVANTE DE SITUACAO CADASTRAL NO CPF") }),
+  VOTER_CARD(DocKind.IDENTITY, "Titulo_Elector", "Voter_Card", "Titulo_Eleitor", { has(it, "TITULO ELEITORAL", "VOTER REGISTRATION CARD") }),
+  SOCIAL_SECURITY_CARD(
+    DocKind.IDENTITY,
+    "Tarjeta_Seguro_Social",
+    "Social_Security_Card",
+    "Social_Security",
+    { "SOCIAL SECURITY" in it && "THIS NUMBER HAS BEEN ESTABLISHED FOR" in it },
+  ),
+  COMPANY_ID(DocKind.TAX, "Tarjeta_CNPJ", "CNPJ_Card", "Cartao_CNPJ", { has(it, "COMPROVANTE DE INSCRICAO E DE SITUACAO CADASTRAL") }),
+  WORK_CARD(DocKind.WORK, "Carteira_Trabalho", "Carteira_Trabalho", "Carteira_Trabalho", { has(it, "CARTEIRA DE TRABALHO") }),
+  INSS(DocKind.WORK, "Extracto_INSS", "INSS_Record", "Extrato_INSS", { has(it, "EXTRATO PREVIDENCIARIO", "CADASTRO NACIONAL DE INFORMACOES SOCIAIS") }),
+  FGTS(DocKind.WORK, "Extracto_FGTS", "FGTS_Record", "Extrato_FGTS", { "FGTS" in it && has(it, "EXTRATO", "CONTA VINCULADA") }),
+  W2(DocKind.TAX, "W2", "W2", "W2", { has(it, "WAGE AND TAX STATEMENT") }),
+  TAX_RETURN(
+    DocKind.TAX,
+    "Declaracion_Impuestos",
+    "Tax_Return",
+    "Imposto_Renda",
+    { has(it, "INDIVIDUAL INCOME TAX RETURN", "DECLARACAO DE AJUSTE ANUAL", "IMPOSTO SOBRE A RENDA - PESSOA FISICA") },
+  ),
+  VEHICLE(
+    DocKind.OTHER,
+    "Tarjeta_Circulacion",
+    "Vehicle_Registration",
+    "CRLV",
+    { has(it, "TARJETA DE CIRCULACION", "CERTIFICADO DE REGISTRO E LICENCIAMENTO", "VEHICLE REGISTRATION") },
+  ),
   BIRTH_CERTIFICATE(
     DocKind.IDENTITY,
     "Acta_Nacimiento",
@@ -70,11 +101,11 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
     { t ->
       has(t, "COMISION FEDERAL DE ELECTRICIDAD", "CONTA DE ENERGIA ELETRICA", "ELECTRIC BILL", "ELECTRICITY BILL") ||
         ("CFE" in t && has(t, "KWH", "SUMINISTRADOR")) ||
-        ("KWH" in t && has(t, "ENERGIA ELETRICA"))
+        ("KWH" in t && has(t, "ENERGIA ELETRICA", "ENEL", "CEMIG", "COPEL", "CPFL", "NEOENERGIA", "EQUATORIAL", "ENERGISA", "ELECTRIC"))
     },
   ),
   PHONE_BILL(DocKind.BILL, "Recibo_Telmex", "Telmex_Bill", "Conta_Telmex", { has(it, "TELMEX", "TELEFONOS DE MEXICO") }),
-  INTERNET_BILL(DocKind.BILL, "Recibo_Internet", "Internet_Bill", "Conta_Internet", { has(it, "TOTALPLAY", "MEGACABLE", "IZZI TELECOM") }),
+  INTERNET_BILL(DocKind.BILL, "Recibo_Internet", "Internet_Bill", "Conta_Internet", { t -> has(t, "TOTALPLAY", "MEGACABLE", "IZZI TELECOM", "SERVICO DE COMUNICACAO MULTIMIDIA", "INTERNET BILL") }),
   WATER_BILL(
     DocKind.BILL,
     "Recibo_Agua",
@@ -85,6 +116,13 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
     },
   ),
   GAS_BILL(DocKind.BILL, "Recibo_Gas", "Gas_Bill", "Conta_Gas", { has(it, "GAS NATURAL", "NATURGY", "CONTA DE GAS", "NATURAL GAS BILL") }),
+  BOLETO(
+    DocKind.BILL,
+    "Boleto",
+    "Boleto",
+    "Boleto",
+    { t -> has(t, "FICHA DE COMPENSACAO", "RECIBO DO PAGADOR") || ("NOSSO NUMERO" in t && "BENEFICIARIO" in t) },
+  ),
   PAYSLIP(
     DocKind.WORK,
     "Recibo_Nomina",
@@ -122,7 +160,7 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
     "Contrato",
     "Contract",
     "Contrato",
-    { t -> ("CONTRATO" in t && "CLAUSULA" in t) || ("AGREEMENT" in t && "HEREINAFTER" in t) },
+    { t -> ("CONTRATO" in t && "CLAUSULA" in t) || ("AGREEMENT" in t && "HEREINAFTER" in t) || has(t, "LEASE AGREEMENT") },
   ),
 
   // Offered or given as names, but not something a text says it is.
@@ -131,9 +169,9 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
   /** Several papers for one errand, in one document. */
   FILE(DocKind.OTHER, "Expediente", "Merged", "Dossie", { false });
 
-  /** Its name in the app's language, e.g. "Recibo_Luz". */
+  /** Its name in the app's language, e.g. "Recibo_Luz". Only in Mexico is an ID card an INE. */
   val fileName: String
-    get() = nameIn(AppLanguage.current)
+    get() = if (this == ID_CARD && AppLanguage.current == SPANISH && AppLanguage.country != "MX") "Identificacion" else nameIn(AppLanguage.current)
 
   fun nameIn(language: AppLanguage): String =
     when (language) {
@@ -147,11 +185,15 @@ enum class Paper(val kind: DocKind, private val es: String, private val en: Stri
     fun suggestions(language: AppLanguage): List<Paper> =
       when (language) {
         SPANISH ->
-          listOf(ID_CARD, PROOF_OF_ADDRESS, POWER_BILL, TAX_STATUS, CURP, BIRTH_CERTIFICATE, STATEMENT, LICENSE, PASSPORT, INVOICE)
+          if (AppLanguage.country == "MX") {
+            listOf(ID_CARD, PROOF_OF_ADDRESS, POWER_BILL, TAX_STATUS, CURP, BIRTH_CERTIFICATE, STATEMENT, LICENSE, PASSPORT, INVOICE)
+          } else {
+            listOf(ID_CARD, PROOF_OF_ADDRESS, POWER_BILL, STATEMENT, INVOICE, LICENSE, PASSPORT, BIRTH_CERTIFICATE, PAYSLIP, CONTRACT)
+          }
         ENGLISH ->
-          listOf(ID_CARD, PROOF_OF_ADDRESS, RECEIPT, INVOICE, STATEMENT, LICENSE, PASSPORT, CONTRACT, PAYSLIP, BIRTH_CERTIFICATE)
+          listOf(LICENSE, ID_CARD, RECEIPT, INVOICE, STATEMENT, PROOF_OF_ADDRESS, TAX_RETURN, W2, CONTRACT, PASSPORT, PAYSLIP, BIRTH_CERTIFICATE)
         PORTUGUESE ->
-          listOf(ID_CARD, CPF, PROOF_OF_ADDRESS, POWER_BILL, LICENSE, INVOICE, STATEMENT, RECEIPT, PASSPORT, BIRTH_CERTIFICATE)
+          listOf(ID_CARD, LICENSE, PROOF_OF_ADDRESS, POWER_BILL, BOLETO, INVOICE, STATEMENT, PAYSLIP, CPF, BIRTH_CERTIFICATE, PASSPORT)
       }
 
     /** The paper whose text this is ([plain]: upper case, no accents), or null if it isn't clear. */

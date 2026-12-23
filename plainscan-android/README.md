@@ -1,6 +1,6 @@
 # EscaneaYA
 
-Gets paperwork ready on the phone, for Mexico and Latin America: an ID copy ready to hand in, a
+Gets paperwork ready on the phone, for Mexico, the rest of Latin America, Brazil and the United States: an ID copy ready to hand in, a
 PDF of the size upload portals ask for, a bank statement in Excel. Under it is an ad-free
 document scanner: no ads, no account, no watermark. The app is in Spanish, English and Brazilian
 Portuguese. Scanning is free; everything else is EscaneaYA Pro, a Google Play subscription.
@@ -37,8 +37,12 @@ so 1.2.1 and later install as a separate app next to them.
 - **Batch scanning** into one ordered PDF, reorder, rotate and delete pages, search by name,
   filter by kind (identity, bills, bank, tax, work).
 - **Languages**: follows the phone's (Spanish, English or Portuguese; English for any other) or the
-  one picked in Ajustes. Papers from Mexico, Brazil and English-speaking countries are recognised
-  by name; bank statements are read in Spanish only.
+  one picked in Ajustes.
+- **Made for each country**, not just translated. The phone's country decides what an ID is called
+  (INE, cédula o DNI, RG ou CNH, driver's license) and its real size, whether sheets are letter or
+  A4, which papers are suggested as names, and how dates and amounts are written. Mexico's wording
+  is in `values-es-rMX` over neutral Spanish in `values-es`. Papers and numbers from every country
+  are recognised whatever the language.
 - **Private by design**: the app has **no internet permission**, so it can't show ads or
   upload anything. Documents live in the app's private storage.
 
@@ -47,21 +51,25 @@ so 1.2.1 and later install as a separate app next to them.
 - **Bank statements to Excel**: scan a statement or import the bank's PDF. Movements come out as
   Fecha, Descripción, Referencia, Cargo, Abono, Saldo, Página and Revisar, with real dates and
   numbers, totals, and a check that opening balance − charges + credits = closing balance. Rows
-  that don't add up are marked. Several statements can go into one workbook.
+  that don't add up are marked. Several statements can go into one workbook. It reads Spanish
+  (Mexican, Argentine and Chilean ways of writing amounts), Brazilian (C/D marks, balances per day)
+  and US statements (month first, a table each for deposits and withdrawals).
 - **Mejorar / restore**: on any page, pick *Original*, *Color* or *B/N* and *Suave*, *Normal*
   or *Fuerte*, with a live preview (hold to compare with the photo). *B/N, Fuerte* brings back
   faded thermal receipts and pale photocopies. The untouched photo is kept, so a page can always
   go back to how it was taken.
 - **INE / ID mode**: scan the front and back of an INE, licence, cédula or passport; both sides
-  are laid out at real size on one letter-size page (A4 if that's the paper setting), like a
+  are laid out at real size (also Brazil's RG and CNH) on one letter or A4 page, like a
   photocopier's ID-copy mode. Prints true to size at 100%.
 - **«Solo para trámite» mark**: one switch stamps a see-through mark with today's date across
-  the card, so a copy can't be reused. The text can be changed.
+  the card, to make clear what the copy is for. The text can be changed.
 - **Portal-size PDFs**: from the home page, scan or pick a PDF that is too heavy; or pick *SAT / IMSS* (under 2 MB) or *Correo* (under 1 MB)
   and the PDF is shrunk just enough: the best-looking resolution and quality step that fits,
   stopping where printed text is still readable.
-- **Copy CURP, RFC, CLABE**: the text screen lists CURP, RFC, CLABE, NSS and clave de elector
-  found on the pages, each checked against its official check digit, and copies one with a tap.
+- **Copy CURP, RFC, CLABE**: the text screen lists the numbers found on the pages and copies one
+  with a tap: CURP, RFC, CLABE, NSS and clave de elector; CPF, CNPJ (also the new ones with
+  letters), PIS and the line that pays a boleto; RUT, NIT, RUC and CUIT; routing numbers. Each is
+  checked against its check digit. EIN and SSN have none, so they only count next to their name.
 - **Finger signature**: draw a signature once, then drag and pinch it into place on any page,
   in black or blue ink.
 - **Editar página**: highlighter, pen, typed text, black boxes over private data, stains erased.
@@ -117,7 +125,7 @@ keyPassword=…
 | `…/data/PageFinder.kt`, `PageOutline.kt` | Finds the sheet in a photo: four corners and how its sides bend |
 | `…/data/PageCutter.kt`, `PageFlattener.kt` | Lays the sheet flat, and levels lines of print bent by folds |
 | `…/data/PageMaker.kt` | Photo → page: cut, flatten, clean up; and `PageSource`, how each page was made |
-| `…/data/AppLanguage.kt`, `Paper.kt` | The app's languages, and the paperwork it knows by name in each |
+| `…/data/AppLanguage.kt`, `Paper.kt` | The app's languages and the country it is used in, and the paperwork it knows by name |
 | `…/ui/crop/` | The *Recortar página* screen |
 | `…/ui/enhance/` | The *Mejorar página* screen |
 | `…/statement/` | Reads bank statement movements from the OCR word layout, checks that they add up, builds the workbook |
@@ -131,7 +139,7 @@ keyPassword=…
 | `…/data/PageCompressor.kt` | The resolution/quality ladder used to fit portal size limits |
 | `…/data/IdCardSheet.kt` | Lays out ID card sides at real size, draws the «Solo para trámite» mark |
 | `…/data/DocNames.kt` | `INE_Dic2026`-style names and document type detection |
-| `…/ocr/DataFinder.kt` | Finds and validates CURP, RFC, CLABE, NSS and clave de elector |
+| `…/ocr/DataFinder.kt` | Finds and validates official numbers: CURP, RFC, CLABE, CPF, CNPJ, boletos, RUT, routing numbers… |
 | `…/export/DocxWriter.kt` | Writes the recognised text as a Word document |
 | `…/scan/DocumentScanner.kt` | Opens the ML Kit document scanner |
 | `…/ocr/TextExtractor.kt` | On-device text recognition |
@@ -140,10 +148,11 @@ keyPassword=…
 | `app/src/test/` | PDF, Excel, statement, crop, storage, naming and data-finder tests, and Robolectric app flows (free and Pro) |
 | `app/src/test/…/StoreScreenshots.kt` | Saves the Play Store screens with made-up documents (`-PscreenshotsDir=…`) |
 | `tools/frame_listing.py` | Frames those screens into 1080×1920 listing images and the 1024×500 feature graphic |
-| `docs/play-store-es.md` | Spanish Play Store listing, screenshots, data safety answers, free/Pro table |
+| `docs/play-store-es.md` | Spanish Play Store listing (Mexico, and a variant for the rest of Latin America), screenshots, data safety answers, free/Pro table |
+| `docs/play-store-pt-BR.md`, `docs/play-store-en-US.md` | Listings for Brazil and the United States |
 | `docs/publicar-en-play.md` | Step-by-step guide (Spanish) to publish on Google Play, including the subscription and the closed test |
 | `docs/privacidad.md`, `docs/privacidad.html` | Privacy policy (Spanish) |
-| `docs/play/` | Listing images: eight phone screenshots and the feature graphic |
+| `docs/play/` | Listing images for each market: eight phone screenshots and the feature graphic |
 
 ## Third-party
 

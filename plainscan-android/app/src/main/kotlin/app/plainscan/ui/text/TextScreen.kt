@@ -162,6 +162,17 @@ private val DataFinder.Kind.label: Int
       DataFinder.Kind.CLABE -> R.string.data_clabe
       DataFinder.Kind.NSS -> R.string.data_nss
       DataFinder.Kind.CLAVE_ELECTOR -> R.string.data_clave_elector
+      DataFinder.Kind.CPF -> R.string.data_cpf
+      DataFinder.Kind.CNPJ -> R.string.data_cnpj
+      DataFinder.Kind.BOLETO -> R.string.data_boleto
+      DataFinder.Kind.PIS -> R.string.data_pis
+      DataFinder.Kind.CUIT -> R.string.data_cuit
+      DataFinder.Kind.RUT -> R.string.data_rut
+      DataFinder.Kind.RUC -> R.string.data_ruc
+      DataFinder.Kind.NIT -> R.string.data_nit
+      DataFinder.Kind.ROUTING -> R.string.data_routing
+      DataFinder.Kind.EIN -> R.string.data_ein
+      DataFinder.Kind.SSN -> R.string.data_ssn
     }
 
 @Preview(showBackground = true, widthDp = 400, heightDp = 700)

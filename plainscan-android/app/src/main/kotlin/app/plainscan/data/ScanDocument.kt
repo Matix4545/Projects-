@@ -2,6 +2,15 @@ package app.plainscan.data
 
 import java.io.File
 
+/** What was scanned as an ID card, which tells how big it is in real life. */
+enum class CardFormat {
+  /** A card the size of a bank card (INE, licences) or, if squarer, a passport. */
+  CARD,
+  PASSPORT,
+  /** The Brazilian ones come in several sizes: RG, CNH open or folded, and cards. */
+  BRAZIL,
+}
+
 /**
  * The photos of the two sides of an ID card, kept next to the page they were laid out on
  * ([sheet]) so the page can be laid out again, for example to add or remove the [watermark]
@@ -15,6 +24,7 @@ data class IdCard(
   val a4: Boolean,
   val frontOutline: PageOutline? = null,
   val backOutline: PageOutline? = null,
+  val format: CardFormat = CardFormat.CARD,
 )
 
 /**

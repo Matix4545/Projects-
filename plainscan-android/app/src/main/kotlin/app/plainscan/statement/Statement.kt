@@ -1,5 +1,6 @@
 package app.plainscan.statement
 
+import app.plainscan.data.AppLanguage
 import java.math.BigDecimal
 
 /** A calendar day. (The app supports Android 7, which has no java.time.) */
@@ -85,6 +86,8 @@ data class Statement(
   val movements: List<Movement>,
   /** One per statement in the document whose opening and closing balances were found. */
   val checks: List<BalanceCheck>,
+  /** The one it is written in, which also tells the currency: reais, or pesos and dollars. */
+  val language: AppLanguage = AppLanguage.SPANISH,
 ) {
   val totalCharges: BigDecimal
     get() = movements.fold(BigDecimal.ZERO) { sum, m -> sum + (m.charge ?: BigDecimal.ZERO) }
