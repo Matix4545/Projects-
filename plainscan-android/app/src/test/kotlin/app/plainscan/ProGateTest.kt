@@ -83,7 +83,7 @@ class ProGateTest {
   @Test
   fun homeErrandsAndTheLockAskForPro() {
     flow.waitForText("Aún no hay escaneos")
-    for (tag in listOf("id_card", "portal", "statement", "restore")) {
+    for (tag in listOf("id_card", "portal", "statement", "expense_control")) {
       rule.onNodeWithTag(tag).performClick()
       flow.waitForText("Ya soy Pro")
       rule.onNodeWithContentDescription("Cerrar").performClick()

@@ -211,7 +211,6 @@
     <string name="see_all_tools">See all</string>
     <string name="errand_id_card">ID copy, ready to hand in</string>
     <string name="errand_statement">Statement to Excel</string>
-    <string name="errand_restore">Rescue a receipt</string>
     <string name="errand_portal">PDF for upload forms</string>
     <string name="portal_source">A PDF to upload</string>
     <string name="portal_source_body">It comes out under 2 MB, a limit many government, school and job sites set.</string>

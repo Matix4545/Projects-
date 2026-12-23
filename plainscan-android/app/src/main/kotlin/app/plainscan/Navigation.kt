@@ -248,7 +248,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                   Errand.ID_CARD -> scan(ScanPurpose.ID_CARD)
                   Errand.PORTAL -> choosing = ScanPurpose.PORTAL
                   Errand.STATEMENT -> choosing = ScanPurpose.STATEMENT
-                  Errand.RESTORE -> scan(ScanPurpose.RESTORE)
+                  Errand.EXPENSES -> backStack.add(ExpensesKey)
                 }
               }
             },

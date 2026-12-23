@@ -208,7 +208,6 @@
     <string name="see_all_tools">Ver todo</string>
     <string name="errand_id_card">Cédula o DNI para entregar</string>
     <string name="errand_statement">Estado de cuenta a Excel</string>
-    <string name="errand_restore">Rescatar recibo</string>
     <string name="errand_portal">PDF para portales</string>
     <string name="portal_source">PDF para subir a un portal</string>
     <string name="portal_source_body">Queda en menos de 2 MB, el límite de muchos portales de gobierno, escuelas y trabajos.</string>

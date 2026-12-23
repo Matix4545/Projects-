@@ -50,7 +50,15 @@ class ExpenseFlowTest {
   private val expenses: List<Expense>
     get() = flow.container.expenses.expenses.value!!
 
+  /** From the home page, where it is one tap away. */
   private fun openExpenses() {
+    flow.waitForText("Aún no hay escaneos")
+    rule.onNodeWithTag("expense_control").performClick()
+    flow.waitForText("Mis gastos")
+  }
+
+  @Test
+  fun isAlsoWithTheRestOfTheTools() {
     flow.waitForText("Aún no hay escaneos")
     rule.onNodeWithText("Ver todo").performClick()
     rule.onNodeWithTag("tools_list").performScrollToNode(hasText("Control de gastos"))

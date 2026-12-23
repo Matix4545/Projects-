@@ -117,7 +117,7 @@ enum class Errand(@param:DrawableRes val art: Int, @param:StringRes val title: I
   ID_CARD(R.drawable.art_ine, R.string.errand_id_card, ProFeature.ID_CARD, "id_card"),
   PORTAL(R.drawable.art_portal, R.string.errand_portal, ProFeature.LIGHT_PDF, "portal"),
   STATEMENT(R.drawable.art_bank, R.string.errand_statement, ProFeature.STATEMENT, "statement"),
-  RESTORE(R.drawable.art_restore, R.string.errand_restore, ProFeature.RESTORE, "restore"),
+  EXPENSES(R.drawable.art_expenses, R.string.expense_tool, ProFeature.EXPENSES, "expense_control"),
 }
 
 @Composable

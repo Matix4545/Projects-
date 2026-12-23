@@ -208,7 +208,6 @@
     <string name="see_all_tools">Ver tudo</string>
     <string name="errand_id_card">RG ou CNH para entregar</string>
     <string name="errand_statement">Extrato para Excel</string>
-    <string name="errand_restore">Recuperar recibo</string>
     <string name="errand_portal">PDF para portais</string>
     <string name="portal_source">PDF para enviar a um portal</string>
     <string name="portal_source_body">Fica com menos de 2 MB, para passar nos portais do governo, da escola ou da vaga de emprego.</string>
