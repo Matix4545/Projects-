@@ -95,7 +95,7 @@ servicio que la recibe.
 
 - **Cámara:** la app no pide este permiso. La cámara la abre el escáner de Google Play Services
   solo cuando tú tocas «Escanear».
-- **Internet y estado de la red:** solo para los anuncios de la versión gratis.
+- **Internet, tipo de conexión y trabajo en segundo plano:** solo para los anuncios de la versión gratis.
 - **ID de publicidad:** lo usan los anuncios de Google en la versión gratis.
 - **Compras de Google Play:** sirve para ofrecer la suscripción y saber si está activa.
 - La app no pide acceso a tus contactos, ubicación, micrófono ni a todos tus archivos. Cuando

@@ -100,7 +100,7 @@ Requires JDK 17+ and the Android SDK (compile SDK 37.2).
 cd plainscan-android
 export ANDROID_HOME=/path/to/android-sdk
 ./gradlew testDebugUnitTest     # unit tests + app flows in Robolectric
-./gradlew connectedDebugAndroidTest  # PDF drawing, on a connected phone or emulator
+./gradlew connectedDebugAndroidTest  # PDF drawing and the Contacts app, on a connected phone or emulator
 ./gradlew assembleRelease       # app/build/outputs/apk/release/app-release.apk
 ```
 

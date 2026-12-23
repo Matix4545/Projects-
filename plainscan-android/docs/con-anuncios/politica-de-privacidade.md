@@ -97,7 +97,7 @@ recebe.
 
 - **Câmera:** o app não pede essa permissão. Quem abre a câmera é o scanner do Google Play Services, e
   só quando você toca em Escanear.
-- **Internet e estado da rede:** só para os anúncios da versão grátis.
+- **Internet, tipo de conexão e trabalho em segundo plano:** só para os anúncios da versão grátis.
 - **ID de publicidade:** usado pelos anúncios do Google na versão grátis.
 - **Compras do Google Play:** serve para oferecer a assinatura e saber se ela está ativa.
 - O app não pede acesso aos seus contatos, localização, microfone nem a todos os seus arquivos. Quando

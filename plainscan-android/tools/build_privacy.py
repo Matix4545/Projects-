@@ -58,7 +58,7 @@ Tú decides:
         (
             """- **Internet:** la app **no** tiene este permiso.
 """,
-            """- **Internet y estado de la red:** solo para los anuncios de la versión gratis.
+            """- **Internet, tipo de conexión y trabajo en segundo plano:** solo para los anuncios de la versión gratis.
 - **ID de publicidad:** lo usan los anuncios de Google en la versión gratis.
 """,
         ),
@@ -109,7 +109,7 @@ It's up to you:
         (
             """- **Internet:** the app does **not** have this permission.
 """,
-            """- **Internet and network state:** only for the ads in the free version.
+            """- **Internet, connection type and background work:** only for the ads in the free version.
 - **Advertising ID:** used by Google's ads in the free version.
 """,
         ),
@@ -161,7 +161,7 @@ Você decide:
         (
             """- **Internet:** o app **não** tem essa permissão.
 """,
-            """- **Internet e estado da rede:** só para os anúncios da versão grátis.
+            """- **Internet, tipo de conexão e trabalho em segundo plano:** só para os anúncios da versão grátis.
 - **ID de publicidade:** usado pelos anúncios do Google na versão grátis.
 """,
         ),

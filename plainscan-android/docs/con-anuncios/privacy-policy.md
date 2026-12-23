@@ -92,7 +92,7 @@ copy you sent is covered by the privacy policy of the app or service that receiv
 
 - **Camera:** the app doesn't ask for this permission. The Google Play Services scanner opens the
   camera only when you tap Scan.
-- **Internet and network state:** only for the ads in the free version.
+- **Internet, connection type and background work:** only for the ads in the free version.
 - **Advertising ID:** used by Google's ads in the free version.
 - **Google Play purchases:** used to offer the subscription and know whether it is active.
 - The app doesn't ask for access to your contacts, location, microphone or all your files. When you
