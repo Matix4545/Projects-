@@ -74,15 +74,18 @@ class Backup(
   /** Saves a copy in the empty file the person just created. */
   fun save(target: Uri) =
     work(restoring = false) {
+      var started = false
       try {
         val out = open(target) ?: throw FileNotFoundException()
+        started = true
         val startedAt = System.currentTimeMillis()
         write(out, startedAt)
         settings.update { it.copy(lastCopyAt = startedAt) }
         CopyResult.Saved
       } catch (e: Exception) {
-        // Half a copy looks like a whole one in a list of files.
-        runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }
+        // Half a copy looks like a whole one in a list of files. But one that couldn't even be
+        // opened may be an older copy the person chose to write over: that one stays.
+        if (started) runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }
         CopyResult.NotSaved
       }
     }

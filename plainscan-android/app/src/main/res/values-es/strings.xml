@@ -72,7 +72,7 @@
     <string name="settings_about">Acerca de</string>
     <string name="about_version">Versión %1$s</string>
     <string name="ad_choices">Opciones de privacidad de los anuncios</string>
-    <string name="about_privacy">EscaneaYA no pide cuenta ni tiene anuncios, y sus PDF salen sin marca de agua. Ni siquiera tiene permiso para usar internet: tus documentos solo salen del celular cuando tú los compartes.</string>
+    <string name="about_privacy">EscaneaYA no pide cuenta ni tiene anuncios, y sus PDF salen sin marca de agua. Ni siquiera tiene permiso para usar internet: tus documentos solo salen del celular cuando tú los compartes o guardas una copia.</string>
 
     <string name="error_save">No se pudo guardar el escaneo.</string>
     <string name="error_generic">Algo salió mal.</string>

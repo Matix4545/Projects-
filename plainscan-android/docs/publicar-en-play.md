@@ -9,7 +9,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 
 | Archivo | Para qué |
 | --- | --- |
-| `EscaneaYA-1.4.2.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.2, código 10). Sin anuncios. |
+| `EscaneaYA-1.4.3.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.3, código 11). Sin anuncios. |
 | `escaneaya-upload.jks` + `LEEME-llave.txt` | Tu **llave de subida** y su contraseña. Guárdalas; no las subas a GitHub ni las compartas. |
 | `docs/play-store-icon-512.png` | Ícono de alta resolución (512 × 512). |
 | `docs/play/es-419/`, `latam/`, `pt-BR/`, `en-US/` | Imágenes de cada ficha: `captura-1.png` … `captura-8.png` (1080 × 1920) y `grafico-destacado-1024x500.png`. |
@@ -18,7 +18,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 > El `.apk` con la misma firma sirve para instalarlo a mano en tu celular y probarlo. A Play se
 > sube el `.aab`.
 >
-> `EscaneaYA-1.4.2-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
+> `EscaneaYA-1.4.3-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
 > funciones antes de que exista la suscripción. **Es solo para ti: no la subas a Play ni la
 > compartas.**
 
@@ -172,18 +172,18 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 3. **Crear versión**:
    - Cuando lo pida, acepta **Firma de apps de Google Play** (opción recomendada). Google guarda la
      llave final de la app; tú solo usas la de subida.
-   - Sube `EscaneaYA-1.4.2.aab`.
-   - Nombre de la versión: `1.4.2`.
+   - Sube `EscaneaYA-1.4.3.aab`.
+   - Nombre de la versión: `1.4.3`.
    - Notas de la versión, con las etiquetas de idioma como las pide Play:
      ```
      <es-419>
-     Recorta y endereza cada hoja sola, y si quieres mueves las esquinas tú. Abre en la página principal con tus trámites: INE lista para entregar, PDF para portales y estado de cuenta a Excel. Escanea una tarjeta de presentación y guarda el contacto. Ahora en español, inglés y portugués.
+     Recorta y endereza cada hoja sola, y si quieres mueves las esquinas tú. Abre en la página principal con tus trámites: INE lista para entregar, PDF para portales y estado de cuenta a Excel. Escanea recibos y lleva tus gastos, guarda contactos de tarjetas de presentación y saca una copia de todo a tu Drive. Ahora en español, inglés y portugués.
      </es-419>
      <pt-BR>
-     Recorta e endireita cada folha sozinho, e você pode mover os cantos. Abre na página inicial com o que você precisa resolver: RG ou CNH para entregar, PDF para portais e extrato no Excel. Escaneie um cartão de visita e salve o contato. Agora em português, com CPF, CNPJ e boleto.
+     Recorta e endireita cada folha sozinho, e você pode mover os cantos. Abre na página inicial com o que você precisa resolver: RG ou CNH para entregar, PDF para portais e extrato no Excel. Escaneie recibos e controle seus gastos, salve contatos de cartões de visita e guarde uma cópia de tudo no seu Drive. Agora em português, com CPF, CNPJ e boleto.
      </pt-BR>
      <en-US>
-     Crops and straightens every page by itself, and you can move the corners too. Opens on a home page with what you need to get done: bank statements to Excel, small PDFs for uploads and ID copies. Scan a business card and save the contact. Now in English, for US paperwork.
+     Crops and straightens every page by itself, and you can move the corners too. Opens on a home page with what you need to get done: bank statements to Excel, small PDFs for uploads and ID copies. Scan receipts to track your spending, save contacts from business cards and keep a copy of everything in your Drive. Now in English, for US paperwork.
      </en-US>
      ```
 4. **Países**: México, los de Latinoamérica que quieras, Brasil y Estados Unidos.
@@ -225,7 +225,7 @@ o sube uno más nuevo, elige países y lanza. La revisión tarda de horas a unos
 
 ## 9. Actualizaciones
 
-- Cada `.aab` nuevo debe tener un **código de versión mayor** (10, 11, …) y firmarse con la **misma
+- Cada `.aab` nuevo debe tener un **código de versión mayor** (11, 12, …) y firmarse con la **misma
   llave de subida**. Pídeme la versión y la armo.
 - Lo que digan las notas de la versión es lo que los usuarios ven en «Novedades».
 - La versión **con anuncios** (1.5.0, código 20) lleva otros textos y otras respuestas en Play Console:

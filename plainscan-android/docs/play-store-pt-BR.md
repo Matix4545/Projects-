@@ -35,6 +35,7 @@ GRÁTIS, SEM LIMITE DE PÁGINAS
 ★ Uma folha ou vinte seguidas em um só PDF.
 ★ Nomes claros: Conta_Luz_Dez2026.pdf em vez de Scan_20261215_001. Reconhece contas, boletos, comprovantes, certidões, extratos e mais.
 ★ Envie o PDF direto pelo WhatsApp, compartilhe, salve ou imprima.
+★ Cópia de segurança: salve tudo em um arquivo, no seu Drive ou onde quiser, e recupere no celular novo.
 ★ Sem anúncios, sem marca d’água e sem criar conta.
 
 MAIS COM O ESCANEAYA PRO
@@ -42,6 +43,7 @@ MAIS COM O ESCANEAYA PRO
 ★ RECUPERE RECIBOS VELHOS: escurece a tinta desbotada de cupons e cópias apagadas. Só clareia e escurece o que já está na foto; nunca inventa letras nem números.
 ★ EDITE PÁGINAS: marcador, caneta, texto, oculte dados pessoais para sempre e limpe manchas.
 ★ CARTÕES DE VISITA: escaneie e salve nos contatos o nome, a empresa, os telefones e o e-mail.
+★ CONTROLE DE GASTOS: escaneie seus recibos e o app anota onde, quando e quanto; você confirma. Veja cada mês por categoria e envie em Excel.
 ★ ASSINE com o dedo e coloque a assinatura onde precisar.
 ★ COPIE CPF, CNPJ, PIS E A LINHA DIGITÁVEL DO BOLETO com um toque. Só mostra números que passam na conferência do dígito verificador, inclusive o novo CNPJ com letras.
 ★ IMPORTE PDF E FOTOS, junte documentos em um só arquivo e separe por página.
@@ -52,7 +54,7 @@ EM PORTUGUÊS, ESPANHOL E INGLÊS
 O app segue o idioma do seu celular, ou você escolhe outro em Configurações. Lê extratos bancários nos três idiomas.
 
 PRIVACIDADE DE VERDADE
-Tudo é processado no seu celular. O EscaneaYA nem tem permissão para usar a internet: sem conta, sem anúncios e sem rastreadores de publicidade. Seus documentos só saem do celular quando você compartilha.
+Tudo é processado no seu celular. O EscaneaYA nem tem permissão para usar a internet: sem conta, sem anúncios e sem rastreadores de publicidade. Seus documentos só saem do celular quando você compartilha ou salva uma cópia.
 
 SOBRE A ASSINATURA
 O EscaneaYA Pro é opcional, mensal ou anual. O preço aparece no app antes de pagar. A cobrança é feita pelo Google Play e a assinatura se renova sozinha até você cancelar em Google Play → Pagamentos e assinaturas. Se cancelar, seus documentos continuam no seu celular.

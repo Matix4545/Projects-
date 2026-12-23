@@ -72,7 +72,7 @@
     <string name="settings_about">Sobre</string>
     <string name="about_version">Versão %1$s</string>
     <string name="ad_choices">Opções de privacidade dos anúncios</string>
-    <string name="about_privacy">O EscaneaYA não pede conta nem tem anúncios, e seus PDFs saem sem marca d’água. Ele nem tem permissão para usar a internet: seus documentos só saem do celular quando você os compartilha.</string>
+    <string name="about_privacy">O EscaneaYA não pede conta nem tem anúncios, e seus PDFs saem sem marca d’água. Ele nem tem permissão para usar a internet: seus documentos só saem do celular quando você os compartilha ou salva uma cópia.</string>
 
     <string name="error_save">Não foi possível salvar o documento.</string>
     <string name="error_generic">Algo deu errado.</string>
@@ -429,7 +429,7 @@
     <!-- Cópia de segurança -->
     <string name="copy_group">Cópia de segurança</string>
     <string name="copy_save">Salvar cópia</string>
-    <string name="copy_save_never">Tudo em um arquivo, para o seu Drive ou computador.</string>
+    <string name="copy_save_never">Tudo em um arquivo, no Drive ou no computador.</string>
     <string name="copy_save_last">Última cópia: %1$s.</string>
     <string name="copy_save_done">Em dia. Última cópia: %1$s.</string>
     <plurals name="copy_save_pending">

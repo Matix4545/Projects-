@@ -162,6 +162,14 @@ class ReceiptParserTest {
   }
 
   @Test
+  fun whatIsOnTheShelfIsNotTheKindOfShop() {
+    assertEquals(ExpenseCategory.GROCERIES, read("MERCADINHO EXEMPLO", "CAFE 500G|21,80", "VALOR TOTAL|21,80", country = "BR").category)
+    // Small print, a way to pay and a bag of coffee say nothing about an unknown shop.
+    assertNull(read("LA ESQUINA DE TOÑO", "RFC XAXX010101000", "14/12/2026", "TICKET 12", "CAFE MOLIDO|90.00", "TOTAL|90.00", "MERCADO PAGO", "FACTURA POR INTERNET").category)
+    assertEquals(ExpenseCategory.EATING_OUT, read("CAFE LA PAUSA", "AMERICANO|45.00", "TOTAL|45.00").category)
+  }
+
+  @Test
   fun nothingToRead() {
     val r = ReceiptParser.parse(listOf(null), today, "MX")
     assertTrue(r.isEmpty)

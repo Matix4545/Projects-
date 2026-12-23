@@ -4,12 +4,12 @@ La app se arma de dos formas, del mismo código:
 
 | | Sin anuncios | Con anuncios |
 | --- | --- | --- |
-| Versión | 1.4.2 (código 10) | 1.5.0 (código 20) |
+| Versión | 1.4.3 (código 11) | 1.5.0 (código 20) |
 | Permiso de internet | No tiene | Sí, solo para los anuncios |
 | Textos de la ficha y privacidad | `docs/` | esta carpeta |
 | Se arma | siempre que no exista `admob.properties` | cuando existe `admob.properties` con tus códigos |
 
-**Primero publica la 1.4.2.** AdMob revisa las apps que ya están en Google Play, y «sin anuncios» ayuda
+**Primero publica la 1.4.3.** AdMob revisa las apps que ya están en Google Play, y «sin anuncios» ayuda
 a juntar las primeras opiniones. Después subes la 1.5.0 como actualización.
 
 ## Los dos anuncios
@@ -26,7 +26,7 @@ Nunca al abrir la app, nunca antes de escanear y nunca con Pro. Las reglas está
 
 1. Entra a **admob.google.com** con la misma cuenta de Google de tu Play Console y crea la cuenta: país
    México y moneda. El país y la moneda no se pueden cambiar después, así que revísalos.
-2. **Apps → Agregar app → Android.** Si la 1.4.2 ya está publicada, di que sí está en una tienda y
+2. **Apps → Agregar app → Android.** Si la 1.4.3 ya está publicada, di que sí está en una tienda y
    búscala por `com.escaneaya.app`; si no, di que no y la vinculas después.
 3. **Bloques de anuncios → Agregar** (dos veces):
    - **Nativo avanzado**, nombre `lista`. Deja activadas las imágenes y el video.
@@ -101,7 +101,7 @@ Todo lo demás se queda igual. **La ficha no puede decir «sin anuncios».**
 | --- | --- |
 | `★ Sin anuncios, sin marca de agua y sin crear cuenta.` | `★ Sin marca de agua y sin crear cuenta. Solo unos pocos anuncios, que se quitan con Pro.` |
 | `MÁS CON ESCANEAYA PRO` | `MÁS CON ESCANEAYA PRO, Y SIN ANUNCIOS` |
-| El párrafo «PRIVACIDAD DE VERDAD» | `Tus documentos se procesan en tu celular y no se suben a ningún servidor: solo salen cuando tú los compartes. No pedimos cuenta. La versión gratis muestra unos pocos anuncios de Google, que nunca reciben tus documentos ni lo que dicen.` |
+| El párrafo «PRIVACIDAD DE VERDAD» | `Tus documentos se procesan en tu celular y no se suben a ningún servidor: solo salen cuando tú los compartes o guardas una copia. No pedimos cuenta. La versión gratis muestra unos pocos anuncios de Google, que nunca reciben tus documentos ni lo que dicen.` |
 
 ### Português (Brasil)
 
@@ -109,7 +109,7 @@ Todo lo demás se queda igual. **La ficha no puede decir «sin anuncios».**
 | --- | --- |
 | `★ Sem anúncios, sem marca d’água e sem criar conta.` | `★ Sem marca d’água e sem criar conta. Só alguns poucos anúncios, que somem com o Pro.` |
 | `MAIS COM O ESCANEAYA PRO` | `MAIS COM O ESCANEAYA PRO, E SEM ANÚNCIOS` |
-| El párrafo «PRIVACIDADE DE VERDADE» | `Seus documentos são processados no seu celular e não vão para nenhum servidor: só saem quando você compartilha. Não pedimos conta. A versão grátis mostra alguns poucos anúncios do Google, que nunca recebem seus documentos nem o que eles dizem.` |
+| El párrafo «PRIVACIDADE DE VERDADE» | `Seus documentos são processados no seu celular e não vão para nenhum servidor: só saem quando você compartilha ou salva uma cópia. Não pedimos conta. A versão grátis mostra alguns poucos anúncios do Google, que nunca recebem seus documentos nem o que eles dizem.` |
 
 ### English (US)
 
@@ -117,7 +117,7 @@ Todo lo demás se queda igual. **La ficha no puede decir «sin anuncios».**
 | --- | --- |
 | `★ No ads, no watermark and no account.` | `★ No watermark and no account. Just a few ads, which go away with Pro.` |
 | `MORE WITH ESCANEAYA PRO` | `MORE WITH ESCANEAYA PRO, WITHOUT ADS` |
-| El párrafo «REAL PRIVACY» | `Your documents are processed on your phone and aren’t uploaded to any server: they only leave it when you share them. No account needed. The free version shows a few ads from Google, which never get your documents or what they say.` |
+| El párrafo «REAL PRIVACY» | `Your documents are processed on your phone and aren’t uploaded to any server: they only leave it when you share them or save a backup. No account needed. The free version shows a few ads from Google, which never get your documents or what they say.` |
 
 ### Notas de la versión 1.5.0
 

@@ -11,7 +11,8 @@ your information when you use it.
 - **We don't ask for an account**, an email address or a phone number.
 - **The free version shows a few ads from Google.** The app uses the internet only for that, and the ads
   never get your documents or what they say. With EscaneaYA Pro there are no ads.
-- A document only leaves your phone **when you share it** (for example, by email or WhatsApp).
+- A document only leaves your phone **when you share it** (for example, by email or WhatsApp) or when
+  you save a backup to a place you choose.
 
 ## What the app stores
 
@@ -20,6 +21,7 @@ The app stores the following in your phone's private storage, where other apps c
 - the pages you scan or import, and the PDFs you create;
 - the text the app reads from your pages, so you can search them and copy numbers from them;
 - your signature, if you draw one;
+- the expenses you add: where, when, how much and on what;
 - your settings (for example, the language you picked).
 
 We have no servers and receive none of this.
@@ -39,10 +41,15 @@ gets a "yes" or a "no" and never sees or stores that data.
 
 ## Backups and changing phones
 
-Your documents and your signature are **not included** in Google's cloud backup. If you move your data
+Your documents, your signature and your expenses are **not included** in Google's cloud backup. If you move your data
 to a new phone with a cable or Android's direct transfer, they are copied so you don't lose them. The
 app's settings may be stored in your Google account's backup; they contain no documents or personal
 data.
+
+With "Save a copy", the app joins your documents, your signature and your expenses in one file and puts
+it **where you choose**: your Drive, another cloud, a memory card or the phone itself. We don't receive it.
+The file has no password, so anyone who has it can open it: keep it somewhere only you use. If you save it
+to a cloud service, it is covered by that service's privacy policy.
 
 ## Ads in the free version
 
@@ -83,6 +90,11 @@ When you scan a business card, the app reads it **on your phone** and opens your
 details filled in; you decide there whether to save them. EscaneaYA can't see your contacts: it doesn't
 have that permission.
 
+## Expense tracking
+
+When you scan a receipt for your expenses, the app reads the store, date and total **on your phone** and
+you confirm them. They stay there until you send the month's Excel file to someone you choose.
+
 ## When you share a document
 
 When you tap Share, Save, Print or Send on WhatsApp, you choose where the file goes. From then on, the
@@ -101,7 +113,9 @@ copy you sent is covered by the privacy policy of the app or service that receiv
 ## How to delete your information
 
 - Delete a document from its menu (⋮ → Delete).
-- If you uninstall the app, Android deletes all its documents, your signature and your settings.
+- Delete an expense by opening it and tapping the trash can.
+- If you uninstall the app, Android deletes all its documents, your signature, your expenses and your settings.
+- Backups you saved outside the app are yours to delete, wherever you put them.
 
 We keep nothing on servers, so there is no data of yours that we could delete for you. What Google uses
 for ads is controlled from your Google account and your phone's settings.

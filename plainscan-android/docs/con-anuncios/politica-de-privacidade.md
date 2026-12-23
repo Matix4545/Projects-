@@ -12,7 +12,7 @@ as suas informações quando você o usa.
 - **A versão grátis mostra alguns poucos anúncios do Google.** O app usa a internet só para isso, e os
   anúncios nunca recebem seus documentos nem o que eles dizem. Com o EscaneaYA Pro não há anúncios.
 - Um documento só sai do seu celular **quando você compartilha** (por exemplo, pelo WhatsApp ou por
-  e-mail).
+  e-mail) ou quando você salva uma cópia de segurança onde escolher.
 
 ## Quais informações o app guarda
 
@@ -21,6 +21,7 @@ O app guarda na memória privada do seu celular, onde outros apps não podem ler
 - as páginas que você escaneia ou importa, e os PDFs que cria;
 - o texto que o app lê das suas páginas, para você buscar e copiar seu CPF, CNPJ ou outros dados;
 - sua assinatura, se você a desenhar;
+- os gastos que você anota: onde, quando, quanto e em quê;
 - suas configurações (por exemplo, o idioma escolhido).
 
 Nós não temos servidores e não recebemos nada disso.
@@ -40,10 +41,15 @@ EscaneaYA só recebe um “sim” ou um “não” e nunca vê nem guarda esses 
 
 ## Backup e troca de celular
 
-Seus documentos e sua assinatura **não entram** no backup do Google na nuvem. Se você passar seus dados
+Seus documentos, sua assinatura e seus gastos **não entram** no backup do Google na nuvem. Se você passar seus dados
 para um celular novo com o cabo ou a transferência direta do Android, eles são copiados, para você não
 perdê-los. As configurações do app podem ficar no backup da sua conta do Google; elas não contêm
 documentos nem dados pessoais.
+
+Com “Salvar cópia”, o app junta seus documentos, sua assinatura e seus gastos em um só arquivo e o coloca
+**onde você escolher**: seu Drive, outra nuvem, um cartão de memória ou o próprio celular. Nós não o
+recebemos. O arquivo não tem senha, então quem o tiver pode abri-lo: guarde em um lugar que só você use.
+Se você o salvar em uma nuvem, vale a política de privacidade daquele serviço.
 
 ## Anúncios na versão grátis
 
@@ -87,6 +93,11 @@ Quando você escaneia um cartão de visita, o app lê os dados **dentro do seu c
 de Contatos com tudo preenchido; é lá que você decide se salva. O EscaneaYA não consegue ver seus
 contatos: não tem essa permissão.
 
+## Controle de gastos
+
+Quando você escaneia um recibo para seus gastos, o app lê a loja, a data e o total **dentro do seu
+celular** e você confirma. Eles ficam ali até você enviar o Excel do mês para quem escolher.
+
 ## Quando você compartilha um documento
 
 Ao tocar em Enviar por WhatsApp, Compartilhar, Salvar ou Imprimir, é você quem escolhe para onde o
@@ -106,7 +117,10 @@ recebe.
 ## Como apagar suas informações
 
 - Apague um documento pelo menu dele (⋮ → Excluir).
-- Se você desinstalar o app, o Android apaga todos os documentos, sua assinatura e suas configurações.
+- Apague um gasto ao abri-lo, com a lixeira.
+- Se você desinstalar o app, o Android apaga todos os documentos, sua assinatura, seus gastos e suas
+  configurações.
+- As cópias que você salvou fora do app, você apaga no lugar onde as colocou.
 
 Nós não guardamos nada em servidores, então não há dados seus que possamos apagar por você. Os que o
 Google usa para os anúncios são controlados na sua conta do Google e nas configurações do celular.

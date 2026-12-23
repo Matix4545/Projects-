@@ -34,6 +34,7 @@ FREE, WITH NO PAGE LIMIT
 ★ One page or twenty in a row, in a single PDF.
 ★ Clear names: Electric_Bill_Dec2026.pdf instead of Scan_20261215_001. It recognizes bills, receipts, tax forms, leases, statements and more.
 ★ Share the PDF by email, text or WhatsApp, save it or print it.
+★ Backup: save everything in one file, to your Drive or anywhere you like, and bring it back on your new phone.
 ★ No ads, no watermark and no account.
 
 MORE WITH ESCANEAYA PRO
@@ -41,6 +42,7 @@ MORE WITH ESCANEAYA PRO
 ★ RESCUE OLD RECEIPTS: darkens faded ink on receipts and pale copies. It only lightens and darkens what is already in the photo; it never makes up letters or numbers.
 ★ EDIT PAGES: marker, pen, text, hide private details for good and clean stains.
 ★ BUSINESS CARDS: scan one and save the name, company, phones and email to your contacts.
+★ EXPENSE TRACKING: scan your receipts and the app fills in where, when and how much; you confirm. See each month by category and send it as an Excel file.
 ★ SIGN with your finger and place the signature where it’s needed.
 ★ COPY ROUTING NUMBERS AND EINs with a tap. Routing numbers are only shown when their check digit is right.
 ★ IMPORT PDFS AND PHOTOS, merge documents into one file and split them by page.
@@ -51,7 +53,7 @@ IN ENGLISH, SPANISH AND PORTUGUESE
 The app follows your phone’s language, or you pick another in Settings. It reads bank statements in all three.
 
 REAL PRIVACY
-Everything is processed on your phone. EscaneaYA doesn’t even have permission to use the internet: no account, no ads and no advertising trackers. Your documents only leave your phone when you share them.
+Everything is processed on your phone. EscaneaYA doesn’t even have permission to use the internet: no account, no ads and no advertising trackers. Your documents only leave your phone when you share them or save a backup.
 
 ABOUT THE SUBSCRIPTION
 EscaneaYA Pro is optional, monthly or yearly. The price is shown in the app before you pay. Google Play handles the payment, and the subscription renews by itself until you cancel it in Google Play → Payments & subscriptions. If you cancel, your documents stay on your phone.

@@ -125,7 +125,7 @@ internal object Shops {
 
   private val WORDS: Map<ExpenseCategory, Regex> =
     mapOf(
-      GROCERIES to "SUPERMERCADOS?|SUPER|MINISUPER|ABARROTES|MERCADO|CARNICERIA|FRUTERIA|TORTILLERIA|VERDULERIA|MERCEARIA|HORTIFRUTI|ACOUGUE|GROCER(?:Y|IES)|MARKET|FOODS",
+      GROCERIES to "SUPERMERCADOS?|SUPER|MINISUPER|ABARROTES|MERCADO|MERCADINHO|MINIMERCADO|CARNICERIA|FRUTERIA|TORTILLERIA|VERDULERIA|MERCEARIA|HORTIFRUTI|ACOUGUE|GROCER(?:Y|IES)|MARKET|FOODS",
       EATING_OUT to
         "RESTAURANTE?S?|CAFE|CAFETERIA|TAQUERIA|TACOS|PIZZAS?|PIZZERIA|SUSHI|COCINA|FONDA|ANTOJITOS|MARISCOS|MARISQUERIA|POLLOS|BURGERS?|HAMBURGUESAS|BAR|CANTINA|GRILL|MESERO|" +
           "COMENSALES|PROPINA|PANADERIA|PASTELERIA|LANCHONETE|PADARIA|CHURRASCARIA|PIZZARIA|GARCOM|DINER|BISTRO|BAKERY|KITCHEN|SERVER|GUESTS?|GRATUITY",
@@ -141,11 +141,29 @@ internal object Shops {
       )
       .mapValues { Regex("(?<![A-Z])(?:${it.value})(?![A-Z])") }
 
+  /**
+   * Words that only tell something in the heading: further down they are something on the shelf
+   * (coffee), a way to pay (Mercado Pago) or small print (invoices by internet).
+   */
+  private val ONLY_ON_TOP =
+    setOf(
+      "SUPER", "MERCADO", "MARKET", "FOODS", "CAFE", "BAR", "COCINA", "KITCHEN", "INTERNET", "RENTA", "RENT", "PINTURAS", "HARDWARE", "ROPA", "ROUPAS",
+      "MODA", "BOOKS", "COPIAS", "SHIPPING",
+    )
+
+  private const val HEADING_ROWS = 4
+
   /** What a shop called [store] sells, by its name and what the receipt says; null if nothing tells. */
   fun categoryOf(store: String, rows: List<Row>): ExpenseCategory? {
     val name = DocNames.plain(store)
     val text = rows.joinToString("\n") { it.plain }
-    val scores = WORDS.mapValues { (_, words) -> (if (words.containsMatchIn(name)) 5 else 0) + words.findAll(text).map { it.value }.distinct().count() }
+    val heading = rows.take(HEADING_ROWS).joinToString("\n") { it.plain }
+    val scores =
+      WORDS.mapValues { (_, words) ->
+        val inHeading = words.findAll(heading).map { it.value }.toSet()
+        val below = words.findAll(text).map { it.value }.filter { it !in ONLY_ON_TOP }.toSet()
+        (if (words.containsMatchIn(name)) 5 else 0) + (inHeading + below).size
+      }
     return scores.maxBy { it.value }.takeIf { it.value > 0 }?.key
   }
 }

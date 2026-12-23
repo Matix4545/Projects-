@@ -72,7 +72,7 @@
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
     <string name="ad_choices">Ad privacy choices</string>
-    <string name="about_privacy">EscaneaYA asks for no account and shows no ads, and its PDFs carry no watermark. It doesn’t even have permission to use the internet: your documents only leave your phone when you share them.</string>
+    <string name="about_privacy">EscaneaYA asks for no account and shows no ads, and its PDFs carry no watermark. It doesn’t even have permission to use the internet: your documents only leave your phone when you share them or save a copy.</string>
 
     <string name="error_save">The scan couldn’t be saved.</string>
     <string name="error_generic">Something went wrong.</string>
@@ -455,7 +455,7 @@
     </plurals>
     <string name="copy_save_nothing">There is nothing to save yet.</string>
     <string name="copy_restore">Restore a copy</string>
-    <string name="copy_restore_body">Brings back what you saved, on this phone or a new one.</string>
+    <string name="copy_restore_body">Brings back what you saved, here or on a new phone.</string>
     <plurals name="copy_sheet_body">
         <item quantity="one">Your %1$d document goes into one file of %2$s. Keep it in your Drive or on a memory card: if you lose the phone, it is still there.</item>
         <item quantity="other">Your %1$d documents go into one file of %2$s. Keep it in your Drive or on a memory card: if you lose the phone, they are still there.</item>

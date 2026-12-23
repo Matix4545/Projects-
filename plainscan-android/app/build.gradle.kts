@@ -73,8 +73,8 @@ android {
     minSdk = 24
     targetSdk = 37
     // The codes between the two are for fixes to the version without ads.
-    versionCode = if (ads) 20 else 10
-    versionName = if (ads) "1.5.0" else "1.4.2"
+    versionCode = if (ads) 20 else 11
+    versionName = if (ads) "1.5.0" else "1.4.3"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     // `-PproUnlocked=true` makes a copy with EscaneaYA Pro open, for trying it by hand before
     // the subscription exists in Play Console. Bundles for Google Play refuse it (see below).

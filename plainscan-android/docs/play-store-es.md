@@ -41,6 +41,7 @@ GRATIS, SIN LÍMITE DE PÁGINAS
 ★ Una hoja o veinte seguidas en un solo PDF.
 ★ Nombres claros: Recibo_Luz_Dic2026.pdf en lugar de Scan_20261215_001. Reconoce recibos, constancias, actas, estados de cuenta y más.
 ★ Manda el PDF directo por WhatsApp, compártelo, guárdalo o imprímelo.
+★ Copia de seguridad: guarda todo en un archivo, en tu Drive o donde quieras, y recupéralo en tu celular nuevo.
 ★ Sin anuncios, sin marca de agua y sin crear cuenta.
 
 MÁS CON ESCANEAYA PRO
@@ -48,6 +49,7 @@ MÁS CON ESCANEAYA PRO
 ★ RESCATA RECIBOS VIEJOS: oscurece la tinta desteñida de tickets y copias borrosas. Solo aclara y oscurece lo que ya está en la foto; nunca inventa letras ni números.
 ★ EDITA PÁGINAS: marcador, pluma, texto, tapa datos privados para siempre y limpia manchas.
 ★ TARJETAS DE PRESENTACIÓN: escanéala y guarda en tus contactos el nombre, la empresa, los teléfonos y el correo.
+★ CONTROL DE GASTOS: escanea tus recibos y la app anota dónde, cuándo y cuánto; tú lo confirmas. Ve cada mes por categoría y mándalo en Excel.
 ★ FIRMA con el dedo y ponla donde haga falta.
 ★ COPIA TU CURP, RFC Y CLABE con un toque. Solo muestra datos que pasan la validación del dígito verificador.
 ★ IMPORTA PDF Y FOTOS, une documentos en un expediente y sepáralos por página.
@@ -58,7 +60,7 @@ EN ESPAÑOL, INGLÉS Y PORTUGUÉS
 La app sigue el idioma de tu celular, o eliges otro en Ajustes. Lee estados de cuenta en los tres idiomas.
 
 PRIVACIDAD DE VERDAD
-Todo se procesa en tu celular. EscaneaYA ni siquiera tiene permiso para usar internet: sin cuenta, sin anuncios y sin rastreadores de publicidad. Tus documentos solo salen de tu celular cuando tú los compartes.
+Todo se procesa en tu celular. EscaneaYA ni siquiera tiene permiso para usar internet: sin cuenta, sin anuncios y sin rastreadores de publicidad. Tus documentos solo salen de tu celular cuando tú los compartes o guardas una copia.
 
 SOBRE LA SUSCRIPCIÓN
 EscaneaYA Pro es opcional, mensual o anual. El precio de tu país aparece en la app antes de pagar. Google Play hace el cobro y la suscripción se renueva sola hasta que la canceles en Google Play → Pagos y suscripciones. Si la cancelas, tus documentos se quedan en tu celular.
@@ -78,7 +80,8 @@ Requiere Android 7.0 o superior con Google Play Services.
 escáner sin marca de agua · escanear INE dos lados · INE frente y vuelta · comprimir PDF para trámite ·
 PDF menos de 2 MB · portal SAT · IMSS · Infonavit · constancia de situación fiscal · CURP · RFC · CLABE ·
 comprobante de domicilio · recibo de luz · firma · escáner PDF · enviar por WhatsApp ·
-estado de cuenta a Excel · PDF a Excel · escáner para contadores · escanear tarjeta de presentación a contactos
+estado de cuenta a Excel · PDF a Excel · escáner para contadores · escanear tarjeta de presentación a contactos ·
+control de gastos · escanear recibos y tickets · copia de seguridad en Drive
 
 Google Play no tiene un campo de palabras clave: las toma del nombre, la descripción breve y la completa.
 Por eso las más importantes («trámites», «INE», «PDF», «escáner», «portales», «Excel») están en
@@ -174,7 +177,8 @@ Descripción completa: la misma de México con estos tres cambios.
 | Mandar por WhatsApp, compartir, guardar, imprimir | Texto, CURP/RFC/CLABE, Word y JPG |
 | Ordenar, girar y borrar páginas | PDF ligero, importar PDF y fotos, unir y separar |
 | Buscar por nombre | Buscar dentro del texto, candado |
-| | Tarjetas de presentación a Contactos |
+| Guardar copia y recuperar copia | Tarjetas de presentación a Contactos |
+| | Control de gastos con recibos, y el mes en Excel |
 
 - La lista vive en `app/src/main/kotlin/app/plainscan/pro/ProFeature.kt` y las puertas en
   `Navigation.kt`: pasar una función a gratis es quitar su `withPro(…)`.

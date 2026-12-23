@@ -10,7 +10,8 @@ información cuando la usas.
 - **Tus documentos se quedan en tu celular.** No los subimos a ningún servidor ni a ninguna nube.
 - **No pedimos cuenta**, ni correo, ni número de teléfono.
 - **No hay anuncios ni rastreo.** La app ni siquiera tiene permiso para usar internet.
-- Un documento solo sale de tu celular **cuando tú lo compartes** (por ejemplo, por WhatsApp o correo).
+- Un documento solo sale de tu celular **cuando tú lo compartes** (por ejemplo, por WhatsApp o correo) o
+  cuando guardas una copia de seguridad donde tú eliges.
 
 ## Qué información guarda la app
 
@@ -19,6 +20,7 @@ La app guarda en la memoria privada de tu celular, donde otras apps no pueden le
 - las páginas que escaneas o importas, y los PDF que creas;
 - el texto que la app lee de tus páginas, para que puedas buscarlas y copiar tu CURP, RFC o CLABE;
 - tu firma, si la dibujas;
+- los gastos que anotas: dónde, cuándo, cuánto y en qué;
 - tus ajustes (por ejemplo, el idioma que elegiste).
 
 Nosotros no tenemos servidores y no recibimos nada de esto.
@@ -38,10 +40,15 @@ solo recibe un «sí» o un «no» y nunca ve ni guarda esos datos.
 
 ## Copias de seguridad y cambio de celular
 
-Tus documentos y tu firma **no se incluyen** en la copia de seguridad de Google en la nube. Si
+Tus documentos, tu firma y tus gastos **no se incluyen** en la copia de seguridad de Google en la nube. Si
 pasas tus datos a un celular nuevo con el cable o la transferencia directa de Android, sí se
 copian, para que no los pierdas. Los ajustes de la app pueden guardarse en la copia de seguridad
 de tu cuenta de Google; no contienen documentos ni datos personales.
+
+Con «Guardar copia», la app junta tus documentos, tu firma y tus gastos en un solo archivo y lo pone
+**donde tú eliges**: tu Drive, otra nube, una memoria o el mismo celular. Nosotros no lo recibimos. El
+archivo no lleva contraseña, así que quien lo tenga puede abrirlo: guárdalo en un lugar que solo tú uses.
+Si lo guardas en una nube, queda bajo el aviso de privacidad de ese servicio.
 
 ## Servicios de Google que usa la app
 
@@ -61,6 +68,11 @@ Cuando escaneas una tarjeta de presentación, la app lee los datos **dentro de t
 app de Contactos con ellos ya escritos; ahí decides tú si los guardas. EscaneaYA no puede ver tus
 contactos: no tiene ese permiso.
 
+## Control de gastos
+
+Cuando escaneas un recibo para tus gastos, la app lee la tienda, la fecha y el total **dentro de tu
+celular** y tú los confirmas. Se quedan ahí hasta que mandas el Excel del mes a quien tú elijas.
+
 ## Cuando compartes un documento
 
 Al tocar «Enviar por WhatsApp», «Compartir», «Guardar» o «Imprimir», tú eliges a dónde va el
@@ -79,7 +91,9 @@ servicio que la recibe.
 ## Cómo borrar tu información
 
 - Borra un documento desde su menú (⋮ → Eliminar).
-- Si desinstalas la app, Android borra todos sus documentos, tu firma y tus ajustes.
+- Borra un gasto al abrirlo, con el bote de basura.
+- Si desinstalas la app, Android borra todos sus documentos, tu firma, tus gastos y tus ajustes.
+- Las copias que guardaste fuera de la app las borras tú, en el lugar donde las pusiste.
 
 Como no guardamos nada en servidores, no hay datos tuyos que podamos borrar por ti.
 

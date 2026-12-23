@@ -2,6 +2,6 @@
 <resources>
     <string name="ad_label">Anuncio</string>
     <string name="tagline">Sin cuenta. Sin marca de agua. Tus escaneos se quedan en tu celular.</string>
-    <string name="about_privacy">EscaneaYA no pide cuenta y sus PDF salen sin marca de agua. Tus documentos se quedan en tu celular: solo salen cuando tú los compartes. La versión gratis muestra unos pocos anuncios de Google y solo usa internet para eso; tus documentos y lo que dicen nunca forman parte de ello. Con Pro no hay anuncios.</string>
+    <string name="about_privacy">EscaneaYA no pide cuenta y sus PDF salen sin marca de agua. Tus documentos se quedan en tu celular: solo salen cuando tú los compartes o guardas una copia. La versión gratis muestra unos pocos anuncios de Google y solo usa internet para eso; tus documentos y lo que dicen nunca forman parte de ello. Con Pro no hay anuncios.</string>
     <string name="pro_free_note">Escanear y mandar tu PDF sigue siendo gratis: sin marca de agua y sin límite de páginas.</string>
 </resources>
