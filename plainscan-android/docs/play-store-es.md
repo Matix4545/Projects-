@@ -122,8 +122,8 @@ envía Google Play Services (ML Kit, el escáner y el lector de texto): datos t�
   **Estadísticas**.
 - Nada más: las fotos, los documentos y su texto se procesan en el celular y no se envían. El cobro
   de Pro lo hace Google Play; la app solo consulta en el celular si la suscripción está activa.
-- Política de privacidad: `docs/privacidad.md` (y `docs/privacidad.html` para publicarla como
-  página). Debe decir lo mismo que este formulario.
+- Política de privacidad: `docs/privacidad.html`, una página con el aviso en español, inglés y portugués.
+  Debe decir lo mismo que este formulario.
 
 Paso a paso completo en [`publicar-en-play.md`](publicar-en-play.md).
 

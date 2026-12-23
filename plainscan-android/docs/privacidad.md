@@ -19,7 +19,7 @@ La app guarda en la memoria privada de tu celular, donde otras apps no pueden le
 - las páginas que escaneas o importas, y los PDF que creas;
 - el texto que la app lee de tus páginas, para que puedas buscarlas y copiar tu CURP, RFC o CLABE;
 - tu firma, si la dibujas;
-- tus ajustes (por ejemplo, si la app abre directo en la cámara).
+- tus ajustes (por ejemplo, el idioma que elegiste).
 
 Nosotros no tenemos servidores y no recibimos nada de esto.
 

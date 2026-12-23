@@ -1,0 +1,94 @@
+# Política de privacidade do EscaneaYA
+
+**Em vigor desde 22 de dezembro de 2026**
+
+O EscaneaYA é um app para escanear documentos com o celular. Esta política explica o que acontece com
+as suas informações quando você o usa.
+
+## Em resumo
+
+- **Seus documentos ficam no seu celular.** Não os enviamos para nenhum servidor nem nuvem.
+- **Não pedimos conta**, nem e-mail, nem número de telefone.
+- **Não há anúncios nem rastreamento.** O app nem tem permissão para usar a internet.
+- Um documento só sai do seu celular **quando você compartilha** (por exemplo, pelo WhatsApp ou por
+  e-mail).
+
+## Quais informações o app guarda
+
+O app guarda na memória privada do seu celular, onde outros apps não podem ler:
+
+- as páginas que você escaneia ou importa, e os PDFs que cria;
+- o texto que o app lê das suas páginas, para você buscar e copiar seu CPF, CNPJ ou outros dados;
+- sua assinatura, se você a desenhar;
+- suas configurações (por exemplo, o idioma escolhido).
+
+Nós não temos servidores e não recebemos nada disso.
+
+## EscaneaYA Pro e os pagamentos
+
+Se você assinar o EscaneaYA Pro, **o pagamento é feito pelo Google Play** com a sua conta do Google. O
+app não vê nem guarda seu cartão, seu nome nem seu e-mail. Ele só pergunta ao Google Play, dentro do
+celular, se a assinatura está ativa, e guarda essa resposta para abrir as funções Pro. O Google trata
+os dados da sua compra segundo a política de privacidade dele. Quem publica o app no Google Play pode
+ver no console informações dos pedidos (por exemplo, o país, a data e o número do pedido).
+
+## Cadeado
+
+Se você ativar o cadeado, quem confere a digital, o rosto ou o PIN é o **Android**, não o app: o
+EscaneaYA só recebe um “sim” ou um “não” e nunca vê nem guarda esses dados.
+
+## Backup e troca de celular
+
+Seus documentos e sua assinatura **não entram** no backup do Google na nuvem. Se você passar seus dados
+para um celular novo com o cabo ou a transferência direta do Android, eles são copiados, para você não
+perdê-los. As configurações do app podem ficar no backup da sua conta do Google; elas não contêm
+documentos nem dados pessoais.
+
+## Serviços do Google que o app usa
+
+O scanner (detecção de bordas e recorte) e o leitor de texto são funções do **Google Play Services
+(ML Kit)** e processam as imagens **dentro do seu celular**: suas páginas e o texto delas não são
+enviados ao Google.
+
+Para manter e melhorar essas funções, o Google Play Services pode enviar ao Google **informações
+técnicas de diagnóstico**: o modelo e o fabricante do telefone, a versão do Android, a versão do app,
+dados de desempenho e erros, e um identificador técnico usado para estatísticas de uso. Essas
+informações trafegam criptografadas (HTTPS), o Google não as compartilha com terceiros e elas não
+incluem seus documentos. Aplica-se a
+[Política de Privacidade do Google](https://policies.google.com/privacy).
+
+## Quando você compartilha um documento
+
+Ao tocar em Enviar por WhatsApp, Compartilhar, Salvar ou Imprimir, é você quem escolhe para onde o
+arquivo vai. A partir daí, a cópia enviada segue a política de privacidade do app ou serviço que a
+recebe.
+
+## Permissões
+
+- **Câmera:** o app não pede essa permissão. Quem abre a câmera é o scanner do Google Play Services, e
+  só quando você toca em Escanear.
+- **Internet:** o app **não** tem essa permissão.
+- **Compras do Google Play:** serve para oferecer a assinatura e saber se ela está ativa.
+- O app não pede acesso aos seus contatos, localização, microfone nem a todos os seus arquivos. Quando
+  você importa uma foto ou um PDF, ele só recebe o arquivo que você escolhe.
+
+## Como apagar suas informações
+
+- Apague um documento pelo menu dele (⋮ → Excluir).
+- Se você desinstalar o app, o Android apaga todos os documentos, sua assinatura e suas configurações.
+
+Como não guardamos nada em servidores, não há dados seus que possamos apagar por você.
+
+## Menores de idade
+
+O app não é destinado a menores de 13 anos e não coleta informações de ninguém, de nenhuma idade.
+
+## Mudanças nesta política
+
+Se a forma como o app trata suas informações mudar, atualizaremos esta política e a data acima antes de
+lançar a versão que traz a mudança.
+
+## Contato
+
+Se tiver dúvidas sobre esta política, escreva para o e-mail do desenvolvedor que aparece na página do
+**EscaneaYA** no Google Play (em “Suporte do app” / “Contato do desenvolvedor”).

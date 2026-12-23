@@ -13,7 +13,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 | `escaneaya-upload.jks` + `LEEME-llave.txt` | Tu **llave de subida** y su contraseña. Guárdalas; no las subas a GitHub ni las compartas. |
 | `docs/play-store-icon-512.png` | Ícono de alta resolución (512 × 512). |
 | `docs/play/es-419/`, `latam/`, `pt-BR/`, `en-US/` | Imágenes de cada ficha: `captura-1.png` … `captura-8.png` (1080 × 1920) y `grafico-destacado-1024x500.png`. |
-| `docs/privacidad.md` / `docs/privacidad.html` | Aviso de privacidad (Play exige un enlace público). |
+| `docs/privacidad.html` | Aviso de privacidad en español, inglés y portugués, en una sola página (Play exige un enlace público). |
 
 > El `.apk` con la misma firma sirve para instalarlo a mano en tu celular y probarlo. A Play se
 > sube el `.aab`.
@@ -54,7 +54,8 @@ Play pide un enlace público que no se pueda editar por cualquiera. Opciones, de
 más formal:
 
 1. **La página que ya está hecha en claude.ai** (enlace en el mensaje del chat). Ábrela, toca
-   **Compartir** y publícala con enlace público; copia ese enlace.
+   **Compartir** y publícala con enlace público; copia ese enlace. Trae los tres idiomas, así que
+   sirve para todas las fichas.
 2. **GitHub:** el archivo `docs/privacidad.md` de este repositorio, que es público:
    `https://github.com/matix4545/projects-/blob/claude/adoring-ride-3ek3zj/plainscan-android/docs/privacidad.md`
    (sirve mientras exista esa rama; si la unes a `main`, cambia el enlace a la versión de `main`).

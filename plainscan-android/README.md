@@ -151,7 +151,8 @@ keyPassword=…
 | `docs/play-store-es.md` | Spanish Play Store listing (Mexico, and a variant for the rest of Latin America), screenshots, data safety answers, free/Pro table |
 | `docs/play-store-pt-BR.md`, `docs/play-store-en-US.md` | Listings for Brazil and the United States |
 | `docs/publicar-en-play.md` | Step-by-step guide (Spanish) to publish on Google Play, including the subscription and the closed test |
-| `docs/privacidad.md`, `docs/privacidad.html` | Privacy policy (Spanish) |
+| `docs/privacidad.md`, `docs/privacy-policy.md`, `docs/politica-de-privacidade.md` | Privacy policy in Spanish, English and Portuguese |
+| `docs/privacidad.html` | The three of them on one page; rebuild it with `python3 tools/build_privacy.py` |
 | `docs/play/` | Listing images for each market: eight phone screenshots and the feature graphic |
 
 ## Third-party
