@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon in one colour, for Android's themed icons. Made by tools/make_icon.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <path
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M35.11,27.61L60.67,27.61L60.67,41.11L35.11,41.11zM62.16,27.61L72.89,38.35L72.89,41.11L62.16,41.11zM35.11,43.12L72.89,43.12L72.89,68.83L35.11,68.83zM40.39,57.07L50.31,66.95L67.61,49.69L63.27,45.34L50.31,58.27L44.73,52.72zM35.11,70.84L72.89,70.84L72.89,80.39L35.11,80.39zM30.00,41.11L33.61,41.11L33.61,43.12L30.00,43.12zM74.39,41.11L78.00,41.11L78.00,43.12L74.39,43.12zM30.00,68.83L33.61,68.83L33.61,70.84L30.00,70.84zM74.39,68.83L78.00,68.83L78.00,70.84L74.39,70.84z" />
+</vector>

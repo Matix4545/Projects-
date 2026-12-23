@@ -299,6 +299,8 @@ def feature_graphic():
     fw, fh = 1024, 500
     canvas = sheet(fw, fh, INK, 84)
     icon = rounded(Image.open(ICON).convert("RGB").resize((108, 108), Image.LANCZOS), 26)
+    # The icon's backdrop is this same ink, so a thin edge says where it ends.
+    smooth_box(canvas, (59, 51, 173, 165), 29, mix(INK_RAISED, WHITE, 0.3) + (255,))
     canvas.alpha_composite(icon, (62, 54))
     d = ImageDraw.Draw(canvas)
     font = ImageFont.truetype(TITLE, 82)

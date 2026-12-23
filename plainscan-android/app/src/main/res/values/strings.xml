@@ -156,7 +156,10 @@
     <string name="apply_signature">Add the signature</string>
     <string name="ink_black">Black ink</string>
     <string name="ink_blue">Blue ink</string>
-    <string name="sign_help">Drag the signature to move it, and pinch to resize it.</string>
+    <string name="sign_help">Drag it to move it, and pull its corner to resize it.</string>
+    <string name="signature_size">Size</string>
+    <string name="signature_smaller">Make the signature smaller</string>
+    <string name="signature_larger">Make the signature larger</string>
     <string name="delete_signature">Delete this signature</string>
     <string name="signature_n">Signature %1$d</string>
     <string name="signed">Signature added</string>

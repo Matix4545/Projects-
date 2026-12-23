@@ -5,9 +5,13 @@ with what ADS changes in them, so the two never drift apart.
 
 Usage: python3 tools/build_privacy.py
 """
+import base64
 import html
+import io
 import re
 from pathlib import Path
+
+from PIL import Image
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 PAGE = DOCS / "privacidad.html"
@@ -215,7 +219,9 @@ def page(icon, texts, about):
 
 
 def main():
-    icon = re.search(r'<img alt="" src="(data:image/png;base64,[^"]+)"', PAGE.read_text())[1]
+    small = io.BytesIO()
+    Image.open(DOCS / "play-store-icon-512.png").resize((144, 144), Image.LANCZOS).save(small, "PNG", optimize=True)
+    icon = "data:image/png;base64," + base64.b64encode(small.getvalue()).decode()
     texts = {code: (DOCS / file).read_text() for code, _, file in LANGUAGES}
     PAGE.write_text(page(icon, texts, "que la app no tiene permiso de internet"))
     texts = {code: with_ads(code, text) for code, text in texts.items()}

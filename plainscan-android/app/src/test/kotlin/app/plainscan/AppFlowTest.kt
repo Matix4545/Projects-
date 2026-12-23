@@ -3,12 +3,16 @@ package app.plainscan
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performScrollTo
@@ -320,6 +324,54 @@ class AppFlowTest {
     // Only the signed page changed.
     assertEquals(before[1], container.store.get(id)!!.pages[1])
     waitForText("Firma agregada")
+  }
+
+  @Test
+  fun aSignatureCanBeMadeToFit() {
+    addDocument("Contrato")
+    waitForText("Contrato")
+    rule.onNodeWithText("Contrato").performClick()
+    waitForText("Compartir PDF")
+    rule.onNodeWithContentDescription("Página 1").performClick()
+    waitForText("Firmar")
+    rule.onNodeWithText("Firmar").performClick()
+    waitForText("Dibuja tu firma")
+    rule.onNodeWithTag("signature_pad").performTouchInput { swipe(Offset(width * 0.1f, height * 0.3f), Offset(width * 0.9f, height * 0.7f), 200) }
+    rule.onNodeWithText("Listo").performClick()
+    rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("signature_placed")).fetchSemanticsNodes().isNotEmpty() }
+    fun placed() = rule.onNodeWithTag("signature_placed").fetchSemanticsNode().boundsInRoot
+    val first = placed()
+
+    rule.onNodeWithContentDescription("Agrandar la firma").performClick()
+    val larger = placed()
+    assertTrue("$first $larger", larger.width > first.width)
+    assertEquals(first.width / first.height, larger.width / larger.height, 0.05f)
+    repeat(3) { rule.onNodeWithContentDescription("Achicar la firma").performClick() }
+    val smaller = placed()
+    assertTrue("$first $smaller", smaller.width < first.width)
+
+    // One finger on the corner sizes it; the other corner stays where it was.
+    rule.onNodeWithTag("signature_handle").performTouchInput { swipe(center, center + Offset(width * 1f, height * 0.4f), 300) }
+    val pulled = placed()
+    assertTrue("$smaller $pulled", pulled.width > smaller.width + 20)
+    assertEquals(smaller.left, pulled.left, 2f)
+    assertEquals(smaller.top, pulled.top, 2f)
+
+    // The slider goes from tiny to as wide as the page.
+    rule.onNodeWithTag("signature_size").performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+    val tiny = placed()
+    rule.onNodeWithTag("signature_size").performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+    val huge = placed()
+    assertTrue("$tiny $huge", huge.width > tiny.width * 10)
+    rule.onNodeWithContentDescription("Agrandar la firma").assertIsNotEnabled()
+
+    // One finger anywhere else on the page moves it, without changing its size.
+    rule.onNodeWithTag("signature_size").performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
+    val middle = placed()
+    rule.onNodeWithTag("signature_placed").performTouchInput { swipe(center, center - Offset(0f, 300f), 300) }
+    val moved = placed()
+    assertTrue("$middle $moved", moved.top < middle.top - 100)
+    assertEquals(middle.width, moved.width, 2f)
   }
 
   @Test

@@ -153,7 +153,10 @@
     <string name="apply_signature">Colocar a assinatura</string>
     <string name="ink_black">Tinta preta</string>
     <string name="ink_blue">Tinta azul</string>
-    <string name="sign_help">Arraste a assinatura para mover e use dois dedos para mudar o tamanho.</string>
+    <string name="sign_help">Arraste a assinatura para mover e o canto para aumentar.</string>
+    <string name="signature_size">Tamanho</string>
+    <string name="signature_smaller">Diminuir a assinatura</string>
+    <string name="signature_larger">Aumentar a assinatura</string>
     <string name="delete_signature">Excluir esta assinatura</string>
     <string name="signature_n">Assinatura %1$d</string>
     <string name="signed">Assinatura adicionada</string>

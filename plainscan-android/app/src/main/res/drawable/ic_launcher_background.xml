@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The icon's purple-to-blue backdrop; the foreground image carries the same gradient. -->
+<!-- The icon's backdrop. Made by tools/make_icon.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -8,17 +8,9 @@
     android:viewportHeight="108">
   <path android:pathData="M0,0h108v108h-108z">
     <aapt:attr name="android:fillColor">
-      <gradient
-          android:type="linear"
-          android:startX="54"
-          android:startY="0"
-          android:endX="54"
-          android:endY="108">
-        <item android:offset="0" android:color="#FF2C0156" />
-        <item android:offset="0.25" android:color="#FF2C0156" />
-        <item android:offset="0.5" android:color="#FF27146D" />
-        <item android:offset="0.75" android:color="#FF1A3290" />
-        <item android:offset="1" android:color="#FF143B9B" />
+      <gradient android:type="linear" android:startX="54" android:startY="18.00" android:endX="54" android:endY="90.00">
+        <item android:offset="0" android:color="#1B0F57" />
+        <item android:offset="1" android:color="#2E1E7D" />
       </gradient>
     </aapt:attr>
   </path>

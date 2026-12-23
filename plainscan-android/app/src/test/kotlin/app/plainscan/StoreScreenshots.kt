@@ -32,6 +32,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -317,8 +318,9 @@ class StoreScreenshots {
     waitForText(str(R.string.enhance_hold_hint))
     rule.onNodeWithText(str(R.string.enhance_gray)).performClick()
     rule.onNodeWithText(str(R.string.strength_strong)).performClick()
-    Thread.sleep(3_000)
+    // The page can only be saved once the new look is on screen.
     rule.waitForIdle()
+    rule.waitUntil(60_000) { rule.onAllNodes(hasText(str(R.string.save_page)) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
     shoot("4-rescatar")
     back()
     back()
@@ -333,6 +335,19 @@ class StoreScreenshots {
     rule.onNodeWithText(str(R.string.sign)).performClick()
     waitForText(str(R.string.signature_pad_title))
     shoot("x-firmar")
+    rule.onNodeWithTag("signature_pad").performTouchInput {
+      fun at(x: Float, y: Float) = Offset(width * x, height * y)
+      fun stroke(points: List<Offset>) {
+        down(points[0])
+        for (p in points.drop(1)) moveTo(p, 30)
+        up()
+      }
+      stroke(listOf(at(.14f, .7f), at(.2f, .35f), at(.26f, .2f), at(.3f, .32f), at(.24f, .6f), at(.28f, .72f), at(.36f, .5f), at(.4f, .46f), at(.4f, .64f), at(.47f, .5f), at(.5f, .62f), at(.58f, .44f), at(.6f, .62f), at(.7f, .5f), at(.88f, .42f)))
+      stroke(listOf(at(.12f, .82f), at(.4f, .77f), at(.8f, .74f), at(.62f, .82f)))
+    }
+    rule.onNodeWithText(str(R.string.done)).performClick()
+    rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("signature_placed")).fetchSemanticsNodes().isNotEmpty() }
+    shoot("x-firma-tamano")
     back()
     waitForText(str(R.string.edit))
     rule.onNodeWithText(str(R.string.edit)).performClick()

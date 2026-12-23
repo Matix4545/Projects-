@@ -74,8 +74,8 @@ so 1.2.1 and later install as a separate app next to them.
   with a tap: CURP, RFC, CLABE, NSS and clave de elector; CPF, CNPJ (also the new ones with
   letters), PIS and the line that pays a boleto; RUT, NIT, RUC and CUIT; routing numbers. Each is
   checked against its check digit. EIN and SSN have none, so they only count next to their name.
-- **Finger signature**: draw a signature once, then drag and pinch it into place on any page,
-  in black or blue ink.
+- **Finger signature**: draw a signature once, then drag it into place on any page, in black or blue
+  ink. A slider, its corner or two fingers make it larger or smaller; it never leaves the page.
 - **Editar página**: highlighter, pen, typed text, black boxes over private data, stains erased.
   Saving burns the marks into the page and drops the old picture and its text, so what was
   covered can't be recovered from the document.
@@ -127,6 +127,13 @@ storePassword=…
 keyAlias=…
 keyPassword=…
 ```
+
+### Icon
+
+`python3 tools/make_icon.py` draws the icon (a sheet with a folded corner, a tick and two lines of
+scanner light) in every form it is needed: the adaptive one, the one-colour one for themed icons, the
+plain ones for Android 7 and Google Play's. Then run `tools/frame_listing.py` and
+`tools/build_privacy.py`, whose images carry it.
 
 ## Code map
 
