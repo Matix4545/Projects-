@@ -468,6 +468,7 @@
     <string name="copy_sheet_note">The file has no password. Keep it somewhere only you can open.</string>
     <string name="copy_choose_place">Choose where to save it</string>
     <string name="copy_file_name">EscaneaYA copy %1$s</string>
+    <string name="copy_starting">Getting ready…</string>
     <string name="copy_saving">Saving copy… %1$d of %2$d</string>
     <string name="copy_keep_open">Keep the app open until it finishes.</string>
     <string name="copy_restoring">Restoring… %1$d of %2$d</string>

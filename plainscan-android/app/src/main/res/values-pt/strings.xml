@@ -453,6 +453,7 @@
     <string name="copy_sheet_note">O arquivo não tem senha. Guarde onde só você possa abrir.</string>
     <string name="copy_choose_place">Escolher onde salvar</string>
     <string name="copy_file_name">Cópia EscaneaYA %1$s</string>
+    <string name="copy_starting">Preparando…</string>
     <string name="copy_saving">Salvando cópia… %1$d de %2$d</string>
     <string name="copy_keep_open">Não feche o app até terminar.</string>
     <string name="copy_restoring">Recuperando… %1$d de %2$d</string>

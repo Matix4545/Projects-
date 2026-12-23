@@ -62,10 +62,14 @@ data class CopyStatus(
     get() = documents == 0 && expenses == 0
 }
 
-/** "Guardando copia… 3 de 20". */
+/** "Guardando copia… 3 de 20", or "Preparando…" until it is known of how many: a password takes a moment. */
 @Composable
 fun copyProgress(work: CopyWork): String =
-  stringResource(if (work.restoring) R.string.copy_restoring else R.string.copy_saving, work.done, work.total)
+  when {
+    work.total == 0 -> stringResource(R.string.copy_starting)
+    work.restoring -> stringResource(R.string.copy_restoring, work.done, work.total)
+    else -> stringResource(R.string.copy_saving, work.done, work.total)
+  }
 
 /** The shortest password a copy takes. */
 private const val MIN_PASSWORD = 8
