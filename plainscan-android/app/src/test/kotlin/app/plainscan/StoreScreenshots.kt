@@ -1,24 +1,9 @@
 package app.plainscan
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.TouchInjectionScope
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
-import app.plainscan.contact.storeCard
-import app.plainscan.data.Paper
-import app.plainscan.expense.storeExpenses
-import app.plainscan.expense.storeReceipt
-import app.plainscan.statement.storeStatement
-import app.plainscan.statement.ScriptedReader
 import android.content.Intent
-import android.content.res.Configuration
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -30,23 +15,41 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.plainscan.contact.storeCard
 import app.plainscan.data.AppLanguage
 import app.plainscan.data.CardFormat
 import app.plainscan.data.DocNames
 import app.plainscan.data.PageMaker
+import app.plainscan.data.Paper
+import app.plainscan.expense.storeExpenses
+import app.plainscan.expense.storeReceipt
 import app.plainscan.ocr.PageWords
+import app.plainscan.pro.ProPeriod
+import app.plainscan.pro.ProPlan
+import app.plainscan.pro.ProPlans
+import app.plainscan.statement.ScriptedReader
+import app.plainscan.statement.storeStatement
 import app.plainscan.ui.common.formatMoney
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -444,6 +447,14 @@ class StoreScreenshots {
     shoot("9-protegidos")
 
     flow.app.pro.active = false
+    flow.app.pro.plans =
+      ProPlans.Ready(
+        listOf(
+          ProPlan(ProPeriod.YEAR, "$99.99", 99_990_000, "MXN", trialDays = 7),
+          ProPlan(ProPeriod.MONTH, "$9.99", 9_990_000, "MXN", trialDays = 7),
+          ProPlan(ProPeriod.WEEK, "$5.00", 5_000_000, "MXN", trialDays = 7),
+        )
+      )
     waitForText(title(id))
     shoot("x-inicio-gratis")
     rule.onNodeWithTag("get_pro").performClick()

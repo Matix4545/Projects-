@@ -157,7 +157,13 @@ fun CopySheetContent(documents: Int, bytes: Long, needsPassword: Boolean, withPa
 fun LockedCopyDialog(wrong: Boolean, onDismiss: () -> Unit, onOpen: (String) -> Unit) {
   var password by remember { mutableStateOf("") }
   var shown by remember { mutableStateOf(false) }
-  val open = { if (password.isNotEmpty()) onOpen(password) }
+  val open = {
+    if (password.isNotEmpty()) {
+      onOpen(password)
+      // On a slow phone this same dialog may be the one that says it was wrong: the next try starts empty.
+      password = ""
+    }
+  }
   AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.copy_locked_title)) },

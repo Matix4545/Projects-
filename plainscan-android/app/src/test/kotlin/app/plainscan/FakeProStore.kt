@@ -16,13 +16,16 @@ class FakeProStore : ProStore {
   var outcome = ProOutcome.ACTIVE
   val bought = mutableListOf<ProPlan>()
 
+  /** What Google Play answers when asked for the plans. */
+  var plans: ProPlans = PLANS
+
   var active: Boolean
     get() = state.value.active
     set(value) = state.update { it.copy(active = value) }
 
   override fun refresh() = Unit
 
-  override fun loadPlans() = state.update { it.copy(plans = PLANS) }
+  override fun loadPlans() = state.update { it.copy(plans = plans) }
 
   override suspend fun buy(activity: Activity, plan: ProPlan): ProOutcome {
     bought += plan

@@ -143,6 +143,31 @@ class BackupFlowTest {
   }
 
   @Test
+  fun aWrongPasswordIsNotLeftInTheFieldOnASlowPhone() {
+    val id = flow.addDocument("Contrato")
+    flow.waitForText("Contrato")
+    rule.onNodeWithContentDescription("Ajustes").performClick()
+    flow.waitForText("Copia de seguridad")
+    flow.container.backup.save(Uri.fromFile(file), "una clave larga")
+    flow.waitForText("Copia guardada", substring = true, millis = 20_000)
+    runBlocking { flow.container.store.delete(id) }
+    rule.onNodeWithText("Recuperar copia").performScrollTo().performClick()
+    answer(Intent.ACTION_OPEN_DOCUMENT)
+    flow.waitForText("Esta copia tiene contraseña", millis = 10_000)
+    rule.onNodeWithText("Contraseña").performTextInput("no es esta")
+    // The screen doesn't move from the moment it is sent until the answer is in.
+    rule.mainClock.autoAdvance = false
+    rule.onNodeWithText("Abrir").performClick()
+    val limit = System.currentTimeMillis() + 20_000
+    while (flow.container.backup.locked.value?.wrong != true && System.currentTimeMillis() < limit) Thread.sleep(20)
+    rule.mainClock.autoAdvance = true
+    flow.waitForText("Esa contraseña no abre esta copia.", substring = true, millis = 10_000)
+    rule.onNodeWithText("Contraseña").performTextInput("una clave larga")
+    rule.onNodeWithText("Abrir").performClick()
+    flow.waitForText("Volvió 1 documento", millis = 20_000)
+  }
+
+  @Test
   fun withoutItsPasswordInMemoryNothingIsSaved() {
     flow.addDocument("Contrato")
     flow.waitForText("Contrato")
