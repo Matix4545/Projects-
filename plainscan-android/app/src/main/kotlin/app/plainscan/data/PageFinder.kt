@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -45,6 +44,12 @@ object PageFinder {
     val fine = Edges(Planes.of(px, w, h, 1))
     return followSides(refine(quad, fine, factor.toFloat()), fine).takeIf { it.cutsSomething }
   }
+
+  /**
+   * The library's own `hypot` guards against numbers far larger than any here, and is many times
+   * slower: this runs for every point of the picture.
+   */
+  private fun hypot(x: Float, y: Float) = sqrt(x * x + y * y)
 
   /** The picture as three planes, shrunk by averaging [factor]×[factor] blocks. */
   internal class Planes(val w: Int, val h: Int, val c: Array<FloatArray>) {
@@ -173,25 +178,61 @@ object PageFinder {
 
   /** The largest ([sign] 1) or smallest (-1) value within [r] of each point. */
   private fun extreme(src: FloatArray, w: Int, h: Int, r: Int, sign: Float): FloatArray {
-    val tmp = FloatArray(w * h)
-    for (y in 0 until h) slide(src, tmp, y * w, 1, w, r, sign)
-    val out = FloatArray(w * h)
-    for (x in 0 until w) slide(tmp, out, x, w, h, r, sign)
-    return out
+    val across = FloatArray(w * h)
+    val padded = FloatArray(w + 2 * r)
+    val back = FloatArray(w + 2 * r)
+    for (y in 0 until h) slide(src, across, y * w, w, r, sign, padded, back)
+    return slideDown(across, w, h, r, sign)
   }
 
   /**
-   * One row or column of [extreme]: running extremes over blocks of `2r + 1`, forwards and
-   * backwards, so the cost doesn't depend on [r].
+   * One row of [extreme]: running extremes over blocks of `2r + 1`, forwards and backwards, so
+   * the cost doesn't depend on [r]. The result is still multiplied by [sign].
    */
-  private fun slide(src: FloatArray, dst: FloatArray, start: Int, step: Int, n: Int, r: Int, sign: Float) {
+  private fun slide(src: FloatArray, dst: FloatArray, start: Int, n: Int, r: Int, sign: Float, padded: FloatArray, back: FloatArray) {
     val block = 2 * r + 1
     val size = n + 2 * r
-    val padded = FloatArray(size) { src[start + (it - r).coerceIn(0, n - 1) * step] * sign }
-    val back = FloatArray(size)
+    for (i in 0 until r) padded[i] = src[start] * sign
+    for (i in 0 until n) padded[i + r] = src[start + i] * sign
+    for (i in n + r until size) padded[i] = src[start + n - 1] * sign
     for (i in size - 1 downTo 0) back[i] = if (i == size - 1 || (i + 1) % block == 0) padded[i] else max(back[i + 1], padded[i])
     for (i in 1 until size) if (i % block != 0) padded[i] = max(padded[i - 1], padded[i])
-    for (i in 0 until n) dst[start + i * step] = max(back[i], padded[i + 2 * r]) * sign
+    for (i in 0 until n) dst[start + i] = max(back[i], padded[i + 2 * r])
+  }
+
+  /**
+   * The same down every column, but a whole row at a time: walking a large picture column by
+   * column spends most of its time waiting for memory. [src] comes multiplied by [sign].
+   */
+  private fun slideDown(src: FloatArray, w: Int, h: Int, r: Int, sign: Float): FloatArray {
+    val block = 2 * r + 1
+    val out = FloatArray(w * h)
+    // Row k: the extremes from row k of this block to its end.
+    val back = FloatArray(block * w)
+    // The extremes from the start of the next block on.
+    val ahead = FloatArray(w)
+    fun row(i: Int) = (i - r).coerceIn(0, h - 1) * w
+    var top = 0
+    while (top < h) {
+      src.copyInto(back, (block - 1) * w, row(top + block - 1), row(top + block - 1) + w)
+      for (k in block - 2 downTo 0) {
+        val from = row(top + k)
+        val at = k * w
+        for (x in 0 until w) back[at + x] = max(back[at + w + x], src[from + x])
+      }
+      for (k in 0 until min(block, h - top)) {
+        if (k > 0) {
+          val from = row(top + block + k - 1)
+          if (k == 1) src.copyInto(ahead, 0, from, from + w) else for (x in 0 until w) ahead[x] = max(ahead[x], src[from + x])
+        }
+        val at = k * w
+        val to = (top + k) * w
+        if (k == 0) for (x in 0 until w) out[to + x] = back[at + x] * sign
+        else for (x in 0 until w) out[to + x] = max(back[at + x], ahead[x]) * sign
+      }
+      top += block
+    }
+    return out
   }
 
   private fun smooth(src: FloatArray, w: Int, h: Int): FloatArray {
