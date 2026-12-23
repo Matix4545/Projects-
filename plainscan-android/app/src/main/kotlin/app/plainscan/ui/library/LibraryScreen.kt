@@ -400,7 +400,7 @@ private fun ErrandTile(errand: Errand, showPro: Boolean, onClick: () -> Unit, mo
       Image(painterResource(errand.art), contentDescription = null, modifier = Modifier.size(48.dp))
       Spacer(Modifier.width(12.dp))
       Column(Modifier.padding(vertical = 10.dp)) {
-        Text(stringResource(errand.title), style = MaterialTheme.typography.titleSmall, maxLines = 3)
+        Text(stringResource(errand.title), style = MaterialTheme.typography.titleSmall)
         if (showPro) ProTag(Modifier.padding(top = 2.dp))
       }
     }
