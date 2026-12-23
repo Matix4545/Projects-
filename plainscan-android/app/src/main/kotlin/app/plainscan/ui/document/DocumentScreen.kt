@@ -69,6 +69,7 @@ import app.plainscan.data.ExportSize
 import app.plainscan.data.IdCard
 import app.plainscan.data.Paper
 import app.plainscan.data.ScanDocument
+import app.plainscan.expense.ReceiptParser
 import app.plainscan.ui.common.BarIcon
 import app.plainscan.ui.common.BottomPanel
 import app.plainscan.ui.common.ConfirmDeleteDialog
@@ -114,12 +115,16 @@ fun DocumentScreen(
   onOpenPage: (Int) -> Unit,
   onWatermarkChange: (String?) -> Unit,
   modifier: Modifier = Modifier,
+  onExpense: () -> Unit = {},
+  /** Whether this receipt has been written down as an expense. */
+  inExpenses: Boolean = false,
 ) {
   var menuOpen by remember { mutableStateOf(false) }
   var renaming by rememberSaveable { mutableStateOf(false) }
   var deleting by rememberSaveable { mutableStateOf(false) }
   val kind = remember(doc) { DocKind.of(doc) }
   val isCard = remember(doc) { isBusinessCard(doc) }
+  val isReceipt = remember(doc) { kind == DocKind.BILL || kind == DocKind.OTHER && ReceiptParser.looksLikeReceipt(doc.fullText) }
 
   Scaffold(
     modifier = modifier,
@@ -200,6 +205,10 @@ fun DocumentScreen(
             Suggestion(R.drawable.ic_bank, R.string.statement_banner, R.string.statement_banner_body, onStatement)
           } else if (isCard) {
             Suggestion(R.drawable.ic_contact, R.string.contact_banner, R.string.contact_banner_body, onContact)
+          } else if (inExpenses) {
+            Suggestion(R.drawable.ic_receipt, R.string.expense_banner_done, null, onExpense)
+          } else if (isReceipt) {
+            Suggestion(R.drawable.ic_receipt, R.string.expense_banner, R.string.expense_banner_body, onExpense)
           }
         }
       }
@@ -237,7 +246,7 @@ private fun isBusinessCard(doc: ScanDocument): Boolean =
 
 /** The one thing worth doing with this document, knowing what it is. */
 @Composable
-private fun Suggestion(icon: Int, title: Int, body: Int, onClick: () -> Unit) {
+private fun Suggestion(icon: Int, title: Int, body: Int?, onClick: () -> Unit) {
   val touch = remember { MutableInteractionSource() }
   Surface(
     onClick = onClick,
@@ -250,7 +259,7 @@ private fun Suggestion(icon: Int, title: Int, body: Int, onClick: () -> Unit) {
       Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(26.dp))
       Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
         Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-        Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (body != null) Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
       Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

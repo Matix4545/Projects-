@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,10 +47,13 @@ import app.plainscan.data.AppLanguage
 import app.plainscan.data.ExportSize
 import app.plainscan.data.Settings
 import app.plainscan.pdf.PaperSize
+import app.plainscan.ui.backup.CopyStatus
+import app.plainscan.ui.backup.copyProgress
 import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.Pill
 import app.plainscan.ui.common.ProTag
 import app.plainscan.ui.common.SectionTitle
+import app.plainscan.ui.common.formatDate
 import app.plainscan.ui.theme.PlainScanTheme
 import app.plainscan.ui.theme.Tint
 
@@ -68,10 +72,13 @@ fun SettingsScreen(
   modifier: Modifier = Modifier,
   /** Set where the law lets people change what they answered about their ad data. */
   onAdChoices: (() -> Unit)? = null,
+  copy: CopyStatus = CopyStatus(),
+  onSaveCopy: () -> Unit = {},
+  onRestoreCopy: () -> Unit = {},
 ) {
   Scaffold(
     modifier = modifier,
-    topBar = { InkTopBar(stringResource(R.string.settings), onBack) },
+    topBar = { InkTopBar(stringResource(R.string.settings), onBack, busy = copy.work != null) },
     snackbarHost = { SnackbarHost(snackbarHostState) },
   ) { padding ->
     Column(
@@ -81,6 +88,25 @@ fun SettingsScreen(
       ProCard(pro, onPro)
 
       LanguageRow(settings.language) { language -> onChange { it.copy(language = language) } }
+
+      Group(R.string.copy_group) {
+        val work = copy.work
+        val working = if (work == null) null else copyProgress(work) + "\n" + stringResource(R.string.copy_keep_open)
+        ActionRow(
+          R.drawable.ic_backup,
+          stringResource(R.string.copy_save),
+          working?.takeIf { work?.restoring == false } ?: copyState(copy),
+          enabled = work == null && !copy.nothing,
+          onClick = onSaveCopy,
+        )
+        ActionRow(
+          R.drawable.ic_restore,
+          stringResource(R.string.copy_restore),
+          working?.takeIf { work?.restoring == true } ?: stringResource(R.string.copy_restore_body),
+          enabled = work == null,
+          onClick = onRestoreCopy,
+        )
+      }
 
       Group(R.string.settings_scanning) {
         SwitchRow(R.string.setting_auto_crop, R.string.setting_auto_crop_body, settings.autoCrop) { v -> onChange { it.copy(autoCrop = v) } }
@@ -248,6 +274,41 @@ private fun Group(title: Int, content: @Composable () -> Unit) {
   Column {
     SectionTitle(stringResource(title), Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp))
     content()
+  }
+}
+
+/** How safe what is in the app is, in one line. */
+@Composable
+private fun copyState(copy: CopyStatus): String {
+  val last = formatDate(copy.lastCopyAt)
+  return when {
+    copy.nothing -> stringResource(R.string.copy_save_nothing)
+    copy.lastCopyAt == 0L -> stringResource(R.string.copy_save_never)
+    copy.pending > 0 -> pluralStringResource(R.plurals.copy_save_pending, copy.pending, copy.pending, last)
+    copy.expensesPending -> stringResource(R.string.copy_save_last, last)
+    else -> stringResource(R.string.copy_save_done, last)
+  }
+}
+
+@Composable
+private fun ActionRow(icon: Int, title: String, body: String, enabled: Boolean, onClick: () -> Unit) {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+  ) {
+    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
+    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+      Text(title, style = MaterialTheme.typography.titleMedium)
+      Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 1.dp))
+    }
+    if (enabled) {
+      Icon(
+        painterResource(R.drawable.ic_chevron_right),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(20.dp),
+      )
+    }
   }
 }
 

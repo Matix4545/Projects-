@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,7 +69,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -136,7 +139,15 @@ fun LibraryScreen(
   onSettings: () -> Unit,
   modifier: Modifier = Modifier,
   ad: AdCard? = null,
+  /** What the app is busy with besides [saving] a scan, in words. */
+  working: String? = null,
+  /** How many documents to remind of that they have no copy, or 0. */
+  withoutCopy: Int = 0,
+  onSaveCopy: () -> Unit = {},
+  onDismissCopy: () -> Unit = {},
+  onRestoreCopy: () -> Unit = {},
 ) {
+  val busy = saving || working != null
   var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
   var filter by rememberSaveable { mutableStateOf<DocKind?>(null) }
   var renameId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -163,12 +174,12 @@ fun LibraryScreen(
     modifier = modifier,
     topBar = {
       if (searching) {
-        SearchBar(query, onQueryChange, closeSearch, busy = saving)
+        SearchBar(query, onQueryChange, closeSearch, busy = busy)
       } else {
         HomeBar(pro = pro, onSearch = { searching = true }, onSettings = onSettings, onPro = onPro)
       }
     },
-    bottomBar = { if (!searching) ScanDock(saving = saving, onScan = onScan) },
+    bottomBar = { if (!searching) ScanDock(if (saving) stringResource(R.string.saving_scan) else working, onScan) },
     snackbarHost = { SnackbarHost(snackbarHostState) },
   ) { padding ->
     LazyVerticalGrid(
@@ -184,13 +195,16 @@ fun LibraryScreen(
     ) {
       val full: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
       if (!searching) {
-        item(key = "errands", span = full) { Errands(pro = pro, busy = saving, onErrand = onErrand, onTools = onTools, modifier = Modifier.bleed(SIDE)) }
+        item(key = "errands", span = full) { Errands(pro = pro, busy = busy, onErrand = onErrand, onTools = onTools, modifier = Modifier.bleed(SIDE)) }
       }
       when {
         visible == null ->
           items(4, contentType = { "loading" }) { LoadingCard() }
-        documents.isEmpty() -> item(key = "empty", span = full) { EmptyLibrary() }
+        documents.isEmpty() -> item(key = "empty", span = full) { EmptyLibrary(onRestoreCopy.takeIf { !busy }) }
         else -> {
+          if (!searching && withoutCopy > 0) {
+            item(key = "copy", span = full) { CopyReminder(withoutCopy, onSaveCopy, onDismissCopy, Modifier.bleed(SIDE).animateItem()) }
+          }
           if (!searching) {
             item(key = "heading", span = full) {
               Column {
@@ -501,12 +515,37 @@ private fun LoadingCard() {
   }
 }
 
+/** One line that says what would be lost with the phone, and goes away when it is told to. */
 @Composable
-private fun ScanDock(saving: Boolean, onScan: () -> Unit) {
-  BottomPanel {
-    if (saving) {
+private fun CopyReminder(count: Int, onSave: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+  Row(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onSave).padding(start = SIDE, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Icon(painterResource(R.drawable.ic_backup), contentDescription = null, modifier = Modifier.size(24.dp))
+    Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 10.dp)) {
+      Text(pluralStringResource(R.plurals.copy_reminder, count, count), style = MaterialTheme.typography.titleSmall)
       Text(
-        stringResource(R.string.saving_scan),
+        stringResource(R.string.copy_reminder_body),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    Text(stringResource(R.string.copy_save), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    IconButton(onClick = onDismiss) {
+      Icon(
+        painterResource(R.drawable.ic_close),
+        contentDescription = stringResource(R.string.not_now),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(20.dp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun ScanDock(working: String?, onScan: () -> Unit) {
+  BottomPanel {
+    if (working != null) {
+      Text(
+        working,
         style = MaterialTheme.typography.labelLarge,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
@@ -534,7 +573,7 @@ private fun NoResults(query: String, pro: Boolean, onPro: () -> Unit) {
 }
 
 @Composable
-private fun EmptyLibrary() {
+private fun EmptyLibrary(onRestoreCopy: (() -> Unit)?) {
   Column(modifier = Modifier.fillMaxWidth().padding(top = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     PaperArt()
     Spacer(Modifier.height(22.dp))
@@ -554,6 +593,7 @@ private fun EmptyLibrary() {
       textAlign = TextAlign.Center,
       modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
     )
+    if (onRestoreCopy != null) TextButton(onClick = onRestoreCopy) { Text(stringResource(R.string.copy_offer)) }
   }
 }
 

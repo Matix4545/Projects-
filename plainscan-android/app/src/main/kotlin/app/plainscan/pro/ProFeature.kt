@@ -12,6 +12,7 @@ enum class ProFeature(val icon: Int, val title: Int, val body: Int) {
   LIGHT_PDF(R.drawable.ic_compress, R.string.pro_light, R.string.pro_light_body),
   STATEMENT(R.drawable.ic_bank, R.string.pro_statement, R.string.pro_statement_body),
   CONTACT(R.drawable.ic_contact, R.string.pro_contact, R.string.pro_contact_body),
+  EXPENSES(R.drawable.ic_receipt, R.string.pro_expenses, R.string.pro_expenses_body),
   RESTORE(R.drawable.ic_enhance, R.string.pro_restore, R.string.pro_restore_body),
   EDIT(R.drawable.ic_marker, R.string.pro_edit, R.string.pro_edit_body),
   SIGN(R.drawable.ic_signature, R.string.pro_sign, R.string.pro_sign_body),

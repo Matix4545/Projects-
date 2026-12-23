@@ -46,6 +46,26 @@ class SignatureStore(context: Context, scope: CoroutineScope) {
 
   suspend fun load(file: File): Bitmap? = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path) }
 
+  /** Every saved signature, read now. */
+  suspend fun all(): List<File> = withContext(Dispatchers.IO) { list() }
+
+  /** Takes in a signature called [name] from a copy, if it isn't here and there is room for it. */
+  suspend fun restore(name: String, saveTo: (File) -> Unit) =
+    withContext(Dispatchers.IO) {
+      dir.mkdirs()
+      val file = File(dir, name)
+      if (!name.endsWith(".png") || file.exists() || list().size >= MAX_KEPT) return@withContext
+      // Under another name until it is whole.
+      val part = File(dir, "$name.part")
+      try {
+        saveTo(part)
+        part.renameTo(file)
+      } finally {
+        part.delete()
+      }
+      _signatures.value = list()
+    }
+
   private fun list(): List<File> =
     dir.listFiles { f -> f.isFile && f.name.endsWith(".png") }.orEmpty().sortedByDescending { it.name }
 

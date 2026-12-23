@@ -37,6 +37,12 @@ import kotlinx.serialization.Serializable
 /** Whose business card was scanned as document [id], to be saved as a contact. */
 @Serializable data class ContactKey(val id: String) : NavKey
 
+/** What was spent, month by month. */
+@Serializable data object ExpensesKey : NavKey
+
+/** One expense: the one with id [expense], that of the receipt scanned as [document], or, with neither, one to type in. */
+@Serializable data class ExpenseKey(val document: String? = null, val expense: String? = null) : NavKey
+
 /** Joining documents into one. */
 @Serializable data object MergeKey : NavKey
 

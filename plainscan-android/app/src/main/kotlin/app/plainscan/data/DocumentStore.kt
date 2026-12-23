@@ -9,6 +9,7 @@ import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import android.media.ExifInterface
 import android.net.Uri
+import app.plainscan.backup.CopyFile
 import app.plainscan.export.DocxWriter
 import app.plainscan.pdf.JpegInfo
 import app.plainscan.pdf.PaperSize
@@ -480,6 +481,60 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       }
     }
 
+  /** A file that isn't made from one document, in the cache, called [name] and ready to share. */
+  suspend fun exportFile(name: String, extension: String, write: (OutputStream) -> Unit): File =
+    withContext(Dispatchers.IO) {
+      File(shareDir(LOOSE), safeFileName(name) + "." + extension).also { file -> file.outputStream().buffered().use(write) }
+    }
+
+  // --- copies ----------------------------------------------------------------------------
+
+  /** How much room everything kept for [doc] takes, its untouched photos included. */
+  fun bytes(doc: ScanDocument): Long = files(doc).sumOf { File(doc.dir, it).length() }
+
+  /**
+   * Hands every file of document [id] to [take], its description last. Nothing can change the
+   * document meanwhile. A document deleted in the meantime has no files.
+   */
+  suspend fun eachFile(id: String, take: (name: String, file: File) -> Unit) =
+    withContext(Dispatchers.IO) {
+      mutex.withLock {
+        val dir = File(root, id)
+        val doc = readMeta(dir) ?: return@withLock
+        for (name in files(doc)) File(dir, name).takeIf(File::exists)?.let { take(name, it) }
+        take(META, File(dir, META))
+      }
+    }
+
+  /**
+   * Takes in the document in folder [from], which has its id as its name: one that isn't here, or
+   * a newer state of one that is. False if there is nothing to take in or it can't be read.
+   */
+  suspend fun restore(from: File): Boolean =
+    withContext(Dispatchers.IO) {
+      mutex.withLock {
+        val doc = readMeta(from) ?: return@withLock false
+        // What it says comes from outside the app: it may only name its own files.
+        if (doc.id != from.name || !files(doc).all(CopyFile::isSafeName)) return@withLock false
+        val target = File(root, doc.id)
+        val here = readMeta(target)
+        if (here != null && here.updatedAt >= doc.updatedAt) return@withLock false
+        root.mkdirs()
+        val old = File(from.path + ".old")
+        if (target.exists() && !target.renameTo(old)) throw IOException("Couldn't replace ${doc.id}")
+        if (!from.renameTo(target)) {
+          old.renameTo(target)
+          throw IOException("Couldn't bring back ${doc.id}")
+        }
+        old.deleteRecursively()
+        readMeta(target)?.let(::publish) != null
+      }
+    }
+
+  /** The names of everything [doc] is made of but its description. */
+  private fun files(doc: ScanDocument): List<String> =
+    (doc.pages + doc.originals.values.map { it.photo } + listOfNotNull(doc.idCard?.sheet, doc.idCard?.front, doc.idCard?.back)).distinct()
+
   // --- internals -------------------------------------------------------------------------
 
   /** ID card pages are always printed true to size, on the paper they were laid out for. */
@@ -784,11 +839,14 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
     return JSONObject().put("corners", numbers(outline.corners)).put("bends", numbers(outline.bends))
   }
 
-  private companion object {
-    const val META = "meta.json"
-    const val MAX_SIDE = 4000
-    const val JPEG_QUALITY = 90
+  companion object {
+    /** The description of a document, in its folder. */
+    internal const val META = "meta.json"
+    /** Where files that belong to no document are left to be shared. */
+    private const val LOOSE = "other"
+    private const val MAX_SIDE = 4000
+    private const val JPEG_QUALITY = 90
     /** Plenty for a card printed at 300 dpi (about 1000 px across). */
-    const val ID_SIDE = 2000
+    private const val ID_SIDE = 2000
   }
 }

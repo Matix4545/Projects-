@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import app.plainscan.R
 import app.plainscan.data.AppLanguage
 import app.plainscan.data.ScanDocument
+import app.plainscan.expense.Month
 import app.plainscan.statement.Day
 import java.math.BigDecimal
 import java.text.DecimalFormat
@@ -67,6 +68,64 @@ fun formatMoney(amount: BigDecimal, language: AppLanguage = AppLanguage.SPANISH,
   val whole = local in NO_CENTS && amount.stripTrailingZeros().scale() <= 0
   return sign + currency + DecimalFormat(if (whole) "#,##0" else "#,##0.00", symbols).format(amount.abs())
 }
+
+/** Where "$" is the country's own sign. Anywhere else the person's own money goes without one. */
+private val DOLLAR_SIGN =
+  setOf("AR", "AU", "BZ", "CA", "CL", "CO", "CU", "DO", "EC", "HK", "MX", "NZ", "PA", "PR", "SG", "SV", "US", "UY")
+
+/** The sign of the money people have in [country], or nothing if it isn't known. */
+fun currencySign(country: String = AppLanguage.country): String = if (country == "BR") "R$" else if (country in DOLLAR_SIGN) "$" else ""
+
+/** [amount] of the person's own money, as it is written where they live: that is a matter of place, not of language. */
+fun localMoney(amount: BigDecimal, country: String = AppLanguage.country): String {
+  val number = DecimalFormat(if (hasNoCents(amount, country)) "#,##0" else "#,##0.00", symbols(country)).format(amount.abs())
+  val sign = currencySign(country).let { if (it.length > 1) it + "\u00A0" else it }
+  return (if (amount.signum() < 0) "−" else "") + sign + number
+}
+
+/** [amount] as someone would type it, without separators to get in the way of correcting it. */
+fun amountToEdit(amount: BigDecimal, country: String = AppLanguage.country): String =
+  DecimalFormat(if (hasNoCents(amount, country)) "0" else "0.00", symbols(country)).format(amount)
+
+/** Colombia does have them, but nobody writes them in what they spend. */
+private fun hasNoCents(amount: BigDecimal, country: String) = (country in NO_CENTS || country == "CO") && amount.stripTrailingZeros().scale() <= 0
+
+private fun symbols(country: String) =
+  DecimalFormatSymbols(Locale.US).apply {
+    if (country == "BR" || country in COMMA_DECIMALS) {
+      groupingSeparator = '.'
+      decimalSeparator = ','
+    }
+  }
+
+/**
+ * The amount in [text] as people type it: "1,234.50", "1.234,50", "345,5" or "12.990". What comes
+ * before one or two last digits are the cents, whichever way the country writes them; before
+ * three it is thousands. Null if it isn't an amount to be paid.
+ */
+fun typedAmount(text: String): BigDecimal? {
+  val number = text.filter { it.isDigit() || it == '.' || it == ',' }.trimEnd('.', ',')
+  if (number.isEmpty()) return null
+  val point = number.lastIndexOfAny(charArrayOf('.', ','))
+  val cents = if (point >= 0 && number.length - point - 1 <= 2) number.substring(point + 1) else ""
+  val whole = (if (cents.isEmpty()) number else number.substring(0, point)).filter(Char::isDigit)
+  if (whole.length > 10) return null
+  return BigDecimal("${whole.ifEmpty { "0" }}.${cents.ifEmpty { "0" }}").setScale(2).takeIf { it.signum() > 0 }
+}
+
+/** "diciembre", "December", "dezembro". */
+fun monthName(month: Month): String =
+  when (AppLanguage.current) {
+    AppLanguage.SPANISH ->
+      listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+    AppLanguage.ENGLISH ->
+      listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+    AppLanguage.PORTUGUESE ->
+      listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
+  }[month.month - 1]
+
+/** "Diciembre 2026". */
+fun monthTitle(month: Month): String = monthName(month).replaceFirstChar(Char::uppercase) + " " + month.year
 
 @Composable
 fun pagesLabel(count: Int): String = pluralStringResource(R.plurals.pages, count, count)

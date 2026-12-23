@@ -42,6 +42,8 @@ enum class ScanPurpose {
   PASSPORT,
   /** A business card, to save whose it is as a contact. */
   CONTACT,
+  /** A receipt, to write down what was spent. */
+  EXPENSE,
 }
 
 sealed interface MainEvent {
@@ -74,6 +76,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
       ScanPurpose.ID_CARD -> save(purpose) { container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed(Paper.ID_CARD, now), a4, crop, idFormat) }
       ScanPurpose.PASSPORT -> save(purpose) { container.store.createIdCard(pages[0], null, DocNames.typed(Paper.PASSPORT, now), a4, crop, CardFormat.PASSPORT) }
       ScanPurpose.STATEMENT -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.STATEMENT, now), enhance = enhance, crop = crop) }
+      ScanPurpose.EXPENSE -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.RECEIPT, now), enhance = enhance, crop = crop) }
       // A card is made of colours and small print: cleaning it like a sheet of paper could lose some.
       ScanPurpose.CONTACT -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.BUSINESS_CARD, now), crop = crop) }
       // Restoring starts from the photo itself, not from a page that was cleaned up already.
@@ -94,6 +97,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         when (purpose) {
           ScanPurpose.STATEMENT -> Paper.STATEMENT
           ScanPurpose.CONTACT -> Paper.BUSINESS_CARD
+          ScanPurpose.EXPENSE -> Paper.RECEIPT
           else -> null
         }
       container.store.create(
@@ -117,8 +121,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         val doc = create()
         // The document opens with the size portals take already picked.
         if (purpose == ScanPurpose.PORTAL) container.settings.update { it.copy(exportSize = ExportSize.PORTAL) }
-        // Statements and business cards are read straight away by their own screens.
-        if (purpose != ScanPurpose.STATEMENT && purpose != ScanPurpose.CONTACT) container.indexText(doc.id)
+        if (purpose !in READ_BY_THEIR_SCREEN) container.indexText(doc.id)
         val pdf = if (purpose == ScanPurpose.SHARE) exportForSharing(doc) else null
         _events.send(MainEvent.Saved(doc.id, doc.title, purpose, doc.pages.firstOrNull(), pdf))
       } catch (e: CancellationException) {
@@ -175,6 +178,11 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
   private val idFormat: CardFormat
     get() = if (AppLanguage.country == "BR") CardFormat.BRAZIL else CardFormat.CARD
+
+  private companion object {
+    /** The screen that opens next reads these straight away. */
+    val READ_BY_THEIR_SCREEN = setOf(ScanPurpose.STATEMENT, ScanPurpose.CONTACT, ScanPurpose.EXPENSE)
+  }
 
   /** The PDF to share, at the size the user last picked. */
   private suspend fun exportForSharing(doc: ScanDocument): File =

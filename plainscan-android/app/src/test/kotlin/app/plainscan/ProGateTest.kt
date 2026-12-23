@@ -97,6 +97,15 @@ class ProGateTest {
   }
 
   @Test
+  fun expensesAreProButTheirReceiptsArent() {
+    open("Ticket")
+    rule.onNodeWithText("Es un recibo").performClick()
+    assertAsksForPro("Control de gastos")
+    rule.onNodeWithContentDescription("Cerrar").performClick()
+    flow.waitForText("Compartir PDF")
+  }
+
+  @Test
   fun searchLooksAtNamesOnly() {
     val id = flow.addDocument("Escaneo")
     runBlocking {

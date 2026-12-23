@@ -11,6 +11,10 @@ data class Day(val year: Int, val month: Int, val day: Int) : Comparable<Day> {
   val excelSerial: Long
     get() = epochDay(year, month, day) - epochDay(1899, 12, 30)
 
+  /** "2026-12-05". */
+  val iso: String
+    get() = "%04d-%02d-%02d".format(year, month, day)
+
   /** "05/12/2026". */
   override fun toString(): String = "%02d/%02d/%04d".format(day, month, year)
 

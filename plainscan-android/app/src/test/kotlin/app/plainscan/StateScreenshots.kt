@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +15,20 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.plainscan.backup.CopyWork
 import app.plainscan.data.ScanDocument
+import app.plainscan.expense.Expense
+import app.plainscan.expense.ExpenseCategory
+import app.plainscan.expense.Month
+import app.plainscan.statement.Day
+import app.plainscan.ui.backup.CopySheetContent
+import app.plainscan.ui.backup.copyProgress
+import app.plainscan.ui.expense.ExpenseForm
+import app.plainscan.ui.expense.ExpenseNote
+import app.plainscan.ui.expense.ExpenseScreen
+import app.plainscan.ui.expense.ExpenseState
+import app.plainscan.ui.expense.ExpensesScreen
+import app.plainscan.ui.expense.sampleExpenses
 import app.plainscan.ui.library.LibraryScreen
 import app.plainscan.ui.statement.StatementScreen
 import app.plainscan.ui.statement.StatementState
@@ -69,11 +83,28 @@ class StateScreenshots {
     shoot("sin-texto") { TextScreen(doc, false, SnackbarHostState(), {}, {}, {}, {}, { _, _ -> }) }
     shoot("leyendo-estado") { State(StatementState.Reading(2, 3)) }
     shoot("error") { State(StatementState.Failed(R.string.statement_none)) }
+    shoot("sin-copia") { Home(List(6) { doc.copy(id = "$it") }, "", withoutCopy = 6) }
+    shoot("recuperando") { Home(listOf(doc), "", working = copyProgress(CopyWork(restoring = true, 3, 20))) }
+    shoot("copia") { Surface { CopySheetContent(12, 34_200_000) {} } }
+    shoot("gastos-cargando") { Expenses(null) }
+    shoot("gastos-vacio") { Expenses(emptyList()) }
+    shoot("gastos") { Expenses(sampleExpenses()) }
+    shoot("gasto-leyendo") { Form(ExpenseState.Reading) }
+    val form = ExpenseForm("186.00", "Abarrotes La Esperanza", Day(2026, 12, 14), ExpenseCategory.GROCERIES)
+    shoot("gasto-duda") { Form(ExpenseState.Ready(form, ExpenseNote(R.string.expense_unsure, doubt = true))) }
+    shoot("gasto-sin-red") { Form(ExpenseState.Ready(ExpenseForm(day = form.day), ExpenseNote(R.string.error_text_model, doubt = true, retry = true))) }
   }
 
   @Composable
-  private fun Home(documents: List<ScanDocument>?, query: String) =
-    LibraryScreen(documents, query, {}, false, true, SnackbarHostState(), {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {})
+  private fun Home(documents: List<ScanDocument>?, query: String, working: String? = null, withoutCopy: Int = 0) =
+    LibraryScreen(documents, query, {}, false, true, SnackbarHostState(), {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, working = working, withoutCopy = withoutCopy)
+
+  @Composable
+  private fun Expenses(expenses: List<Expense>?) =
+    ExpensesScreen(expenses, Month(2026, 12), false, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {})
+
+  @Composable
+  private fun Form(state: ExpenseState) = ExpenseScreen(null, state, saved = false, repeated = state is ExpenseState.Ready && state.form.total.isNotEmpty(), SnackbarHostState(), {}, {}, {}, {}, {}, {})
 
   @Composable
   private fun State(state: StatementState) = StatementScreen("Estado Cuenta Nov 2026", state, true, false, SnackbarHostState(), {}, {}, {}, {}, {}, {})

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import app.plainscan.contact.storeCard
 import app.plainscan.data.Paper
+import app.plainscan.expense.storeExpenses
+import app.plainscan.expense.storeReceipt
 import app.plainscan.statement.storeStatement
 import app.plainscan.statement.ScriptedReader
 import android.content.Intent
@@ -408,6 +410,25 @@ class StoreScreenshots {
     waitForText(str(R.string.contact_banner))
     shoot("x-tarjeta-documento")
     runBlocking { store.delete(store.documents.value!!.first { it.name.startsWith(Paper.BUSINESS_CARD.fileName + "_") }.id) }
+
+    val spent = storeExpenses(language)
+    runBlocking { spent.forEach { flow.container.expenses.save(it) } }
+    val ticketWords = storeReceipt(language)
+    flow.container.text.useReader(ScriptedReader(listOf(ticketWords)))
+    val ticketPicture = save(receiptPaper(ticketWords))
+    rule.runOnUiThread { flow.main.saveScan(listOf(ticketPicture), ScanPurpose.EXPENSE) }
+    waitForText(str(R.string.expense_save))
+    Thread.sleep(1_000)
+    shoot("9-recibo")
+    rule.onNodeWithText(str(R.string.expense_save)).performClick()
+    waitForText(str(R.string.expenses_title))
+    waitForText(spent[0].store)
+    // The message that it was saved covers the last expenses for a moment.
+    rule.waitUntil(20_000) { rule.onAllNodes(hasText(str(R.string.expense_saved))).fetchSemanticsNodes().isEmpty() }
+    shoot("9-gastos")
+    back()
+    runBlocking { store.delete(store.documents.value!!.first { it.name.startsWith(Paper.RECEIPT.fileName + "_") && it.name != sample.names[3] }.id) }
+
     flow.app.pro.active = false
     waitForText(title(id))
     shoot("x-inicio-gratis")
@@ -476,6 +497,20 @@ class StoreScreenshots {
           typeface = if (first.height > 30) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
       c.drawText(line.text, first.left * 2f + 40f, first.bottom * 2f, paint)
+    }
+    return bitmap
+  }
+
+  /** The till's ticket [words] were read from, twice as large. */
+  private fun receiptPaper(words: PageWords): Bitmap {
+    val bitmap = Bitmap.createBitmap(words.width * 2, words.height * 2, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bitmap)
+    c.drawColor(Color.rgb(250, 249, 246))
+    for (line in words.lines) {
+      val first = line.words.first()
+      val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(45, 43, 50); typeface = Typeface.MONOSPACE; textSize = first.height * 1.7f }
+      ink.textScaleX = (line.words.last().right - first.left) * 2f / ink.measureText(line.text)
+      c.drawText(line.text, first.left * 2f, first.bottom * 2f - 8f, ink)
     }
     return bitmap
   }

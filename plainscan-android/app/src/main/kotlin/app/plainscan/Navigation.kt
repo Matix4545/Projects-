@@ -3,6 +3,7 @@ package app.plainscan
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Resources
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -19,11 +20,15 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -45,9 +51,13 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.plainscan.backup.Backup
+import app.plainscan.backup.CopyResult
 import app.plainscan.data.ExportSize
 import app.plainscan.data.ScanDocument
 import app.plainscan.data.safeFileName
+import app.plainscan.expense.Month
+import app.plainscan.expense.today
 import app.plainscan.pro.PlayProStore
 import app.plainscan.pro.ProFeature
 import app.plainscan.pro.ProOutcome
@@ -55,6 +65,9 @@ import app.plainscan.scan.ScannerDialogs
 import app.plainscan.scan.rememberDocumentScanner
 import app.plainscan.share.Contacts
 import app.plainscan.share.Sharing
+import app.plainscan.ui.backup.CopySheet
+import app.plainscan.ui.backup.CopyStatus
+import app.plainscan.ui.backup.copyProgress
 import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.SecondButton
@@ -72,6 +85,8 @@ import app.plainscan.ui.edit.EditScreen
 import app.plainscan.ui.edit.EditViewModel
 import app.plainscan.ui.enhance.EnhanceScreen
 import app.plainscan.ui.enhance.EnhanceViewModel
+import app.plainscan.ui.expense.ExpenseRoute
+import app.plainscan.ui.expense.ExpensesRoute
 import app.plainscan.ui.library.Errand
 import app.plainscan.ui.library.LibraryScreen
 import app.plainscan.ui.merge.MergeScreen
@@ -86,7 +101,9 @@ import app.plainscan.ui.tools.Tool
 import app.plainscan.ui.tools.ToolSection
 import app.plainscan.ui.tools.ToolsScreen
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** A request from a home-screen shortcut to start scanning straight away. */
 data class LaunchRequest(val shareAfter: Boolean, val stamp: Long = System.nanoTime())
@@ -129,21 +146,43 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
       ScanPurpose.ID_CARD,
       ScanPurpose.CONTACT -> scanCard
       ScanPurpose.PASSPORT,
+      ScanPurpose.EXPENSE,
       ScanPurpose.RESTORE -> scanOne
       else -> scanPages
     }.launch()
   }
-  val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { main.importFiles(it, purpose) }
-  fun import(next: ScanPurpose) {
-    purpose = next
+  /** Opens one of Android's own screens for files; a few phones have none. */
+  fun files(open: () -> Unit) {
     try {
-      pickFiles.launch(arrayOf("application/pdf", "image/*"))
+      open()
     } catch (e: ActivityNotFoundException) {
       scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_files_app)) }
     }
   }
+  val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { main.importFiles(it, purpose) }
+  fun import(next: ScanPurpose) {
+    purpose = next
+    files { pickFiles.launch(arrayOf("application/pdf", "image/*")) }
+  }
+  // Copies of everything: the size of the one about to be saved, while saying what it is.
+  val documents by main.documents.collectAsStateWithLifecycle()
+  val expenses by container.expenses.expenses.collectAsStateWithLifecycle()
+  val copying by container.backup.work.collectAsStateWithLifecycle()
+  var copyBytes by rememberSaveable { mutableStateOf<Long?>(null) }
+  val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(COPY_TYPES[0])) { if (it != null) container.backup.save(it) }
+  val openCopy = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) container.backup.restore(it) }
+  fun explainCopy() {
+    scope.launch { copyBytes = withContext(Dispatchers.IO) { documents.orEmpty().sumOf(container.store::bytes) } }
+  }
+  val restoreCopy = { files { openCopy.launch(COPY_TYPES) } }
+  KeepScreenOn(copying != null)
+  LaunchedEffect(container) { container.backup.results.collect { snackbar.showSnackbar(resources.describe(it)) } }
+
   // What is about to be scanned or picked from the phone's files, while asking which of the two.
   var choosing by rememberSaveable { mutableStateOf<ScanPurpose?>(null) }
+
+  // The month of expenses being looked at, kept here so that saving one shows the month it is in.
+  var expensesMonth by rememberSaveable { mutableIntStateOf(today().let { Month(it.year, it.month).index }) }
 
   LaunchedEffect(launchRequest) {
     val request = launchRequest ?: return@LaunchedEffect
@@ -157,8 +196,10 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
       when (event) {
         is MainEvent.Saved -> {
           backStack.home()
-          backStack.add(DocumentKey(event.id))
+          // Next to the other expenses, not to the document: the next receipt is scanned from there.
+          backStack.add(if (event.purpose == ScanPurpose.EXPENSE) ExpensesKey else DocumentKey(event.id))
           when (event.purpose) {
+            ScanPurpose.EXPENSE -> backStack.add(ExpenseKey(document = event.id))
             ScanPurpose.STATEMENT -> backStack.add(StatementKey(event.id))
             ScanPurpose.CONTACT -> backStack.add(ContactKey(event.id))
             ScanPurpose.RESTORE -> event.firstPage?.let { backStack.add(EnhanceKey(event.id, it, restore = true)) }
@@ -186,7 +227,6 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
       entryProvider {
         entry<LibraryKey> {
           var query by rememberSaveable { mutableStateOf("") }
-          val documents by main.documents.collectAsStateWithLifecycle()
           val ad by ads.card.collectAsStateWithLifecycle()
           val count = documents.orEmpty().size
           LifecycleResumeEffect(count, pro) {
@@ -225,6 +265,12 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             onRename = { doc, name -> container.appScope.launch { container.store.rename(doc.id, name) } },
             onDelete = { doc -> container.appScope.launch { container.store.delete(doc.id) } },
             onSettings = { backStack.add(SettingsKey) },
+            working = copying?.let { copyProgress(it) },
+            withoutCopy =
+              if (copying != null) 0 else Backup.remindOf(documents.orEmpty(), settings.lastCopyAt, settings.copyDismissedAt, System.currentTimeMillis()),
+            onSaveCopy = ::explainCopy,
+            onDismissCopy = { container.settings.update { it.copy(copyDismissedAt = System.currentTimeMillis()) } },
+            onRestoreCopy = restoreCopy,
           )
         }
         entry<DocumentKey> { key ->
@@ -356,8 +402,44 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
         entry<ContactKey> { key ->
           ContactRoute(key.id, snackbar, onBack = back, onClose = { backStack.remove(key) }, onOpenPage = { backStack.add(PagesKey(key.id, it)) })
         }
+        entry<ExpensesKey> {
+          ExpensesRoute(
+            month = Month.at(expensesMonth),
+            saving = saving,
+            snackbar = snackbar,
+            onBack = back,
+            onMonth = { expensesMonth = it.index },
+            onScan = { scan(ScanPurpose.EXPENSE) },
+            onPick = { import(ScanPurpose.EXPENSE) },
+            onAdd = { backStack.add(ExpenseKey()) },
+            onOpen = { backStack.add(ExpenseKey(expense = it.id)) },
+          )
+        }
+        entry<ExpenseKey> { key ->
+          ExpenseRoute(
+            scan = key.document,
+            expenseId = key.expense,
+            snackbar = snackbar,
+            onBack = back,
+            onOpenPage = { document, index -> backStack.add(PagesKey(document, index)) },
+            onSaved = { expense ->
+              expensesMonth = expense.month.index
+              backStack.remove(key)
+              scope.launch {
+                val elsewhere = ExpensesKey !in backStack
+                val answer =
+                  snackbar.showSnackbar(
+                    resources.getString(R.string.expense_saved),
+                    actionLabel = if (elsewhere) resources.getString(R.string.expense_see_all) else null,
+                    duration = SnackbarDuration.Short,
+                  )
+                if (answer == SnackbarResult.ActionPerformed && ExpensesKey !in backStack) backStack.add(ExpensesKey)
+              }
+            },
+            onGone = { backStack.remove(key) },
+          )
+        }
         entry<MergeKey> {
-          val documents by main.documents.collectAsStateWithLifecycle()
           MergeScreen(documents = documents.orEmpty(), busy = saving, onBack = back, onMerge = main::merge)
         }
         entry<ProKey> { key -> ProRoute(key.feature, snackbar, onClose = { backStack.remove(key) }) }
@@ -392,6 +474,9 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                     },
                     tool(R.drawable.ic_contact, R.string.contact_tool, R.string.contact_tool_body, ProFeature.CONTACT) {
                       choosing = ScanPurpose.CONTACT
+                    },
+                    tool(R.drawable.ic_receipt, R.string.expense_tool, R.string.expense_tool_body, ProFeature.EXPENSES) {
+                      backStack.add(ExpensesKey)
                     },
                     tool(R.drawable.ic_enhance, R.string.restore_tool, R.string.restore_tool_body, ProFeature.RESTORE) {
                       scan(ScanPurpose.RESTORE)
@@ -433,6 +518,17 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             onGalleryChange = { on -> withPro(ProFeature.IMPORT) { container.settings.update { it.copy(galleryImport = on) } } },
             onPro = { backStack.add(ProKey()) },
             onAdChoices = if (adChoices && !pro) ({ activity?.let(ads::openPrivacyChoices) }) else null,
+            copy =
+              CopyStatus(
+                documents = documents.orEmpty().size,
+                expenses = expenses.orEmpty().size,
+                pending = Backup.withoutCopy(documents.orEmpty(), settings.lastCopyAt).size,
+                expensesPending = expenses.orEmpty().any { it.updatedAt > settings.lastCopyAt },
+                lastCopyAt = settings.lastCopyAt,
+                work = copying,
+              ),
+            onSaveCopy = ::explainCopy,
+            onRestoreCopy = restoreCopy,
             onBack = back,
           )
         }
@@ -452,9 +548,51 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
       },
     )
   }
+  copyBytes?.let { bytes ->
+    CopySheet(
+      documents = documents.orEmpty().size,
+      bytes = bytes,
+      onDismiss = { copyBytes = null },
+      onChoose = {
+        copyBytes = null
+        files { saveCopy.launch(resources.getString(R.string.copy_file_name, today().iso) + ".zip") }
+      },
+    )
+  }
   ScannerDialogs(scanPages)
   ScannerDialogs(scanCard)
   ScannerDialogs(scanOne)
+}
+
+/** What a copy is to the phone's files; places that keep files don't all call a zip the same. */
+private val COPY_TYPES =
+  arrayOf("application/zip", "application/x-zip-compressed", "application/x-zip", "application/octet-stream", "application/x-compressed", "multipart/x-zip")
+
+/** How saving a copy or bringing one back went, in words. */
+private fun Resources.describe(result: CopyResult): String =
+  when (result) {
+    CopyResult.Saved -> getString(R.string.copy_saved)
+    CopyResult.NotSaved -> getString(R.string.copy_not_saved)
+    is CopyResult.Restored ->
+      when {
+        result.documents > 0 -> getQuantityString(R.plurals.copy_restored, result.documents, result.documents)
+        result.expenses > 0 -> getString(R.string.copy_restored_expenses)
+        else -> getString(R.string.copy_nothing_new)
+      }
+    is CopyResult.Incomplete -> getString(R.string.copy_incomplete, result.documents, result.total)
+    CopyResult.NotACopy -> getString(R.string.copy_not_a_copy)
+    CopyResult.NoSpace -> getString(R.string.copy_no_space)
+    CopyResult.NotRestored -> getString(R.string.copy_not_restored)
+  }
+
+/** A phone that goes to sleep halfway through a long copy may never finish it. */
+@Composable
+private fun KeepScreenOn(on: Boolean) {
+  val view = LocalView.current
+  DisposableEffect(view, on) {
+    view.keepScreenOn = on
+    onDispose { view.keepScreenOn = false }
+  }
 }
 
 /** Back to the library, whatever was open on top of it. */
@@ -546,6 +684,7 @@ private fun DocumentRoute(
   val scope = rememberCoroutineScope()
   val settings by container.settings.state.collectAsStateWithLifecycle()
   val proState by container.pro.state.collectAsStateWithLifecycle()
+  val expenses by container.expenses.expenses.collectAsStateWithLifecycle()
 
   DocumentLoader(id, onMissing = onClose) { vm, doc ->
     val busy by vm.busy.collectAsStateWithLifecycle()
@@ -599,6 +738,8 @@ private fun DocumentRoute(
       },
       onStatement = { withPro(ProFeature.STATEMENT) { onOpen(StatementKey(id)) } },
       onContact = { withPro(ProFeature.CONTACT) { onOpen(ContactKey(id)) } },
+      onExpense = { withPro(ProFeature.EXPENSES) { onOpen(ExpenseKey(document = id)) } },
+      inExpenses = expenses.orEmpty().any { it.documentId == id },
       onText = { withPro(ProFeature.TEXT) { onOpen(TextKey(id)) } },
       onAddPages = addPages::launch,
       onSave = { saveToDevice.launch(safeFileName(doc.name) + ".pdf") },

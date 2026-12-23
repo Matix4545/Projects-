@@ -6,12 +6,14 @@ import android.content.res.Configuration
 import app.plainscan.ads.AdSource
 import app.plainscan.ads.Ads
 import app.plainscan.ads.createAdSource
+import app.plainscan.backup.Backup
 import app.plainscan.data.AppLanguage
 import app.plainscan.data.AppSettings
 import app.plainscan.data.DocumentStore
 import app.plainscan.data.ExportSize
 import app.plainscan.data.Importer
 import app.plainscan.data.SignatureStore
+import app.plainscan.expense.ExpenseStore
 import app.plainscan.ocr.MlKitPageReader
 import app.plainscan.ocr.TextExtractor
 import app.plainscan.pro.PlayProStore
@@ -54,7 +56,9 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
   val store = DocumentStore(context, appScope)
   val text = TextExtractor(store, MlKitPageReader(appContext))
   val signatures = SignatureStore(appContext, appScope)
+  val expenses = ExpenseStore(appContext, appScope)
   val importer = Importer(appContext)
+  val backup = Backup(appContext, store, signatures, expenses, settings, appScope)
   val lock = AppLock(appContext, settings)
   val pro = createProStore(appScope)
   val ads = Ads(appContext, adSource, pro)

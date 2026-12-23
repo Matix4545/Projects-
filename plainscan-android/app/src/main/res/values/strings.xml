@@ -442,4 +442,94 @@
     <string name="data_nit" translatable="false">NIT</string>
     <string name="data_ein" translatable="false">EIN</string>
     <string name="data_ssn" translatable="false">SSN</string>
+
+    <!-- Copies of everything -->
+    <string name="copy_group">Backup</string>
+    <string name="copy_save">Save a copy</string>
+    <string name="copy_save_never">Everything in one file, for your Drive or your computer.</string>
+    <string name="copy_save_last">Last copy: %1$s.</string>
+    <string name="copy_save_done">Up to date. Last copy: %1$s.</string>
+    <plurals name="copy_save_pending">
+        <item quantity="one">%1$d document since the last copy, %2$s.</item>
+        <item quantity="other">%1$d documents since the last copy, %2$s.</item>
+    </plurals>
+    <string name="copy_save_nothing">There is nothing to save yet.</string>
+    <string name="copy_restore">Restore a copy</string>
+    <string name="copy_restore_body">Brings back what you saved, on this phone or a new one.</string>
+    <plurals name="copy_sheet_body">
+        <item quantity="one">Your %1$d document goes into one file of %2$s. Keep it in your Drive or on a memory card: if you lose the phone, it is still there.</item>
+        <item quantity="other">Your %1$d documents go into one file of %2$s. Keep it in your Drive or on a memory card: if you lose the phone, they are still there.</item>
+    </plurals>
+    <string name="copy_sheet_expenses">Your expenses go into one file. Keep it in your Drive or on a memory card: if you lose the phone, they are still there.</string>
+    <string name="copy_sheet_note">The file has no password. Keep it somewhere only you can open.</string>
+    <string name="copy_choose_place">Choose where to save it</string>
+    <string name="copy_file_name">EscaneaYA copy %1$s</string>
+    <string name="copy_saving">Saving copy… %1$d of %2$d</string>
+    <string name="copy_keep_open">Keep the app open until it finishes.</string>
+    <string name="copy_restoring">Restoring… %1$d of %2$d</string>
+    <string name="copy_saved">Copy saved. If it went to Drive, it uploads when there is internet.</string>
+    <string name="copy_not_saved">The copy couldn’t be saved. Check that there is room and try again.</string>
+    <plurals name="copy_restored">
+        <item quantity="one">%d document is back</item>
+        <item quantity="other">%d documents are back</item>
+    </plurals>
+    <string name="copy_restored_expenses">Your expenses are back</string>
+    <string name="copy_nothing_new">Everything in that copy is already on this phone.</string>
+    <string name="copy_incomplete">That copy isn’t complete: %1$d of its %2$d documents came back.</string>
+    <string name="copy_not_a_copy">That file isn’t an EscaneaYA copy.</string>
+    <string name="copy_no_space">There isn’t enough room on this phone for that copy.</string>
+    <string name="copy_not_restored">That copy couldn’t be opened. Try again.</string>
+    <plurals name="copy_reminder">
+        <item quantity="one">%d document with no copy</item>
+        <item quantity="other">%d documents with no copy</item>
+    </plurals>
+    <string name="copy_reminder_body">In case you lose the phone.</string>
+    <string name="not_now">Not now</string>
+    <string name="copy_offer">Changed phones? Restore your copy</string>
+    <!-- Expenses -->
+    <string name="expense_tool">Expenses from receipts</string>
+    <string name="expense_tool_body">Scan each receipt and see where the money goes.</string>
+    <string name="pro_expenses">Expenses from receipts</string>
+    <string name="pro_expenses_body">The receipt’s store, date and total are filled in for you. See each month by category and send it as Excel.</string>
+    <string name="expenses_title">My expenses</string>
+    <string name="expense_new">New expense</string>
+    <string name="expense_edit">Expense</string>
+    <string name="expense_scan">Scan receipt</string>
+    <string name="expense_pick">Choose a photo or PDF</string>
+    <string name="expense_add">Add without a receipt</string>
+    <string name="expense_reading">Reading the receipt…</string>
+    <string name="expense_check">Check the total against the receipt before saving.</string>
+    <string name="expense_unsure">This may not be the total. Check it on the receipt.</string>
+    <string name="expense_no_total">I couldn’t find the total. Type it as the receipt says.</string>
+    <string name="expense_empty">I couldn’t read this receipt. Type it here, or scan it again with more light.</string>
+    <string name="expense_total_picture">The total on the receipt. Tap to see it whole.</string>
+    <string name="expense_total">Total</string>
+    <string name="expense_store">Where</string>
+    <string name="expense_day">Date</string>
+    <string name="expense_category">What for</string>
+    <string name="expense_save">Save expense</string>
+    <string name="expense_saved">Expense saved</string>
+    <string name="expense_see_all">See expenses</string>
+    <string name="expense_again">You already have this one: same place, date and total.</string>
+    <string name="expense_delete_title">Delete this expense?</string>
+    <string name="expense_delete_body">The scan of the receipt stays with your documents.</string>
+    <string name="expense_banner">It’s a receipt</string>
+    <string name="expense_banner_body">Add it to your expenses.</string>
+    <string name="expense_banner_done">It’s in your expenses</string>
+    <string name="expense_no_store">No name</string>
+    <string name="expenses_none">No expenses in %1$s</string>
+    <string name="expenses_none_body">Scan a receipt and the app writes down where and how much.</string>
+    <string name="expenses_before">%1$s in %2$s</string>
+    <string name="expenses_excel">Send Excel</string>
+    <string name="expenses_list">Expenses</string>
+    <string name="month_previous">Previous month</string>
+    <string name="month_next">Next month</string>
+    <string name="category_groceries">Groceries</string>
+    <string name="category_eating_out">Eating out</string>
+    <string name="category_transport">Gas and transport</string>
+    <string name="category_home">Home and bills</string>
+    <string name="category_health">Health</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_work">Work</string>
+    <string name="category_other">Other</string>
 </resources>

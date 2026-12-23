@@ -35,6 +35,10 @@ data class Settings(
   val lock: Boolean = false,
   /** The app's language, or null for the phone's. */
   val language: AppLanguage? = null,
+  /** When the last copy of everything was saved (see [app.plainscan.backup.Backup]), or 0. */
+  val lastCopyAt: Long = 0,
+  /** When the person last said "not now" to saving one, or 0. */
+  val copyDismissedAt: Long = 0,
 )
 
 /** User preferences, kept in a small private preferences file. */
@@ -59,6 +63,8 @@ class AppSettings(context: Context) {
       putBoolean(KEY_AUTO_ENHANCE, next.autoEnhance)
       putBoolean(KEY_LOCK, next.lock)
       putString(KEY_LANGUAGE, next.language?.name)
+      putLong(KEY_LAST_COPY, next.lastCopyAt)
+      putLong(KEY_COPY_DISMISSED, next.copyDismissedAt)
     }
     _state.value = next
   }
@@ -77,6 +83,8 @@ class AppSettings(context: Context) {
       autoEnhance = prefs.getBoolean(KEY_AUTO_ENHANCE, defaults.autoEnhance),
       lock = prefs.getBoolean(KEY_LOCK, defaults.lock),
       language = prefs.getString(KEY_LANGUAGE, null)?.let { runCatching { AppLanguage.valueOf(it) }.getOrNull() },
+      lastCopyAt = prefs.getLong(KEY_LAST_COPY, 0),
+      copyDismissedAt = prefs.getLong(KEY_COPY_DISMISSED, 0),
     )
   }
 
@@ -92,5 +100,7 @@ class AppSettings(context: Context) {
     const val KEY_AUTO_ENHANCE = "auto_enhance"
     const val KEY_LOCK = "lock"
     const val KEY_LANGUAGE = "language"
+    const val KEY_LAST_COPY = "last_copy_at"
+    const val KEY_COPY_DISMISSED = "copy_dismissed_at"
   }
 }
