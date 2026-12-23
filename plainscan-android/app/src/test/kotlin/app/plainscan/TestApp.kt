@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import app.plainscan.ads.AdSource
+import app.plainscan.data.Vault
 import app.plainscan.pro.ProStore
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -26,6 +27,7 @@ class TestApp : PlainScanApp() {
   override fun adSource(): AdSource = ads
 
   override fun onCreate() {
+    Vault.phone = FakePhoneKey()
     val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
     bitmap.copyPixelsToBuffer(ByteBuffer.allocate(bitmap.byteCount))
     Canvas(bitmap).drawText("a", 1f, 6f, Paint())

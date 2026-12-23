@@ -118,10 +118,16 @@ fun DocumentScreen(
   onExpense: () -> Unit = {},
   /** Whether this receipt has been written down as an expense. */
   inExpenses: Boolean = false,
+  /** Whether to ask about protecting it, if it is the kind of paper to keep from other eyes. */
+  askToProtect: Boolean = false,
+  onProtect: () -> Unit = {},
+  onDeclineProtection: () -> Unit = {},
+  onUnprotect: () -> Unit = {},
 ) {
   var menuOpen by remember { mutableStateOf(false) }
   var renaming by rememberSaveable { mutableStateOf(false) }
   var deleting by rememberSaveable { mutableStateOf(false) }
+  var unprotecting by rememberSaveable { mutableStateOf(false) }
   val kind = remember(doc) { DocKind.of(doc) }
   val isCard = remember(doc) { isBusinessCard(doc) }
   val isReceipt = remember(doc) { kind == DocKind.BILL || kind == DocKind.OTHER && ReceiptParser.looksLikeReceipt(doc.fullText) }
@@ -131,7 +137,7 @@ fun DocumentScreen(
     topBar = {
       InkTopBar(
         title = doc.title,
-        subtitle = documentSummary(doc),
+        subtitle = documentSummary(doc).let { if (doc.protected) stringResource(R.string.protected_mark) + " · " + it else it },
         onBack = onBack,
         busy = busy,
         onTitleClick = { renaming = true },
@@ -146,6 +152,17 @@ fun DocumentScreen(
             MenuItem(R.string.add_pages, R.drawable.ic_add_page) {
               menuOpen = false
               onAddPages()
+            }
+            if (doc.protected) {
+              MenuItem(R.string.unprotect, R.drawable.ic_protect) {
+                menuOpen = false
+                unprotecting = true
+              }
+            } else {
+              MenuItem(R.string.protect, R.drawable.ic_protect, pro = !pro) {
+                menuOpen = false
+                onProtect()
+              }
             }
             MenuItem(R.string.delete, R.drawable.ic_delete) {
               menuOpen = false
@@ -201,6 +218,7 @@ fun DocumentScreen(
             Action(R.drawable.ic_image, R.string.jpg, onShareImages, one, pro = !pro, enabled = !busy)
             Action(R.drawable.ic_print, R.string.print, onPrint, one, enabled = !busy)
           }
+          if (askToProtect && kind.delicate && !doc.protected && !doc.askedToProtect) ProtectQuestion(pro, onProtect, onDeclineProtection)
           if (kind == DocKind.BANK) {
             Suggestion(R.drawable.ic_bank, R.string.statement_banner, R.string.statement_banner_body, onStatement)
           } else if (isCard) {
@@ -229,6 +247,52 @@ fun DocumentScreen(
       onDismiss = { deleting = false },
       onConfirm = onDelete,
     )
+  }
+  if (unprotecting) {
+    AlertDialog(
+      onDismissRequest = { unprotecting = false },
+      title = { Text(stringResource(R.string.unprotect_title)) },
+      text = { Text(stringResource(R.string.unprotect_body)) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            unprotecting = false
+            onUnprotect()
+          }
+        ) {
+          Text(stringResource(R.string.unprotect))
+        }
+      },
+      dismissButton = { TextButton(onClick = { unprotecting = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+  }
+}
+
+/** Asked once about each paper worth keeping from other eyes. It waits for an answer without getting in the way. */
+@Composable
+private fun ProtectQuestion(pro: Boolean, onProtect: () -> Unit, onDecline: () -> Unit) {
+  Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 2.dp)) {
+      Row {
+        Icon(painterResource(R.drawable.ic_protect), contentDescription = null, modifier = Modifier.size(26.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.protect_ask), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
+            if (!pro) ProTag(Modifier.padding(start = 8.dp))
+          }
+          Text(
+            stringResource(R.string.protect_ask_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 1.dp),
+          )
+        }
+      }
+      FlowRow(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = onDecline) { Text(stringResource(R.string.not_now), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        TextButton(onClick = onProtect, modifier = Modifier.testTag("protect")) { Text(stringResource(R.string.protect)) }
+      }
+    }
   }
 }
 
@@ -359,10 +423,11 @@ private fun SizePicker(doc: ScanDocument, selected: ExportSize, pro: Boolean, on
 }
 
 @Composable
-private fun MenuItem(label: Int, icon: Int, onClick: () -> Unit) {
+private fun MenuItem(label: Int, icon: Int, pro: Boolean = false, onClick: () -> Unit) {
   DropdownMenuItem(
     text = { Text(stringResource(label)) },
     leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+    trailingIcon = if (pro) ({ ProTag() }) else null,
     onClick = onClick,
   )
 }

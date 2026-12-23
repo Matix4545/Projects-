@@ -16,13 +16,18 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.plainscan.backup.CopyWork
+import app.plainscan.data.ExportSize
 import app.plainscan.data.ScanDocument
 import app.plainscan.expense.Expense
 import app.plainscan.expense.ExpenseCategory
 import app.plainscan.expense.Month
+import app.plainscan.pro.ProFeature
+import app.plainscan.pro.ProPlans
+import app.plainscan.pro.ProState
 import app.plainscan.statement.Day
 import app.plainscan.ui.backup.CopySheetContent
 import app.plainscan.ui.backup.copyProgress
+import app.plainscan.ui.document.DocumentScreen
 import app.plainscan.ui.expense.ExpenseForm
 import app.plainscan.ui.expense.ExpenseNote
 import app.plainscan.ui.expense.ExpenseScreen
@@ -30,6 +35,9 @@ import app.plainscan.ui.expense.ExpenseState
 import app.plainscan.ui.expense.ExpensesScreen
 import app.plainscan.ui.expense.sampleExpenses
 import app.plainscan.ui.library.LibraryScreen
+import app.plainscan.ui.pro.ProScreen
+import app.plainscan.ui.protect.ProtectSheetContent
+import app.plainscan.ui.protect.ProtectedScreen
 import app.plainscan.ui.statement.StatementScreen
 import app.plainscan.ui.statement.StatementState
 import app.plainscan.ui.text.TextScreen
@@ -85,7 +93,20 @@ class StateScreenshots {
     shoot("error") { State(StatementState.Failed(R.string.statement_none)) }
     shoot("sin-copia") { Home(List(6) { doc.copy(id = "$it") }, "", withoutCopy = 6) }
     shoot("recuperando") { Home(listOf(doc), "", working = copyProgress(CopyWork(restoring = true, 3, 20))) }
-    shoot("copia") { Surface { CopySheetContent(12, 34_200_000) {} } }
+    shoot("copia") { Surface { CopySheetContent(12, 34_200_000, needsPassword = false, withPassword = false) {} } }
+    shoot("copia-contrasena") { Surface { CopySheetContent(12, 34_200_000, needsPassword = true, withPassword = false) {} } }
+    val ine = doc.copy(name = "INE_Dic2026", pages = listOf("1.jpg"))
+    shoot("proteger-pregunta") { Document(ine, pro = true) }
+    shoot("proteger-pregunta-gratis") { Document(ine, pro = false) }
+    shoot("protegido-abierto") { Document(ine.copy(protected = true), pro = true) }
+    shoot("proteger-hoja") { Surface { ProtectSheetContent {} } }
+    shoot("protegido") { ProtectedScreen("INE Dic 2026", lost = false, SnackbarHostState(), {}, {}, {}) }
+    shoot("protegido-otro-celular") { ProtectedScreen("INE Dic 2026", lost = true, SnackbarHostState(), {}, {}, {}) }
+    shoot("inicio-protegidos") { Home(listOf(ine.copy(protected = true, locked = true), doc.copy(id = "b"), doc.copy(id = "c", name = "Estado_Cuenta_Nov2026", protected = true, locked = true)), "") }
+    shoot("pro") { Pro(FakeProStore.PLANS, null) }
+    shoot("pro-funcion") { Pro(FakeProStore.PLANS, ProFeature.PROTECT) }
+    shoot("pro-sin-prueba") { Pro(ProPlans.Ready(FakeProStore.PLANS.plans.map { it.copy(trialDays = 0) }), ProFeature.PROTECT) }
+    shoot("pro-sin-red") { Pro(ProPlans.Unavailable, null) }
     shoot("gastos-cargando") { Expenses(null) }
     shoot("gastos-vacio") { Expenses(emptyList()) }
     shoot("gastos") { Expenses(sampleExpenses()) }
@@ -98,6 +119,16 @@ class StateScreenshots {
   @Composable
   private fun Home(documents: List<ScanDocument>?, query: String, working: String? = null, withoutCopy: Int = 0) =
     LibraryScreen(documents, query, {}, false, true, SnackbarHostState(), {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, working = working, withoutCopy = withoutCopy)
+
+  @Composable
+  private fun Pro(plans: ProPlans, feature: ProFeature?) = ProScreen(ProState(plans = plans), feature, false, SnackbarHostState(), {}, {}, {}, {}, {})
+
+  @Composable
+  private fun Document(doc: ScanDocument, pro: Boolean) =
+    DocumentScreen(
+      doc, false, pro, ExportSize.ORIGINAL, true, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+      askToProtect = true,
+    )
 
   @Composable
   private fun Expenses(expenses: List<Expense>?) =

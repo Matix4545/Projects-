@@ -11,6 +11,10 @@ enum class DocKind(val label: Int) {
   WORK(R.string.kind_work),
   OTHER(R.string.kind_other);
 
+  /** Whether the paper is one to keep from other eyes. */
+  val delicate: Boolean
+    get() = this == IDENTITY || this == BANK
+
   companion object {
     /**
      * What names start with, longest first ("Recibo Nomina" is about work, any other "Recibo" is
@@ -48,6 +52,6 @@ enum class DocKind(val label: Int) {
 
     /** By the document's name, or failing that by what its text says it is. */
     fun of(doc: ScanDocument): DocKind =
-      byName(doc.name) ?: DocNames.detect(doc.fullText)?.kind?.takeIf { it != OTHER } ?: if (doc.idCard != null) IDENTITY else OTHER
+      byName(doc.name) ?: doc.kind ?: DocNames.detect(doc.fullText)?.kind?.takeIf { it != OTHER } ?: if (doc.idCard != null) IDENTITY else OTHER
   }
 }

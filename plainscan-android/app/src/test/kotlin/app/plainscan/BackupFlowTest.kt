@@ -3,14 +3,19 @@ package app.plainscan
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -95,5 +100,67 @@ class BackupFlowTest {
     rule.onNodeWithContentDescription("Ahora no").performClick()
     rule.waitUntil(5_000) { rule.onAllNodes(androidx.compose.ui.test.hasText("5 documentos sin copia")).fetchSemanticsNodes().isEmpty() }
     assertTrue(flow.container.settings.current.copyDismissedAt > 0)
+  }
+
+  @Test
+  fun aCopyWithAPasswordAsksForIt() {
+    val id = flow.addDocument("Contrato")
+    flow.waitForText("Contrato")
+    rule.onNodeWithContentDescription("Ajustes").performClick()
+    flow.waitForText("Copia de seguridad")
+    rule.onNodeWithText("Guardar copia").performClick()
+    flow.waitForText("Ponerle contraseña")
+    rule.onNodeWithText("Ponerle contraseña").performClick()
+    flow.waitForText("ni nosotros", substring = true)
+    rule.onNodeWithText("Elegir dónde guardarla").assertIsNotEnabled()
+    rule.onNodeWithText("Contraseña").performTextInput("corta")
+    rule.onNodeWithText("Repite la contraseña").performTextInput("corta")
+    rule.onNodeWithText("Elegir dónde guardarla").assertIsNotEnabled()
+    rule.onNodeWithText("Contraseña").performTextReplacement("una clave larga")
+    rule.onNodeWithText("Repite la contraseña").performTextReplacement("una clave lagra")
+    flow.waitForText("Las dos contraseñas no son iguales.")
+    rule.onNodeWithText("Elegir dónde guardarla").assertIsNotEnabled()
+    rule.onNodeWithText("Repite la contraseña").performTextReplacement("una clave larga")
+    rule.onNodeWithText("Elegir dónde guardarla").performScrollTo().performClick()
+    val asked = answer(Intent.ACTION_CREATE_DOCUMENT)
+    assertTrue(asked.getStringExtra(Intent.EXTRA_TITLE)!!.endsWith(".escaneaya"))
+    flow.waitForText("Copia guardada", substring = true, millis = 20_000)
+    assertEquals("EYACOPIA", String(file.readBytes(), 0, 8))
+    assertTrue(flow.container.settings.current.copyPassword)
+    assertNull(flow.main.copyPassword)
+
+    runBlocking { flow.container.store.delete(id) }
+    rule.onNodeWithText("Recuperar copia").performScrollTo().performClick()
+    answer(Intent.ACTION_OPEN_DOCUMENT)
+    flow.waitForText("Esta copia tiene contraseña", millis = 10_000)
+    rule.onNodeWithText("Contraseña").performTextInput("no es esta")
+    rule.onNodeWithText("Abrir").performClick()
+    flow.waitForText("Esa contraseña no abre esta copia.", substring = true, millis = 10_000)
+    rule.onNodeWithText("Contraseña").performTextInput("una clave larga")
+    rule.onNodeWithText("Abrir").performClick()
+    flow.waitForText("Volvió 1 documento", millis = 20_000)
+    assertEquals(listOf(id), flow.container.store.documents.value!!.map { it.id })
+  }
+
+  @Test
+  fun withoutItsPasswordInMemoryNothingIsSaved() {
+    flow.addDocument("Contrato")
+    flow.waitForText("Contrato")
+    flow.container.settings.update { it.copy(copyPassword = true) }
+    rule.onNodeWithContentDescription("Ajustes").performClick()
+    flow.waitForText("Copia de seguridad")
+    rule.onNodeWithText("Guardar copia").performClick()
+    flow.waitForText("Contraseña")
+    rule.onNodeWithText("Contraseña").performTextInput("una clave larga")
+    rule.onNodeWithText("Repite la contraseña").performTextInput("una clave larga")
+    rule.onNodeWithText("Elegir dónde guardarla").performScrollTo().performClick()
+    // Android cleared the app from memory while the person picked the place.
+    rule.waitUntil(5_000) { flow.main.copyPassword != null }
+    flow.main.copyPassword = null
+    file.delete()
+    answer(Intent.ACTION_CREATE_DOCUMENT)
+    flow.waitForText("La contraseña se borró de la memoria.", substring = true)
+    assertFalse(file.exists() && file.length() > 0)
+    assertEquals(0, flow.container.settings.current.lastCopyAt)
   }
 }

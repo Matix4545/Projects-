@@ -4,5 +4,5 @@
     <string name="ad_label">Ad</string>
     <string name="tagline">No account. No watermark. Your scans stay on your phone.</string>
     <string name="about_privacy">EscaneaYA asks for no account, and its PDFs carry no watermark. Your documents stay on your phone: they only leave it when you share them or save a copy. The free version shows a few ads from Google and only uses the internet for them; your documents and what they say are never part of that. With Pro there are no ads.</string>
-    <string name="pro_free_note">Scanning and sending your PDF is still free: no watermark and no page limit.</string>
+    <string name="pro_free_note">Scanning, sending your PDF and saving your backup copy. No watermark and no page limit.</string>
 </resources>

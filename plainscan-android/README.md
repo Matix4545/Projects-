@@ -83,6 +83,10 @@ so 1.2.1 and later install as a separate app next to them.
 - **Import, join, split**: PDFs and photos become documents; several documents become one; each
   scanned page can become its own document.
 - **Candado**: opens with the phone's own fingerprint, face or PIN.
+- **Proteger documento**: after scanning an ID or a bank statement the app asks whether to protect it;
+  any other document can be protected from its menu. Its pages, text and PDF are kept encrypted
+  (AES-256-GCM, with a key of its own wrapped by the Android Keystore), it shows no picture on the home
+  page, and it opens only after Android checks the owner. Shared, it is an ordinary PDF.
 - **Also**: search inside the text, export to Word (.docx), share as JPG.
 
 Needs Android 7.0 or newer with Google Play services (the scanner runs there).
@@ -140,6 +144,8 @@ plain ones for Android 7 and Google Play's. Then run `tools/frame_listing.py` an
 | Path | What's there |
 | --- | --- |
 | `app/src/main/kotlin/app/plainscan/pdf/` | Plain-Kotlin PDF writer that embeds JPEGs as-is |
+| `…/data/Vault.kt` | Encrypts the files of protected documents, with a key per document that only this phone can unwrap |
+| `…/backup/CopyLock.kt` | The backup file with a password: PBKDF2-HMAC-SHA512 and AES-GCM in 64 KB pieces |
 | `…/data/DocumentStore.kt` | Documents on disk (`files/docs/<id>/meta.json` + page JPEGs), exports, signatures, ID pages |
 | `…/data/PageEnhancer.kt` | On-device clean-up: paper flattening, faint-ink recovery, straightening, edge wiping |
 | `…/data/PageFinder.kt`, `PageOutline.kt` | Finds the sheet in a photo: four corners and how its sides bend |
@@ -153,7 +159,7 @@ plain ones for Android 7 and Google Play's. Then run `tools/frame_listing.py` an
 | `…/data/Importer.kt` | Turns PDFs and photos into pages |
 | `…/data/PageMark.kt`, `…/ui/edit/` | What can be drawn on a page, and the page editor |
 | `…/pro/ProFeature.kt` | The list of what needs Pro; the gates are the `withPro(…)` calls in `Navigation.kt` |
-| `…/pro/PlayProStore.kt` | Google Play subscription `escaneaya_pro` (prices always come from Play) |
+| `…/pro/PlayProStore.kt` | Google Play subscription `escaneaya_pro`: weekly, monthly and yearly plans and the free trial (prices always come from Play) |
 | `…/ads/` | When the version with ads may show one |
 | `…/AppLock.kt` | The lock, with Android's own unlock screen |
 | `…/ui/common/Brand.kt`, `…/ui/theme/` | EscaneaYA's look: ink header with the scan line, folded-corner documents, Archivo type |

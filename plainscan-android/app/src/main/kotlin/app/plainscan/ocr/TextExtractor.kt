@@ -110,14 +110,17 @@ class TextExtractor(private val store: DocumentStore, reader: PageReader) {
     synchronized(recent) { recent.clear() }
   }
 
+  /** Drops what was read of the pages in [folder]. */
+  fun forget(folder: File) = synchronized(recent) { recent.keys.removeAll { it.startsWith(folder.path + "/") } }
+
   /** Reads every page of document [id] that has no text yet, saving after each page. */
   suspend fun readMissing(id: String) {
     busy(id) {
       val doc = store.get(id) ?: return@busy
-      if (doc.pagesWithoutText.isEmpty()) return@busy
+      if (doc.locked || doc.pagesWithoutText.isEmpty()) return@busy
       for (page in doc.pagesWithoutText) {
         // The document may have changed while earlier pages were read.
-        val current = store.get(id) ?: return@busy
+        val current = store.get(id)?.takeUnless { it.locked } ?: return@busy
         if (page !in current.pages || page in current.pageText) continue
         val words = readPage(current.pageFile(page)) ?: continue
         store.setPageText(id, mapOf(page to words.text()))

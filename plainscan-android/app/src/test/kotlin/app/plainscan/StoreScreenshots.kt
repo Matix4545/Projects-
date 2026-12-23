@@ -183,7 +183,8 @@ class StoreScreenshots {
   @get:Rule
   val flow =
     FlowRule(pro = true) { container ->
-      container.settings.update { it.copy(autoEnhance = false) }
+      // The question about protecting has a picture of its own, at the end.
+      container.settings.update { it.copy(autoEnhance = false, askToProtect = false) }
     }
 
   private fun installWhatsApp() {
@@ -429,11 +430,24 @@ class StoreScreenshots {
     back()
     runBlocking { store.delete(store.documents.value!!.first { it.name.startsWith(Paper.RECEIPT.fileName + "_") && it.name != sample.names[3] }.id) }
 
+    flow.container.settings.update { it.copy(askToProtect = true) }
+    open(title(id))
+    waitForText(str(R.string.protect_ask))
+    shoot("9-proteger")
+    back()
+    runBlocking {
+      for (name in listOf(id, account)) store.protect(store.documents.value!!.first { it.name == name }.id)
+    }
+    rule.runOnUiThread { flow.container.closeProtected() }
+    rule.waitUntil(10_000) { store.documents.value!!.count { it.locked } == 2 }
+    waitForText(title(id))
+    shoot("9-protegidos")
+
     flow.app.pro.active = false
     waitForText(title(id))
     shoot("x-inicio-gratis")
     rule.onNodeWithTag("get_pro").performClick()
-    waitForText(str(R.string.pro_restore_purchase))
+    waitForText(str(R.string.pro_stay_free))
     shoot("x-pro")
 
     // A before/after pair for the listing: a page photographed on a table, and what the app saves.

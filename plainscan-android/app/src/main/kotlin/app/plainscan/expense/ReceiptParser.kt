@@ -245,17 +245,41 @@ object ReceiptParser {
 
   private fun storeOf(rows: List<Row>): String {
     val firstPrice = rows.indexOfFirst { StatementParser.amountsOf(it.words).first.isNotEmpty() }.let { if (it < 0) rows.size else it }
-    val top = rows.take(minOf(firstPrice, 9).coerceAtLeast(1)).filter { row ->
-      val letters = row.plain.count(Char::isLetter)
-      letters >= 3 && row.plain.count(Char::isDigit) * 2 <= letters && !NOT_A_NAME.containsMatchIn(row.plain) && StatementParser.amountsOf(row.words).first.isEmpty()
-    }
+    val top = rows.take(minOf(firstPrice, 9).coerceAtLeast(1)).mapNotNull(::headingOf)
     val first = top.firstOrNull() ?: return ""
     // The name is what is printed largest, or else what is printed first.
-    fun size(row: Row) = row.words.map { it.height }.sorted().let { it[it.size / 2] }
-    val largest = top.maxBy(::size)
-    val row = if (size(largest) > 1.25 * size(first)) largest else top.firstOrNull { !LEGAL.containsMatchIn(it.text) } ?: first
-    return tidy(row.text)
+    val largest = top.maxBy { it.size }
+    val heading = if (largest.size > 1.25 * first.size) largest else top.firstOrNull { !LEGAL.containsMatchIn(it.text) } ?: first
+    return tidy(heading.text)
   }
+
+  private class Heading(val text: String, val size: Int)
+
+  /** What in [row] could be a name: all of it, or on a bill, the company in large letters beside what kind of paper it is. */
+  private fun headingOf(row: Row): Heading? {
+    if (StatementParser.amountsOf(row.words).first.isNotEmpty()) return null
+    if (couldBeName(row.plain)) return Heading(row.text, sizeOf(row.words))
+    val (names, rest) = row.cells.partition { couldBeName(DocNames.plain(it.text)) }
+    if (names.isEmpty() || rest.isEmpty()) return null
+    val size = names.minOf { sizeOf(it.words) }
+    return if (size > 1.25 * rest.maxOf { sizeOf(it.words) }) Heading(names.joinToString(" ") { it.text }, size) else null
+  }
+
+  private fun couldBeName(plain: String): Boolean {
+    val letters = plain.count(Char::isLetter)
+    return letters >= 3 && plain.count(Char::isDigit) * 2 <= letters && !NOT_A_NAME.containsMatchIn(plain) && !PERIOD.matches(plain.trim())
+  }
+
+  private fun sizeOf(words: List<OcrWord>): Int = words.map { it.height }.sorted().let { it[it.size / 2] }
+
+  /** "DICIEMBRE 2026", "PERIODO: NOV - DIC 2026": what a bill is for, in the place where a shop has its name. */
+  private val PERIOD =
+    Regex(
+      "(?:(?:PERIODO|MES|MONTH|PERIOD|FACTURADO|FATURA|REFERENCIA|REF|DE|DEL|DO|AL?|TO|E|Y|" +
+        "ENE(?:RO)?|FEB(?:RERO)?|MAR(?:ZO)?|ABR(?:IL)?|MAYO?|JUN(?:IO)?|JUL(?:IO)?|AGO(?:STO)?|SEP(?:T|TIEMBRE)?|SETIEMBRE|OCT(?:UBRE)?|NOV(?:IEMBRE)?|DIC(?:IEMBRE)?|" +
+        "JAN(?:UARY|EIRO)?|FEBRUARY|FEV(?:EREIRO)?|MARCH|MARCO|APR(?:IL)?|MAIO?|JUNE|JUNHO|JULY|JULHO|AUG(?:UST)?|SET(?:EMBRO)?|SEPTEMBER|OCTOBER|OUT(?:UBRO)?|NOVEMBER|NOVEMBRO|DEC(?:EMBER)?|DEZ(?:EMBRO)?)" +
+        "\\b[ .:/-]*|\\d++[ .:/-]*)+"
+    )
 
   private val SMALL_WORDS = setOf("DE", "DEL", "LA", "LAS", "LOS", "EL", "Y", "E", "DO", "DA", "DOS", "DAS", "OF", "THE", "AND", "EN")
 

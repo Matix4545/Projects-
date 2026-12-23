@@ -70,22 +70,17 @@ internal object CopyFile {
 
     fun expenses(expenses: List<Expense>) = text(EXPENSES, ExpenseStore.toJson(expenses))
 
-    fun signature(file: File) = file(SIGNATURES + file.name, file)
+    fun signature(file: File) = put(SIGNATURES + file.name, file.readBytes())
 
-    fun document(id: String, name: String, file: File) = file("$DOCUMENTS$id/$name", file)
+    fun document(id: String, name: String, bytes: ByteArray) = put("$DOCUMENTS$id/$name", bytes)
 
-    private fun text(name: String, text: String) {
-      zip.setLevel(Deflater.DEFAULT_COMPRESSION)
-      zip.putNextEntry(ZipEntry(name))
-      zip.write(text.toByteArray())
-      zip.closeEntry()
-    }
+    private fun text(name: String, text: String) = put(name, text.toByteArray())
 
-    private fun file(name: String, file: File) {
+    private fun put(name: String, bytes: ByteArray) {
       // Pictures don't get any smaller: trying to would only take longer.
-      zip.setLevel(if (file.extension == "json") Deflater.DEFAULT_COMPRESSION else Deflater.NO_COMPRESSION)
+      zip.setLevel(if (name.endsWith(".json")) Deflater.DEFAULT_COMPRESSION else Deflater.NO_COMPRESSION)
       zip.putNextEntry(ZipEntry(name))
-      file.inputStream().use { it.copyTo(zip) }
+      zip.write(bytes)
       zip.closeEntry()
     }
 

@@ -39,6 +39,14 @@ data class Settings(
   val lastCopyAt: Long = 0,
   /** When the person last said "not now" to saving one, or 0. */
   val copyDismissedAt: Long = 0,
+  /** Whether the last copy was given a password: the next one starts from there. */
+  val copyPassword: Boolean = false,
+  /** Ask about protecting ID cards, bank statements and the like when they are opened. */
+  val askToProtect: Boolean = true,
+  /** Whether someone without Pro has turned down protecting a document: they aren't asked again. */
+  val protectDeclined: Boolean = false,
+  /** Whether what protecting a document means has been explained. */
+  val protectExplained: Boolean = false,
 )
 
 /** User preferences, kept in a small private preferences file. */
@@ -65,6 +73,10 @@ class AppSettings(context: Context) {
       putString(KEY_LANGUAGE, next.language?.name)
       putLong(KEY_LAST_COPY, next.lastCopyAt)
       putLong(KEY_COPY_DISMISSED, next.copyDismissedAt)
+      putBoolean(KEY_COPY_PASSWORD, next.copyPassword)
+      putBoolean(KEY_ASK_TO_PROTECT, next.askToProtect)
+      putBoolean(KEY_PROTECT_DECLINED, next.protectDeclined)
+      putBoolean(KEY_PROTECT_EXPLAINED, next.protectExplained)
     }
     _state.value = next
   }
@@ -85,6 +97,10 @@ class AppSettings(context: Context) {
       language = prefs.getString(KEY_LANGUAGE, null)?.let { runCatching { AppLanguage.valueOf(it) }.getOrNull() },
       lastCopyAt = prefs.getLong(KEY_LAST_COPY, 0),
       copyDismissedAt = prefs.getLong(KEY_COPY_DISMISSED, 0),
+      copyPassword = prefs.getBoolean(KEY_COPY_PASSWORD, defaults.copyPassword),
+      askToProtect = prefs.getBoolean(KEY_ASK_TO_PROTECT, defaults.askToProtect),
+      protectDeclined = prefs.getBoolean(KEY_PROTECT_DECLINED, defaults.protectDeclined),
+      protectExplained = prefs.getBoolean(KEY_PROTECT_EXPLAINED, defaults.protectExplained),
     )
   }
 
@@ -102,5 +118,9 @@ class AppSettings(context: Context) {
     const val KEY_LANGUAGE = "language"
     const val KEY_LAST_COPY = "last_copy_at"
     const val KEY_COPY_DISMISSED = "copy_dismissed_at"
+    const val KEY_COPY_PASSWORD = "copy_password"
+    const val KEY_ASK_TO_PROTECT = "ask_to_protect"
+    const val KEY_PROTECT_DECLINED = "protect_declined"
+    const val KEY_PROTECT_EXPLAINED = "protect_explained"
   }
 }

@@ -9,6 +9,7 @@ import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import android.media.ExifInterface
 import android.net.Uri
+import android.util.Base64
 import app.plainscan.backup.CopyFile
 import app.plainscan.export.DocxWriter
 import app.plainscan.pdf.JpegInfo
@@ -52,6 +53,11 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   private val mutex = Mutex()
   private val _documents = MutableStateFlow<List<ScanDocument>?>(null)
 
+  private val _opened = MutableStateFlow<Set<String>>(emptySet())
+
+  /** The protected documents that are open: their owner has shown to be there. */
+  val opened: StateFlow<Set<String>> = _opened.asStateFlow()
+
   /** All documents, newest first; null until they have been read from storage. */
   val documents: StateFlow<List<ScanDocument>?> = _documents.asStateFlow()
 
@@ -59,8 +65,11 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
     scope.launch(Dispatchers.IO) {
       mutex.withLock {
         root.mkdirs()
-        val docs = root.listFiles { f -> f.isDirectory }.orEmpty().mapNotNull(::readMeta)
+        val docs = root.listFiles { f -> f.isDirectory }.orEmpty().mapNotNull { readMeta(it, open = false) }
         _documents.value = docs.sortedByDescending { it.createdAt }
+        // The app was closed halfway through protecting one, or taking that off: it is left readable.
+        docs.filter { !it.protected && Vault.hasKey(it.dir) }.forEach { runCatching { unseal(it.dir) } }
+        docs.filter { it.protected }.forEach { discardShared(it.id) }
       }
     }
   }
@@ -235,31 +244,39 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   /** Makes one document with every page of [ids], in that order. The ones it came from stay. */
   suspend fun merge(ids: List<String>, name: String): ScanDocument =
     withContext(Dispatchers.IO) {
-      val docs = ids.mapNotNull(::get)
+      val docs = ids.mapNotNull(::get).mapNotNull { if (it.locked) readMeta(it.dir) else it }
       require(docs.isNotEmpty()) { "No documents" }
       val id = UUID.randomUUID().toString()
       val dir = File(root, id).apply { mkdirs() }
       try {
+        // What was protected doesn't come out of it by being joined to something else.
+        val protected = docs.any { it.protected }
+        if (protected) {
+          Vault.makeKey(dir)
+          _opened.update { it + id }
+        }
         val pages = mutableListOf<String>()
         val text = mutableMapOf<String, String>()
         val originals = mutableMapOf<String, PageSource>()
         for (doc in docs) {
           for (page in doc.pages) {
             val copy = newPageName()
-            doc.pageFile(page).copyTo(File(dir, copy))
+            Vault.write(File(dir, copy), Vault.read(doc.pageFile(page)))
             pages += copy
             doc.pageText[page]?.let { text[copy] = it }
             doc.originals[page]?.let { source ->
               val kept = newPageName()
-              doc.pageFile(source.photo).copyTo(File(dir, kept))
+              Vault.write(File(dir, kept), Vault.read(doc.pageFile(source.photo)))
               originals[copy] = source.copy(photo = kept)
             }
           }
         }
         val now = System.currentTimeMillis()
         val unique = DocNames.unique(name, otherNames(id))
-        save(ScanDocument(id, unique, now, now, pages, text, dir, originals = originals))
+        save(ScanDocument(id, unique, now, now, pages, text, dir, originals = originals, protected = protected))
       } catch (e: Exception) {
+        Vault.forget(dir)
+        _opened.update { it - id }
         dir.deleteRecursively()
         throw e
       }
@@ -381,6 +398,8 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       mutex.withLock {
         File(root, id).deleteRecursively()
         File(shareRoot, id).deleteRecursively()
+        Vault.forget(File(root, id))
+        _opened.update { it - id }
         _documents.update { list -> list?.filterNot { it.id == id } }
       }
     }
@@ -434,7 +453,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   /** Writes the document as a PDF into [out]. */
   suspend fun writePdf(doc: ScanDocument, paper: PaperSize, out: OutputStream) =
-    withContext(Dispatchers.IO) { writePdfPages(doc, paper, doc.pages.map { doc.pageFile(it).readBytes() }.asSequence(), out) }
+    withContext(Dispatchers.IO) { writePdfPages(doc, paper, doc.pages.map { Vault.read(doc.pageFile(it)) }.asSequence(), out) }
 
   /**
    * Builds a shareable PDF in the cache, named after the document. With a [size] limit the
@@ -477,7 +496,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       val base = safeFileName(doc.name)
       doc.pages.mapIndexed { i, page ->
         val target = if (doc.pages.size == 1) File(dir, "$base.jpg") else File(dir, "$base-${i + 1}.jpg")
-        doc.pageFile(page).copyTo(target, overwrite = true)
+        target.also { it.writeBytes(Vault.read(doc.pageFile(page))) }
       }
     }
 
@@ -490,36 +509,53 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   // --- copies ----------------------------------------------------------------------------
 
   /** How much room everything kept for [doc] takes, its untouched photos included. */
-  fun bytes(doc: ScanDocument): Long = files(doc).sumOf { File(doc.dir, it).length() }
+  fun bytes(doc: ScanDocument): Long =
+    // One that is closed doesn't say what it is made of.
+    if (doc.locked) doc.dir.listFiles().orEmpty().sumOf { it.length() } else files(doc).sumOf { File(doc.dir, it).length() }
+
+  /** Whether this phone can read [doc]: one that was protected on another phone may have come along without its key. */
+  suspend fun canOpen(doc: ScanDocument): Boolean = !doc.protected || withContext(Dispatchers.IO) { Vault.canOpen(doc.dir) }
 
   /**
-   * Hands every file of document [id] to [take], its description last. Nothing can change the
-   * document meanwhile. A document deleted in the meantime has no files.
+   * Hands every file of document [id] to [take], its description last, as they are when not
+   * encrypted. Nothing can change the document meanwhile. A document deleted in the meantime has
+   * no files.
    */
-  suspend fun eachFile(id: String, take: (name: String, file: File) -> Unit) =
+  suspend fun eachFile(id: String, take: (name: String, bytes: ByteArray) -> Unit) =
     withContext(Dispatchers.IO) {
       mutex.withLock {
         val dir = File(root, id)
         val doc = readMeta(dir) ?: return@withLock
-        for (name in files(doc)) File(dir, name).takeIf(File::exists)?.let { take(name, it) }
-        take(META, File(dir, META))
+        for (name in files(doc)) File(dir, name).takeIf(File::exists)?.let { take(name, Vault.read(it)) }
+        take(META, describe(doc).toString().toByteArray())
       }
     }
 
   /**
    * Takes in the document in folder [from], which has its id as its name: one that isn't here, or
-   * a newer state of one that is. False if there is nothing to take in or it can't be read.
+   * a newer state of one that is. False if there is nothing to take in or it can't be read. One
+   * that was protected is encrypted again before it takes its place, with a key of this phone.
    */
   suspend fun restore(from: File): Boolean =
     withContext(Dispatchers.IO) {
       mutex.withLock {
         val doc = readMeta(from) ?: return@withLock false
         // What it says comes from outside the app: it may only name its own files.
-        if (doc.id != from.name || !files(doc).all(CopyFile::isSafeName)) return@withLock false
+        if (doc.id != from.name || !files(doc).all { CopyFile.isSafeName(it) && it != Vault.KEY }) return@withLock false
+        File(from, Vault.KEY).delete()
         val target = File(root, doc.id)
-        val here = readMeta(target)
-        if (here != null && here.updatedAt >= doc.updatedAt) return@withLock false
+        val here = readMeta(target, open = false)
+        if (here != null && here.updatedAt >= doc.updatedAt && Vault.canOpen(target)) return@withLock false
         root.mkdirs()
+        if (doc.protected) {
+          try {
+            seal(doc)
+          } catch (e: Exception) {
+            // A phone that can't encrypt it still gets it back.
+            unseal(from)
+            writeMeta(doc.copy(protected = false))
+          }
+        }
         val old = File(from.path + ".old")
         if (target.exists() && !target.renameTo(old)) throw IOException("Couldn't replace ${doc.id}")
         if (!from.renameTo(target)) {
@@ -527,6 +563,8 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
           throw IOException("Couldn't bring back ${doc.id}")
         }
         old.deleteRecursively()
+        Vault.forget(from)
+        Vault.forget(target)
         readMeta(target)?.let(::publish) != null
       }
     }
@@ -534,6 +572,102 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   /** The names of everything [doc] is made of but its description. */
   private fun files(doc: ScanDocument): List<String> =
     (doc.pages + doc.originals.values.map { it.photo } + listOfNotNull(doc.idCard?.sheet, doc.idCard?.front, doc.idCard?.back)).distinct()
+
+  // --- protected documents ------------------------------------------------------------------
+
+  /**
+   * Encrypts document [id] and everything kept for it. Only once all of it is does it say to be
+   * protected; if anything goes wrong on the way, it stays as it was. It is left open.
+   */
+  suspend fun protect(id: String): ScanDocument? =
+    withContext(Dispatchers.IO) {
+      mutex.withLock {
+        val doc = readMeta(File(root, id)) ?: return@withLock null
+        if (doc.protected) return@withLock doc
+        try {
+          seal(doc.copy(protected = true, updatedAt = System.currentTimeMillis()))
+        } catch (e: Exception) {
+          runCatching { unseal(doc.dir) }
+          throw e
+        }
+        // What was handed to other apps lay in plain sight in the cache.
+        File(shareRoot, id).deleteRecursively()
+        _opened.update { it + id }
+        readMeta(doc.dir)?.also(::publish)
+      }
+    }
+
+  /** Takes the protection off document [id]. Its owner has to have opened it. */
+  suspend fun unprotect(id: String): ScanDocument? =
+    withContext(Dispatchers.IO) {
+      mutex.withLock {
+        val doc = readMeta(File(root, id)) ?: return@withLock null
+        if (!doc.protected) return@withLock doc
+        // Said first: cut short after this, the rest is done when the app opens again.
+        writeMeta(doc.copy(protected = false, askedToProtect = true, updatedAt = System.currentTimeMillis()))
+        unseal(doc.dir)
+        _opened.update { it - id }
+        readMeta(doc.dir)?.also(::publish)
+      }
+    }
+
+  /** Opens protected document [id] for its owner. False if this phone doesn't have its key. */
+  suspend fun open(id: String): Boolean =
+    withContext(Dispatchers.IO) {
+      mutex.withLock {
+        val doc = runCatching { readMeta(File(root, id)) }.getOrNull() ?: return@withLock false
+        if (doc.protected) _opened.update { it + id }
+        publish(doc)
+        true
+      }
+    }
+
+  /**
+   * Closes every protected document but [except], and gives back those it closed. It is done at
+   * once, whatever else is going on: the next thing on the screen no longer shows them.
+   */
+  fun close(except: Set<String>): List<ScanDocument> {
+    val closing = _opened.value - except
+    if (closing.isEmpty()) return emptyList()
+    _opened.update { it - closing }
+    _documents.update { list -> list?.map { if (it.id in closing) it.asLocked() else it } }
+    return closing.mapNotNull(::get).onEach { Vault.forget(it.dir) }
+  }
+
+  /** Deletes what was handed to other apps from the protected documents, once they have had time to take it. */
+  suspend fun discardShared() =
+    withContext(Dispatchers.IO) { _documents.value.orEmpty().filter { it.protected }.forEach { discardShared(it.id) } }
+
+  /** Remembers that the person doesn't want document [id] protected, not to ask again. */
+  suspend fun declineProtection(id: String): ScanDocument? = edit(id, touch = false) { it.copy(askedToProtect = true) }
+
+  /** Encrypts what is in the folder of [doc], which says to be protected. The description goes last. */
+  private fun seal(doc: ScanDocument) {
+    Vault.alone {
+      Vault.makeKey(doc.dir)
+      contentsOf(doc.dir).forEach(Vault::sealInPlace)
+    }
+    writeMeta(doc)
+  }
+
+  private fun unseal(dir: File) = Vault.alone {
+    if (!Vault.hasKey(dir)) return@alone
+    contentsOf(dir).forEach(Vault::unsealInPlace)
+    File(dir, Vault.KEY).delete()
+    Vault.forget(dir)
+  }
+
+  /** The pages and photos in [dir], whatever they belong to. What was being written and never was whole goes. */
+  private fun contentsOf(dir: File): List<File> {
+    val (parts, files) = dir.listFiles().orEmpty().filter { it.name != META && it.name != Vault.KEY }.partition { it.name.endsWith(Vault.PART) }
+    parts.forEach(File::delete)
+    return files
+  }
+
+  private fun discardShared(id: String) {
+    val shared = File(shareRoot, id)
+    if (System.currentTimeMillis() - shared.lastModified() > SHARED_FOR) shared.deleteRecursively()
+  }
 
   // --- internals -------------------------------------------------------------------------
 
@@ -600,7 +734,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   ): ScanDocument? {
     val dir = File(root, id)
     val newName = newPageName()
-    File(dir, newName).outputStream().use(write)
+    Vault.write(File(dir, newName), write)
     var oldOriginal: PageSource? = null
     val updated =
       edit(id) { doc ->
@@ -643,7 +777,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   }
 
   private fun writePage(file: File, page: Bitmap) {
-    file.outputStream().use { page.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+    Vault.write(file) { out -> page.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out) }
   }
 
   /** The outline of the card in a photo, if what is found there has the shape of one. */
@@ -688,7 +822,9 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   private fun publish(doc: ScanDocument) {
     _documents.update { list ->
-      ((list ?: emptyList()).filterNot { it.id == doc.id } + doc).sortedByDescending { it.createdAt }
+      // Asked in here: if it is closed meanwhile, this runs again.
+      val shown = if (doc.protected && doc.id !in _opened.value) doc.asLocked() else doc
+      ((list ?: emptyList()).filterNot { it.id == doc.id } + shown).sortedByDescending { it.createdAt }
     }
   }
 
@@ -711,11 +847,11 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
         .getOrDefault(ExifInterface.ORIENTATION_NORMAL)
     val upright = orientation == ExifInterface.ORIENTATION_NORMAL || orientation == ExifInterface.ORIENTATION_UNDEFINED
     if (info != null && info.components in setOf(1, 3) && upright && max(info.width, info.height) <= MAX_SIDE) {
-      target.writeBytes(bytes)
+      Vault.write(target, bytes)
     } else {
       val decoded = Images.decodeSampled(bytes, MAX_SIDE) ?: throw IOException("Unsupported image")
       val fixed = Images.normalize(decoded, MAX_SIDE, orientation)
-      target.outputStream().use { fixed.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+      Vault.write(target) { out -> fixed.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out) }
     }
     return name
   }
@@ -730,11 +866,21 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   private fun newPageName(prefix: String = "p") = "$prefix-${UUID.randomUUID()}.jpg"
 
-  private fun readMeta(dir: File): ScanDocument? {
+  /**
+   * The document in [dir]. What a protected one says is itself encrypted: with [open] it is read
+   * too, and it fails with [LostKeyException] if it can't be; without, the document is locked.
+   */
+  private fun readMeta(dir: File, open: Boolean = true): ScanDocument? {
     val file = File(dir, META)
     if (!file.exists()) return null
-    return runCatching {
-        val json = JSONObject(file.readText())
+    val outside = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return null
+    val sealed = outside.optString(SEALED).takeIf(String::isNotEmpty) ?: return readMeta(dir, outside)
+    if (open) return readMeta(dir, JSONObject(Vault.open(dir, Base64.decode(sealed, Base64.NO_WRAP)).decodeToString()))
+    return readMeta(dir, outside)?.copy(locked = true, kind = runCatching { DocKind.valueOf(outside.getString("kind")) }.getOrNull())
+  }
+
+  private fun readMeta(dir: File, json: JSONObject): ScanDocument? =
+    runCatching {
         val pages = json.getJSONArray("pages").let { arr -> List(arr.length()) { arr.getString(it) } }
         val texts = json.optJSONObject("text")
         val pageText = buildMap { if (texts != null) for (key in texts.keys()) put(key, texts.getString(key)) }
@@ -772,14 +918,37 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
           autoNamed = json.optBoolean("autoNamed"),
           idCard = card,
           originals = originals,
+          protected = json.optBoolean("protected"),
+          askedToProtect = json.optBoolean("askedToProtect"),
         )
       }
       .getOrNull()
       ?.takeIf { it.pages.isNotEmpty() }
       ?.let(::withSize)
-  }
 
   private fun writeMeta(doc: ScanDocument) {
+    val all = describe(doc)
+    val json =
+      if (!doc.protected) all
+      else
+        JSONObject()
+          .put("v", 2)
+          .put("id", doc.id)
+          .put("name", doc.name)
+          .put("createdAt", doc.createdAt)
+          .put("updatedAt", doc.updatedAt)
+          .put("pages", JSONArray(doc.pages))
+          .put("protected", true)
+          .put("kind", DocKind.of(doc).name)
+          .put(SEALED, Base64.encodeToString(Vault.seal(doc.dir, all.toString().toByteArray()), Base64.NO_WRAP))
+    doc.dir.mkdirs()
+    val tmp = File(doc.dir, META + Vault.PART)
+    tmp.writeText(json.toString())
+    if (!tmp.renameTo(File(doc.dir, META))) throw IOException("Couldn't save ${doc.id}")
+  }
+
+  /** Everything there is to say about [doc], for its description. */
+  private fun describe(doc: ScanDocument): JSONObject {
     val json =
       JSONObject()
         .put("v", 1)
@@ -790,6 +959,8 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
         .put("pages", JSONArray(doc.pages))
         .put("text", JSONObject().apply { doc.pageText.forEach { (k, v) -> put(k, v) } })
         .put("autoNamed", doc.autoNamed)
+        .put("protected", doc.protected)
+        .put("askedToProtect", doc.askedToProtect)
         .put("originals", JSONObject().apply { doc.originals.forEach { (k, v) -> put(k, writeSource(v)) } })
     doc.idCard?.let { card ->
       json.put(
@@ -805,10 +976,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
           .put("backOutline", card.backOutline?.let(::writeOutline)),
       )
     }
-    doc.dir.mkdirs()
-    val tmp = File(doc.dir, "$META.tmp")
-    tmp.writeText(json.toString())
-    if (!tmp.renameTo(File(doc.dir, META))) throw IOException("Couldn't save ${doc.id}")
+    return json
   }
 
   /** Until 1.3 only the photo's name was written, and every page with one had been cleaned up. */
@@ -842,6 +1010,10 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   companion object {
     /** The description of a document, in its folder. */
     internal const val META = "meta.json"
+    /** Where the description of a protected document keeps the rest of it, encrypted. */
+    private const val SEALED = "sealed"
+    /** How long what is shared from a protected document stays in the cache. */
+    const val SHARED_FOR = 60 * 60_000L
     /** Where files that belong to no document are left to be shared. */
     private const val LOOSE = "other"
     private const val MAX_SIDE = 4000

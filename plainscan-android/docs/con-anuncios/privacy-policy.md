@@ -39,16 +39,33 @@ see order information in their console (for example, the country, date and order
 If you turn on the lock, **Android** checks your fingerprint, face or PIN, not the app: EscaneaYA only
 gets a "yes" or a "no" and never sees or stores that data.
 
+## Protected documents
+
+If you protect a document or a photo, the app keeps its pages, its text and its PDF **encrypted** on your
+phone (256-bit AES). Android's key store holds the key, which never leaves that phone: we don't have it.
+To open it, Android asks for your fingerprint, face or PIN.
+
+- The name, the date and the number of pages are not encrypted, so the document can show in your list.
+- Nor are the expenses you note from a receipt: they are stored separately.
+- If you send it, it arrives as an ordinary PDF. To be able to send it, the app leaves an unencrypted copy
+  in its private storage and deletes it after an hour, the next time you open or leave the app.
+- If the photo is also in your gallery or in another app, that copy is not protected.
+
 ## Backups and changing phones
 
 Your documents, your signature and your expenses are **not included** in Google's cloud backup. If you move your data
-to a new phone with a cable or Android's direct transfer, they are copied so you don't lose them. The
+to a new phone with a cable or Android's direct transfer, they are copied so you don't lose them.
+Protected documents can't be opened on the new phone, because their key stays on the old one: move them
+with a copy that has a password. The
 app's settings may be stored in your Google account's backup; they contain no documents or personal
 data.
 
 With "Save a copy", the app joins your documents, your signature and your expenses in one file and puts
 it **where you choose**: your Drive, another cloud, a memory card or the phone itself. We don't receive it.
-The file has no password, so anyone who has it can open it: keep it somewhere only you use. If you save it
+You can give it a password: the file is then encrypted and only that password opens it. The app neither
+stores it nor sends it to us, so **if you forget it, nobody can recover that copy**. Without a password,
+anyone who has the file can open it: keep it somewhere only you use. If you have protected documents, the
+copy always has a password. If you save it
 to a cloud service, it is covered by that service's privacy policy.
 
 ## Ads in the free version

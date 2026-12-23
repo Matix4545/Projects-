@@ -39,16 +39,32 @@ ver en su consola información de los pedidos (por ejemplo, el país, la fecha y
 Si activas el candado, la huella, el rostro o el PIN los comprueba **Android**, no la app: EscaneaYA
 solo recibe un «sí» o un «no» y nunca ve ni guarda esos datos.
 
+## Documentos protegidos
+
+Si proteges un documento o una foto, la app guarda sus páginas, su texto y su PDF **encriptados** en tu
+celular (AES de 256 bits). La llave la cuida el almacén de llaves de Android y no sale de ese celular:
+nosotros no la tenemos. Para abrirlo, Android te pide tu huella, tu rostro o tu PIN.
+
+- El nombre, la fecha y el número de páginas no se encriptan, para mostrar el documento en tu lista.
+- Los gastos que anotas de un recibo tampoco: se guardan aparte.
+- Si lo mandas, llega como un PDF normal. Para poder enviarlo, la app deja una copia sin encriptar en su
+  memoria privada y la borra después de una hora, la próxima vez que abres o cierras la app.
+- Si la foto también está en tu galería o en otra app, esa copia no queda protegida.
+
 ## Copias de seguridad y cambio de celular
 
 Tus documentos, tu firma y tus gastos **no se incluyen** en la copia de seguridad de Google en la nube. Si
 pasas tus datos a un celular nuevo con el cable o la transferencia directa de Android, sí se
-copian, para que no los pierdas. Los ajustes de la app pueden guardarse en la copia de seguridad
+copian, para que no los pierdas. Los documentos protegidos no se pueden abrir en el celular nuevo, porque
+su llave se queda en el anterior: pásalos con una copia con contraseña. Los ajustes de la app pueden guardarse en la copia de seguridad
 de tu cuenta de Google; no contienen documentos ni datos personales.
 
 Con «Guardar copia», la app junta tus documentos, tu firma y tus gastos en un solo archivo y lo pone
-**donde tú eliges**: tu Drive, otra nube, una memoria o el mismo celular. Nosotros no lo recibimos. El
-archivo no lleva contraseña, así que quien lo tenga puede abrirlo: guárdalo en un lugar que solo tú uses.
+**donde tú eliges**: tu Drive, otra nube, una memoria o el mismo celular. Nosotros no lo recibimos.
+Puedes ponerle una contraseña: entonces el archivo va encriptado y solo se abre con ella. La app no la
+guarda ni nos la manda, así que **si la olvidas, nadie puede recuperar esa copia**. Sin contraseña, quien
+tenga el archivo puede abrirlo: guárdalo en un lugar que solo tú uses. Si tienes documentos protegidos, la
+copia siempre lleva contraseña.
 Si lo guardas en una nube, queda bajo el aviso de privacidad de ese servicio.
 
 ## Anuncios en la versión gratis

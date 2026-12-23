@@ -38,6 +38,10 @@ data class IdCard(
  * [autoNamed] is true while the name is one the app chose, so it may be replaced by a better
  * one (such as "Recibo_Luz_Dic2026") once the text has been read. [size] is roughly how big
  * the PDF is at full quality, in bytes.
+ *
+ * A [protected] document is encrypted (see [Vault]) and opens only for the phone's owner. While
+ * it is [locked], what can be known about it is what the list of documents shows: its name, its
+ * dates, how many pages and of what [kind].
  */
 data class ScanDocument(
   val id: String,
@@ -51,6 +55,12 @@ data class ScanDocument(
   val idCard: IdCard? = null,
   val size: Long = 0,
   val originals: Map<String, PageSource> = emptyMap(),
+  val protected: Boolean = false,
+  val locked: Boolean = false,
+  /** Only while [locked]: otherwise [DocKind.of] tells. */
+  val kind: DocKind? = null,
+  /** Whether the person has been asked about protecting it, and said not now. */
+  val askedToProtect: Boolean = false,
 ) {
   val pageCount: Int
     get() = pages.size
@@ -82,11 +92,15 @@ data class ScanDocument(
   val fullText: String
     get() = pages.mapNotNull { pageText[it]?.trim()?.takeIf(String::isNotEmpty) }.joinToString("\n\n")
 
-  /** Whether the name (or, with [inText], the text on the pages) contains [query]. */
+  /** This document as it is while closed, with nothing of what it says. */
+  fun asLocked(): ScanDocument =
+    if (locked) this else copy(pageText = emptyMap(), idCard = null, originals = emptyMap(), locked = true, kind = DocKind.of(this))
+
+  /** Whether the name (or, with [inText], the text on the pages) contains [query]. What a protected one says isn't searched. */
   fun matches(query: String, inText: Boolean = true): Boolean {
     val q = query.trim()
     if (q.isEmpty()) return true
-    return nameMatches(q) || (inText && pageText.values.any { it.contains(q, ignoreCase = true) })
+    return nameMatches(q) || (inText && !protected && pageText.values.any { it.contains(q, ignoreCase = true) })
   }
 
   private fun nameMatches(q: String) = name.contains(q, ignoreCase = true) || title.contains(q, ignoreCase = true)
@@ -94,7 +108,7 @@ data class ScanDocument(
   /** A short piece of the page text around [query], or null when only the name matches. */
   fun snippet(query: String, radius: Int = 40): String? {
     val q = query.trim()
-    if (q.isEmpty() || nameMatches(q)) return null
+    if (q.isEmpty() || protected || nameMatches(q)) return null
     for (page in pages) {
       val text = pageText[page] ?: continue
       val at = text.indexOf(q, ignoreCase = true)

@@ -227,9 +227,9 @@ LISTINGS = {
             ("7-portales", PAPER, "El PDF del tamaño\nque pide el portal", "Menos de 2 MB, con el texto legible", True),
             ("2-excel", INK, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
             (None, LIGHT, "Recorta y\nendereza sola", "Quita la mesa y las sombras. Gratis, sin marca de agua", False),
+            ("9-proteger", INK, "Protege tus\ndocumentos y fotos", "Encriptados en tu celular: se abren con tu huella", True),
             ("4-rescatar", PAPER, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
             ("5-editar", INK, "Tapa tus datos\nantes de mandar", "También marcador, pluma, texto y firma", True),
-            ("6-datos", LIGHT, "Copia tu CURP,\nRFC y CLABE", "Los encuentra solos en tus documentos", True),
         ],
     },
     "latam": {
@@ -245,9 +245,9 @@ LISTINGS = {
             ("7-portales", PAPER, "El PDF del tamaño\nque pide el portal", "Menos de 2 MB, con el texto legible", True),
             ("2-excel", INK, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
             (None, LIGHT, "Recorta y\nendereza sola", "Quita la mesa y las sombras. Gratis, sin marca de agua", False),
+            ("9-proteger", INK, "Protege tus\ndocumentos y fotos", "Encriptados en tu celular: se abren con tu huella", True),
             ("4-rescatar", PAPER, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
             ("5-editar", INK, "Tapa tus datos\nantes de mandar", "También marcador, lápiz, texto y firma", True),
-            ("6-datos", LIGHT, "Copia tu RUT,\nNIT, RUC o CUIT", "Los encuentra solos en tus documentos", True),
         ],
     },
     "pt-BR": {
@@ -263,9 +263,9 @@ LISTINGS = {
             ("7-portales", PAPER, "O PDF no tamanho\nque o portal pede", "Menos de 2 MB, com o texto legível", True),
             ("2-excel", INK, "Seu extrato do\nbanco no Excel", "Do PDF do banco para colunas, e confere se bate", True),
             (None, LIGHT, "Recorta e\nendireita sozinho", "Tira a mesa e as sombras. Grátis, sem marca d’água", False),
+            ("9-proteger", INK, "Proteja seus\ndocumentos e fotos", "Criptografados no celular: abrem com sua digital", True),
             ("4-rescatar", PAPER, "Recibos velhos,\nlegíveis de novo", "Escurece o que desbotou, sem inventar nada", True),
             ("5-editar", INK, "Oculte seus dados\nantes de enviar", "Também marcador, caneta, texto e assinatura", True),
-            ("6-datos", LIGHT, "Copie CPF, CNPJ\ne linha digitável", "Encontra sozinho nos seus documentos", True),
         ],
     },
     "en-US": {
@@ -281,9 +281,9 @@ LISTINGS = {
             (None, PAPER, "Crops and\nstraightens itself", "No table, no shadows. Free, with no watermark", False),
             ("7-portales", INK, "PDFs small enough\nto upload", "Under 2 MB, with the text still readable", True),
             ("3-ine", LIGHT, "An ID copy,\nready to hand in", "Both sides at real size, marked “For verification only”", True),
+            ("9-proteger", INK, "Protect your\ndocuments and photos", "Encrypted: they open with your fingerprint or PIN", True),
             ("4-rescatar", PAPER, "Old receipts,\nreadable again", "Darkens faded ink without making anything up", True),
             ("5-editar", INK, "Hide private details\nbefore you send", "Plus marker, pen, text and signature", True),
-            ("6-datos", LIGHT, "Copy routing\nnumbers and EINs", "It finds them in your documents", True),
         ],
     },
 }

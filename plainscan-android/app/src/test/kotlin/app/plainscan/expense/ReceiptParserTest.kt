@@ -170,6 +170,25 @@ class ReceiptParserTest {
   }
 
   @Test
+  fun aBillIsFromTheCompanyNotFromItsMonth() {
+    val rest = arrayOf("Nombre|Juan Pérez García", "Periodo|Del 01/12/2026 al 31/12/2026", "Internet en casa, 100 megas|$389.00", "TOTAL A PAGAR|$489.00")
+    assertReceipt("Internet Ejemplo", null, "489.00", ExpenseCategory.HOME, read("Internet Ejemplo", "RECIBO DE SERVICIO", "Diciembre 2026", *rest).copy(day = null))
+    assertEquals("Internet Ejemplo", read("Diciembre 2026", "Internet Ejemplo", *rest).store)
+    for (period in listOf("DIC 2026", "Periodo: Nov - Dic 2026", "DE NOVIEMBRE A DICIEMBRE DE 2026", "December 2026", "Dezembro/2026", "Mês de referência 12/2026"))
+      assertEquals(period, "Luz de Ejemplo", read(period, "Luz de Ejemplo", *rest).store)
+    // The company's name shares its line with the kind of paper, in small print against the other edge.
+    val page = receipt("#Internet Ejemplo", "RECIBO DE SERVICIO|Diciembre 2026", *rest)
+    val (name, kind) = page.lines
+    val heading = name.copy(words = name.words.map { it.copy(left = it.left - 100, right = it.right - 100) })
+    val beside = kind.words.map { it.copy(left = it.left + 500, right = it.right + 500, top = name.words[0].top + 10, bottom = name.words[0].top + 36) }
+    val sideBySide = page.copy(lines = listOf(heading, kind.copy(words = beside)) + page.lines.drop(2))
+    assertEquals("Internet Ejemplo", ReceiptParser.parse(listOf(sideBySide), today, "MX").store)
+    // Shops named after a month or a number stay.
+    assertEquals("Mayoreo del Centro", read("MAYOREO DEL CENTRO", "TOTAL|10.00").store)
+    assertEquals("Marzo Cafe", read("MARZO CAFE", "TOTAL|10.00").store)
+  }
+
+  @Test
   fun nothingToRead() {
     val r = ReceiptParser.parse(listOf(null), today, "MX")
     assertTrue(r.isEmpty)

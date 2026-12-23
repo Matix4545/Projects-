@@ -140,7 +140,7 @@ fun ExpenseScreen(
       Reading(Modifier.padding(padding))
     } else {
       Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
-        if (doc != null) Picture(doc, ready.totalAt, onOpenPage)
+        if (doc?.locked == true) LockedPicture { onOpenPage(0) } else if (doc != null) Picture(doc, ready.totalAt, onOpenPage)
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
           ready.note?.let { Note(it, onRetry) }
           Fields(ready.form, onChange)
@@ -192,6 +192,23 @@ private fun Doubt(text: Int) {
   Row(verticalAlignment = Alignment.CenterVertically) {
     Icon(painterResource(R.drawable.ic_alert), contentDescription = null, tint = MaterialTheme.accents.warn, modifier = Modifier.size(22.dp))
     Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp))
+  }
+}
+
+/** In the place of a protected receipt, which opens for its owner like anywhere else. */
+@Composable
+private fun LockedPicture(onOpen: () -> Unit) {
+  InkSurface {
+    Column {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(horizontal = 16.dp, vertical = 18.dp),
+      ) {
+        Icon(painterResource(R.drawable.ic_protect), contentDescription = null, modifier = Modifier.size(26.dp))
+        Text(stringResource(R.string.protected_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 14.dp))
+      }
+      ScanLine(busy = false)
+    }
   }
 }
 

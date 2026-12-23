@@ -4,11 +4,13 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.plainscan.FakePhoneKey
 import app.plainscan.PlainScanApp
 import app.plainscan.data.AppSettings
 import app.plainscan.data.DocumentStore
 import app.plainscan.data.ScanDocument
 import app.plainscan.data.SignatureStore
+import app.plainscan.data.Vault
 import app.plainscan.expense.Expense
 import app.plainscan.expense.ExpenseCategory
 import app.plainscan.expense.ExpenseStore
@@ -51,9 +53,15 @@ class BackupTest {
 
     suspend fun documents(): List<ScanDocument> = store.documents.filterNotNull().first()
 
-    suspend fun save(): CopyResult = withTimeout(20_000) { backup.save(Uri.fromFile(file)).let { backup.results.first() } }
+    suspend fun save(password: String? = null): CopyResult =
+      withTimeout(20_000) { backup.save(Uri.fromFile(file), password).let { backup.results.first() } }
 
-    suspend fun restore(): CopyResult = withTimeout(20_000) { backup.restore(Uri.fromFile(file)).let { backup.results.first() } }
+    suspend fun restore(password: String? = null): CopyResult =
+      withTimeout(20_000) { backup.restore(Uri.fromFile(file), password).let { backup.results.first() } }
+
+    /** What the copy says when it can't be opened yet. */
+    suspend fun lockedOut(password: String?): LockedCopy =
+      withTimeout(20_000) { backup.restore(Uri.fromFile(file), password).let { backup.locked.filterNotNull().first() } }
   }
 
   /** A phone out of the box: the same app with nothing in it. */
@@ -98,6 +106,89 @@ class BackupTest {
     // And it is all there the next time the app opens.
     assertEquals(2, Phone().documents().size)
     assertFalse(File(context.noBackupFilesDir, "restoring").exists())
+  }
+
+  @Test
+  fun aCopyWithAPasswordNeedsIt() = runBlocking {
+    val old = newPhone()
+    old.store.create(List(12) { fakeScanPage(context, "c$it") }, "Contrato")
+    old.expenses.save(expense("186.00"))
+    assertEquals(CopyResult.Saved, old.save("una clave larga"))
+    val bytes = file.readBytes()
+    assertTrue("More than one piece", bytes.size > 70_000)
+    assertEquals("EYACOPIA", String(bytes, 0, 8))
+    assertFalse(String(bytes, Charsets.ISO_8859_1).contains("Contrato"))
+
+    val new = newPhone()
+    assertEquals(LockedCopy(Uri.fromFile(file), wrong = false), new.lockedOut(null))
+    new.backup.leaveLocked()
+    assertEquals(LockedCopy(Uri.fromFile(file), wrong = true), new.lockedOut("otra clave larga"))
+    assertEquals(emptyList<ScanDocument>(), new.documents())
+    assertEquals(CopyResult.Restored(1, 1), new.restore("una clave larga"))
+    assertNull(new.backup.locked.value)
+    assertEquals("Contrato", new.documents().single().name)
+
+    // Cut short: what came before the cut is brought back, and it says so.
+    val phone = newPhone()
+    file.writeBytes(bytes.copyOf(bytes.size - 400))
+    assertTrue(phone.restore("una clave larga") !is CopyResult.Restored)
+  }
+
+  @Test
+  fun protectedDocumentsTravelOnlyWithAPassword() = runBlocking {
+    val old = newPhone()
+    val plain = old.store.create(listOf(fakeScanPage(context, "p")), "Recibo")
+    val ine = old.store.createIdCard(fakeScanPage(context, "f"), fakeScanPage(context, "b"), "INE", a4 = false, crop = false)
+    old.store.setPageText(ine.id, mapOf(ine.pages[0] to "Clave de elector"))
+    val page = ine.pageFile(ine.pages[0]).readBytes()
+    old.store.protect(ine.id)
+    old.store.close(emptySet())
+
+    assertEquals("Never in a file anyone can open", CopyResult.NotSaved, old.save())
+    assertEquals(0, old.settings.current.lastCopyAt)
+    assertEquals(CopyResult.Saved, old.save("una clave larga"))
+
+    // On the new phone it is encrypted again, with that phone's own key.
+    val phoneBefore = Vault.phone
+    Vault.phone = FakePhoneKey(phone = 42)
+    try {
+      val new = newPhone()
+      assertEquals(CopyResult.Restored(2, 0), new.restore("una clave larga"))
+      val back = new.documents().first { it.id == ine.id }
+      assertTrue(back.protected && back.locked && back.pageText.isEmpty())
+      assertTrue(back.dir.listFiles()!!.filter { it.extension == "jpg" }.let { files -> files.isNotEmpty() && files.all { Vault.isSealed(it) } })
+      assertTrue(new.store.open(ine.id))
+      val open = new.documents().first { it.id == ine.id }
+      assertEquals("Clave de elector", open.fullText)
+      assertNotNull(open.idCard)
+      assertEquals(page.toList(), Vault.read(open.pageFile(open.pages[0])).toList())
+      assertFalse(new.documents().first { it.id == plain.id }.protected)
+    } finally {
+      Vault.phone = phoneBefore
+    }
+  }
+
+  @Test
+  fun aCopyBringsBackWhatLostItsKey() = runBlocking {
+    val phone = newPhone()
+    val doc = phone.store.create(listOf(fakeScanPage(context, "k")), "Pasaporte")
+    phone.store.protect(doc.id)
+    phone.store.close(emptySet())
+    assertEquals(CopyResult.Saved, phone.save("una clave larga"))
+    val phoneBefore = Vault.phone
+    Vault.phone = FakePhoneKey(phone = 43)
+    try {
+      // Android moved the documents to a new phone, but not the key.
+      Vault.forget(doc.dir)
+      val new = Phone()
+      assertFalse(new.store.open(doc.id))
+      new.store.create(listOf(fakeScanPage(context, "n")), "Nuevo")
+      assertEquals(CopyResult.Restored(1, 0), new.restore("una clave larga"))
+      assertTrue(new.store.open(doc.id))
+      assertEquals(2, new.documents().size)
+    } finally {
+      Vault.phone = phoneBefore
+    }
   }
 
   @Test

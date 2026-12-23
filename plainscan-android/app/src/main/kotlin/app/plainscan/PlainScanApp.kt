@@ -20,13 +20,15 @@ import app.plainscan.pro.PlayProStore
 import app.plainscan.pro.ProStore
 import app.plainscan.pro.UnlockedProStore
 import app.plainscan.scan.PlayModules
+import app.plainscan.ui.common.PageImages
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.api.OptionalModuleApi
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 open class PlainScanApp : Application() {
@@ -69,6 +71,20 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
 
   init {
     localized(appContext)
+  }
+
+  /** Closes the protected documents but those [except], and lets go of everything in memory about them. */
+  fun closeProtected(except: Set<String> = emptySet()) {
+    val closed = store.close(except)
+    if (closed.isEmpty()) return
+    for (doc in closed) {
+      PageImages.forget(doc.dir)
+      text.forget(doc.dir)
+    }
+    appScope.launch {
+      delay(DocumentStore.SHARED_FOR + 1_000)
+      store.discardShared()
+    }
   }
 
   fun getString(id: Int, vararg args: Any): String = localized(appContext).getString(id, *args)

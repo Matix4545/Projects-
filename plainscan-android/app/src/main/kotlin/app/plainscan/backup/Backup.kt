@@ -28,6 +28,9 @@ import kotlinx.coroutines.withContext
 /** A copy being saved or brought back: [done] documents of [total]. */
 data class CopyWork(val restoring: Boolean, val done: Int, val total: Int)
 
+/** The copy at [source] has a password, still to be asked for; or the one given wasn't it ([wrong]). */
+data class LockedCopy(val source: Uri, val wrong: Boolean)
+
 /** How saving a copy or bringing it back ended. */
 sealed interface CopyResult {
   data object Saved : CopyResult
@@ -71,15 +74,34 @@ class Backup(
   private val _results = Channel<CopyResult>(Channel.BUFFERED)
   val results: Flow<CopyResult> = _results.receiveAsFlow()
 
-  /** Saves a copy in the empty file the person just created. */
-  fun save(target: Uri) =
+  private val _locked = MutableStateFlow<LockedCopy?>(null)
+
+  /** The copy being brought back, while it waits for its password. */
+  val locked: StateFlow<LockedCopy?> = _locked.asStateFlow()
+
+  /** The person doesn't have the password, or thought better of it. */
+  fun leaveLocked() {
+    _locked.value = null
+  }
+
+  /** Deletes the empty file the person just created for a copy that won't be. */
+  fun discard(target: Uri) {
+    scope.launch(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) } }
+  }
+
+  /**
+   * Saves a copy in the empty file the person just created, for whoever has [password], or for
+   * anyone who gets hold of the file if it is null. What is protected on the phone is never put
+   * in a file anyone can open.
+   */
+  fun save(target: Uri, password: String? = null) =
     work(restoring = false) {
       var started = false
       try {
         val out = open(target) ?: throw FileNotFoundException()
         started = true
         val startedAt = System.currentTimeMillis()
-        write(out, startedAt)
+        write(out, startedAt, password)
         settings.update { it.copy(lastCopyAt = startedAt) }
         CopyResult.Saved
       } catch (e: Exception) {
@@ -94,17 +116,31 @@ class Backup(
   private fun open(target: Uri): OutputStream? =
     runCatching { context.contentResolver.openOutputStream(target, "wt") }.getOrNull() ?: context.contentResolver.openOutputStream(target)
 
-  fun restore(source: Uri) =
-    work(restoring = true) {
+  /** Brings back the copy at [source]. If it has a password and it isn't [password], it is [locked] until the right one is given. */
+  fun restore(source: Uri, password: String? = null) {
+    _locked.value = null
+    var ask: LockedCopy? = null
+    work(restoring = true, after = { _locked.value = ask }) {
       try {
-        val input = context.contentResolver.openInputStream(source) ?: throw FileNotFoundException()
-        CopyFile.Reader(input).use { read(it) }
+        val input = (context.contentResolver.openInputStream(source) ?: throw FileNotFoundException()).buffered()
+        input.use {
+          if (!CopyLock.isLocked(input)) return@work read(CopyFile.Reader(input))
+          if (password == null) {
+            ask = LockedCopy(source, wrong = false)
+            return@work null
+          }
+          read(CopyFile.Reader(CopyLock.unlock(input, password)))
+        }
+      } catch (e: WrongPasswordException) {
+        ask = LockedCopy(source, wrong = true)
+        null
       } catch (e: Exception) {
         CopyResult.NotRestored
       }
     }
+  }
 
-  private fun work(restoring: Boolean, block: suspend () -> CopyResult) {
+  private fun work(restoring: Boolean, after: () -> Unit = {}, block: suspend () -> CopyResult?) {
     if (!_work.compareAndSet(null, CopyWork(restoring, 0, 0))) return
     scope.launch(Dispatchers.IO) {
       val result =
@@ -114,19 +150,22 @@ class Backup(
           _work.value = null
         }
       // Said last: whoever hears it may ask for another at once, and that one must find this one done.
-      _results.send(result)
+      after()
+      if (result != null) _results.send(result)
     }
   }
 
-  private suspend fun write(out: OutputStream, now: Long) {
-    val documents = store.documents.filterNotNull().first()
-    CopyFile.Writer(out).use { copy ->
+  private suspend fun write(out: OutputStream, now: Long, password: String?) {
+    // Whatever this phone can't read itself has nothing to give to a copy.
+    val documents = store.documents.filterNotNull().first().filter { store.canOpen(it) }
+    if (password == null && documents.any { it.protected }) out.use { throw IOException("Protected documents need a password") }
+    CopyFile.Writer(if (password == null) out else CopyLock.lock(out, password)).use { copy ->
       copy.contents(CopyContents(now, documents.sumOf { store.bytes(it) }, documents.associate { it.id to it.updatedAt }))
       copy.expenses(expenses.all())
       for (file in signatures.all()) copy.signature(file)
       documents.forEachIndexed { i, doc ->
         _work.value = CopyWork(restoring = false, i, documents.size)
-        store.eachFile(doc.id) { name, file -> copy.document(doc.id, name, file) }
+        store.eachFile(doc.id) { name, bytes -> copy.document(doc.id, name, bytes) }
       }
     }
   }
@@ -138,7 +177,9 @@ class Backup(
     withContext(Dispatchers.IO) { staging.deleteRecursively() }
     if (staging.parentFile!!.usableSpace < contents.bytes + SPARE_SPACE) return CopyResult.NoSpace
     val here = store.documents.filterNotNull().first()
-    val current = here.filter { doc -> contents.documents[doc.id].let { it != null && it <= doc.updatedAt } }.mapTo(HashSet()) { it.id }
+    // One that came from another phone without its key is no better than one that isn't here.
+    val current =
+      here.filter { doc -> contents.documents[doc.id].let { it != null && it <= doc.updatedAt } && store.canOpen(doc) }.mapTo(HashSet()) { it.id }
     var seen = 0
     var added = 0
     var damaged = 0

@@ -9,8 +9,9 @@ import kotlin.math.max
 
 /** Small helpers for decoding page images without running out of memory. */
 object Images {
-  /** Decodes [file] so that its longest side is at most about [maxSide] pixels. */
+  /** Decodes [file], encrypted or not, so that its longest side is at most about [maxSide] pixels. */
   fun decodeSampled(file: File, maxSide: Int): Bitmap? {
+    if (Vault.isSealed(file)) return decodeSampled(Vault.read(file), maxSide)
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null

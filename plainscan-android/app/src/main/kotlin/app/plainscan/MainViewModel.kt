@@ -62,6 +62,12 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
   val documents: StateFlow<List<ScanDocument>?> =
     container.store.documents.stateIn(viewModelScope, SharingStarted.Eagerly, container.store.documents.value)
 
+  /**
+   * The password for the copy being saved, while the person picks the place for it. Only here, in
+   * memory: gone if Android clears the app meanwhile, and then it has to be typed again.
+   */
+  var copyPassword: String? = null
+
   private val _saving = MutableStateFlow(false)
   val saving: StateFlow<Boolean> = _saving.asStateFlow()
   private val _events = Channel<MainEvent>(Channel.BUFFERED)

@@ -29,24 +29,25 @@ Resuelve tu trámite: INE lista, PDF para portales y banco a Excel. Escáner PDF
 ```
 Resuelve tu trámite desde el celular. EscaneaYA no solo escanea: deja tus papeles como te los piden.
 
-★ TU INE LISTA PARA ENTREGAR: frente y vuelta en una sola hoja, al tamaño real de la credencial, como la copia de una papelería. Con la marca «Solo para trámite» y la fecha, para que quede claro para qué es la copia.
+★ TU INE LISTA PARA ENTREGAR: frente y vuelta en una sola hoja, al tamaño real de la credencial, como la copia de una papelería. Con la marca «Solo para trámite» y la fecha.
 ★ EL PDF DEL TAMAÑO QUE PIDEN LOS PORTALES: menos de 2 MB, con el texto legible. Escanea la hoja o elige un PDF que pesa de más.
 ★ TU ESTADO DE CUENTA EN EXCEL: escanéalo o importa el PDF del banco. Los movimientos salen en columnas (fecha, descripción, referencia, cargo, abono y saldo) con totales. La app comprueba que todo cuadre con el saldo final y marca los renglones que conviene revisar.
+★ DOCUMENTOS ENCRIPTADOS: protege tus documentos y fotos. Al escanear algo delicado, como tu INE, tu pasaporte o un estado de cuenta, la app te pregunta si quieres protegerlo. Se guarda encriptado en tu celular, sin foto en la página principal, y se abre solo con tu huella, tu rostro o tu PIN.
 
-Estas tres son parte de EscaneaYA Pro, la suscripción opcional. Escanear y mandar tu PDF es gratis.
+Estas cuatro son parte de EscaneaYA Pro, la suscripción opcional. Escanear y mandar tu PDF es gratis.
 
-GRATIS, SIN LÍMITE DE PÁGINAS
+PLAN GRATIS, SIN LÍMITE DE PÁGINAS
 ★ Recorte automático: encuentra las orillas de la hoja, quita la mesa y la deja derecha, aunque la foto esté chueca o el papel doblado. Si quieres, mueves las esquinas tú.
 ★ Fondo blanco parejo, sin sombras ni papel amarillento, y texto nítido.
 ★ Una hoja o veinte seguidas en un solo PDF.
 ★ Nombres claros: Recibo_Luz_Dic2026.pdf en lugar de Scan_20261215_001. Reconoce recibos, constancias, actas, estados de cuenta y más.
 ★ Manda el PDF directo por WhatsApp, compártelo, guárdalo o imprímelo.
-★ Copia de seguridad: guarda todo en un archivo, en tu Drive o donde quieras, y recupéralo en tu celular nuevo.
+★ Copia de seguridad: guarda todo en un archivo, en tu Drive o donde quieras, y recupéralo en tu celular nuevo. Si quieres, con contraseña.
 ★ Sin anuncios, sin marca de agua y sin crear cuenta.
 
 MÁS CON ESCANEAYA PRO
 ★ PASAPORTE a tamaño real en una hoja.
-★ RESCATA RECIBOS VIEJOS: oscurece la tinta desteñida de tickets y copias borrosas. Solo aclara y oscurece lo que ya está en la foto; nunca inventa letras ni números.
+★ RESCATA RECIBOS VIEJOS: oscurece la tinta desteñida de tickets y copias borrosas. Nunca inventa letras ni números.
 ★ EDITA PÁGINAS: marcador, pluma, texto, tapa datos privados para siempre y limpia manchas.
 ★ TARJETAS DE PRESENTACIÓN: escanéala y guarda en tus contactos el nombre, la empresa, los teléfonos y el correo.
 ★ CONTROL DE GASTOS: escanea tus recibos y la app anota dónde, cuándo y cuánto; tú lo confirmas. Ve cada mes por categoría y mándalo en Excel.
@@ -57,13 +58,13 @@ MÁS CON ESCANEAYA PRO
 ★ CANDADO: abre la app con tu huella, tu rostro o el PIN del celular.
 
 EN ESPAÑOL, INGLÉS Y PORTUGUÉS
-La app sigue el idioma de tu celular, o eliges otro en Ajustes. Lee estados de cuenta en los tres idiomas.
+La app sigue el idioma de tu celular, o eliges otro en Ajustes. Lee estados de cuenta en los tres.
 
 PRIVACIDAD DE VERDAD
 Todo se procesa en tu celular. EscaneaYA ni siquiera tiene permiso para usar internet: sin cuenta, sin anuncios y sin rastreadores de publicidad. Tus documentos solo salen de tu celular cuando tú los compartes o guardas una copia.
 
 SOBRE LA SUSCRIPCIÓN
-EscaneaYA Pro es opcional, mensual o anual. El precio de tu país aparece en la app antes de pagar. Google Play hace el cobro y la suscripción se renueva sola hasta que la canceles en Google Play → Pagos y suscripciones. Si la cancelas, tus documentos se quedan en tu celular.
+EscaneaYA Pro es opcional: semanal, mensual o anual. Si nunca la has tenido, la pruebas 7 días gratis: al terminar se cobra el plan que elegiste, y si cancelas antes no pagas nada. El precio de tu país y la fecha del primer cobro aparecen en la app antes de aceptar. Google Play hace el cobro y la suscripción se renueva sola hasta que la canceles en Google Play → Pagos y suscripciones. Si la cancelas, tus documentos se quedan en tu celular.
 
 EscaneaYA es una app independiente: no está afiliada al INE, al SAT, al IMSS, a ningún banco ni a ninguna dependencia de gobierno. Prepara tus documentos; los trámites se hacen en el portal oficial u oficina de cada dependencia.
 
@@ -81,7 +82,8 @@ escáner sin marca de agua · escanear INE dos lados · INE frente y vuelta · c
 PDF menos de 2 MB · portal SAT · IMSS · Infonavit · constancia de situación fiscal · CURP · RFC · CLABE ·
 comprobante de domicilio · recibo de luz · firma · escáner PDF · enviar por WhatsApp ·
 estado de cuenta a Excel · PDF a Excel · escáner para contadores · escanear tarjeta de presentación a contactos ·
-control de gastos · escanear recibos y tickets · copia de seguridad en Drive
+control de gastos · escanear recibos y tickets · copia de seguridad en Drive · documentos encriptados ·
+proteger documentos y fotos · guardar INE segura en el celular
 
 Google Play no tiene un campo de palabras clave: las toma del nombre, la descripción breve y la completa.
 Por eso las más importantes («trámites», «INE», «PDF», «escáner», «portales», «Excel») están en
@@ -98,9 +100,11 @@ Listas en `docs/play/es-419/`, en este orden. Se generan con documentos inventad
 3. `captura-3.png`: «El PDF del tamaño que pide el portal» (tamaño «SAT / IMSS», menos de 2 MB)
 4. `captura-4.png`: «Tu estado de cuenta en Excel» (movimientos y «Cuadra al centavo»)
 5. `captura-5.png`: «Recorta y endereza sola» (antes y después de un recibo sobre la mesa)
-6. `captura-6.png`: «Recibos viejos, otra vez legibles» (Mejorar página en B/N Fuerte)
-7. `captura-7.png`: «Tapa tus datos antes de mandar» (editor de páginas)
-8. `captura-8.png`: «Copia tu CURP, RFC y CLABE» (datos encontrados)
+6. `captura-6.png`: «Protege tus documentos y fotos» (la pregunta al escanear una INE)
+7. `captura-7.png`: «Recibos viejos, otra vez legibles» (Mejorar página en B/N Fuerte)
+8. `captura-8.png`: «Tapa tus datos antes de mandar» (editor de páginas)
+
+Play acepta ocho como máximo. La de «Copia tu CURP, RFC y CLABE» le dejó su lugar a la de proteger.
 
 Las que muestran funciones de pago llevan la etiqueta «Con EscaneaYA Pro», como pide Google.
 
@@ -137,7 +141,9 @@ Paso a paso completo en [`publicar-en-play.md`](publicar-en-play.md).
    vuelta, activar «Solo para trámite» y mandarla por WhatsApp. Cerrar con «EscaneaYA».
 2. «El portal del SAT dice que tu PDF pesa más de 2 MB»: elegir «SAT / IMSS» y subirlo.
 3. «Nunca más copies tu CURP letra por letra»: tocar la CURP y pegarla en un formulario.
-4. «Contador: deja de capturar estados de cuenta a mano»: importar el PDF, ver «Cuadra al centavo»
+4. «¿Traes tu INE en la galería, a la vista de todos?»: escanearla, tocar «Proteger» y prestar el
+   celular: en la lista solo se ve un escudo. Se abre con tu huella.
+5. «Contador: deja de capturar estados de cuenta a mano»: importar el PDF, ver «Cuadra al centavo»
    y abrir el Excel.
 
 ## Variante para el resto de Latinoamérica
@@ -177,12 +183,17 @@ Descripción completa: la misma de México con estos tres cambios.
 | Mandar por WhatsApp, compartir, guardar, imprimir | Texto, CURP/RFC/CLABE, Word y JPG |
 | Ordenar, girar y borrar páginas | PDF ligero, importar PDF y fotos, unir y separar |
 | Buscar por nombre | Buscar dentro del texto, candado |
-| Guardar copia y recuperar copia | Tarjetas de presentación a Contactos |
+| Guardar copia y recuperar copia, con contraseña si quieres | Tarjetas de presentación a Contactos |
 | | Control de gastos con recibos, y el mes en Excel |
+| | Proteger documentos y fotos: encriptados en el celular |
 
 - La lista vive en `app/src/main/kotlin/app/plainscan/pro/ProFeature.kt` y las puertas en
   `Navigation.kt`: pasar una función a gratis es quitar su `withPro(…)`.
 - No pongas precios en la descripción: cambian por país y Google los muestra en la ficha.
+- La descripción promete **7 días gratis**: antes de publicarla, crea esa oferta en los tres planes
+  (paso 6 de [`publicar-en-play.md`](publicar-en-play.md)). Si no la creas, quita esa frase.
+- Al hablar de documentos encriptados, no escribas «imposible de hackear», «100 % seguro» ni «nivel
+  militar»: nadie puede prometerlo y Google castiga las promesas engañosas.
 - Este texto es el de la versión **sin** anuncios. La versión con anuncios necesita internet y otro
   texto: está en [`con-anuncios/`](con-anuncios/README.md). No los mezcles: la ficha no puede decir
   «sin anuncios» si la app los tiene.

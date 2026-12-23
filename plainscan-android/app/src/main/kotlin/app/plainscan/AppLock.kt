@@ -19,6 +19,7 @@ class AppLock(private val context: Context, private val settings: AppSettings) {
   val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
   private var leftAt: Long? = null
+  private var confirmedAt: Long? = null
 
   private val keyguard: KeyguardManager?
     get() = context.getSystemService(KeyguardManager::class.java)
@@ -31,16 +32,26 @@ class AppLock(private val context: Context, private val settings: AppSettings) {
     leftAt = SystemClock.elapsedRealtime()
   }
 
-  /** Locks again after a while away. Scanning and sharing leave the app too, so not at once. */
-  fun onReturn() {
-    val away = leftAt?.let { SystemClock.elapsedRealtime() - it } ?: return
+  /**
+   * Locks again after a while away, and says whether it has been that long. Scanning and sharing
+   * leave the app too, so not at once.
+   */
+  fun onReturn(): Boolean {
+    val away = leftAt?.let { SystemClock.elapsedRealtime() - it } ?: return false
     leftAt = null
-    if (settings.current.lock && away >= GRACE_MS) _locked.value = true
+    if (away < GRACE_MS) return false
+    if (settings.current.lock) _locked.value = true
+    return true
   }
 
   fun unlock() {
     _locked.value = false
+    confirmedAt = SystemClock.elapsedRealtime()
   }
+
+  /** Whether the owner opened the app a moment ago, so as not to ask twice in a row. */
+  val justUnlocked: Boolean
+    get() = confirmedAt?.let { SystemClock.elapsedRealtime() - it < JUST_NOW_MS } == true
 
   /** Android's screen asking for the fingerprint or PIN; null if the phone has no lock any more. */
   @Suppress("DEPRECATION") // Its replacement needs a permission; this offers the same screen.
@@ -49,5 +60,6 @@ class AppLock(private val context: Context, private val settings: AppSettings) {
 
   private companion object {
     const val GRACE_MS = 2 * 60_000L
+    const val JUST_NOW_MS = 10_000L
   }
 }

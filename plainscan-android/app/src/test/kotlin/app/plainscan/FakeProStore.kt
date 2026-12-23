@@ -35,8 +35,11 @@ class FakeProStore : ProStore {
   companion object {
     val PLANS =
       ProPlans.Ready(
-        month = ProPlan(ProPeriod.MONTH, "$10.00", 10_000_000, "MXN"),
-        year = ProPlan(ProPeriod.YEAR, "$90.00", 90_000_000, "MXN", trialDays = 7),
+        listOf(
+          ProPlan(ProPeriod.YEAR, "$90.00", 90_000_000, "MXN", trialDays = 7),
+          ProPlan(ProPeriod.MONTH, "$10.00", 10_000_000, "MXN"),
+          ProPlan(ProPeriod.WEEK, "$5.00", 5_000_000, "MXN", trialDays = 7),
+        )
       )
   }
 }

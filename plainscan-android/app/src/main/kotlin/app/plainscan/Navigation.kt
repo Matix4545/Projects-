@@ -61,12 +61,14 @@ import app.plainscan.expense.today
 import app.plainscan.pro.PlayProStore
 import app.plainscan.pro.ProFeature
 import app.plainscan.pro.ProOutcome
+import app.plainscan.pro.ProPlans
 import app.plainscan.scan.ScannerDialogs
 import app.plainscan.scan.rememberDocumentScanner
 import app.plainscan.share.Contacts
 import app.plainscan.share.Sharing
 import app.plainscan.ui.backup.CopySheet
 import app.plainscan.ui.backup.CopyStatus
+import app.plainscan.ui.backup.LockedCopyDialog
 import app.plainscan.ui.backup.copyProgress
 import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.MainButton
@@ -92,6 +94,9 @@ import app.plainscan.ui.library.LibraryScreen
 import app.plainscan.ui.merge.MergeScreen
 import app.plainscan.ui.pages.PageViewerScreen
 import app.plainscan.ui.pro.ProScreen
+import app.plainscan.ui.protect.ProtectSheet
+import app.plainscan.ui.protect.ProtectedScreen
+import app.plainscan.ui.protect.rememberOwnerCheck
 import app.plainscan.ui.settings.SettingsScreen
 import app.plainscan.ui.sign.SignScreen
 import app.plainscan.ui.statement.StatementScreen
@@ -102,6 +107,7 @@ import app.plainscan.ui.tools.ToolSection
 import app.plainscan.ui.tools.ToolsScreen
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -169,7 +175,21 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   val expenses by container.expenses.expenses.collectAsStateWithLifecycle()
   val copying by container.backup.work.collectAsStateWithLifecycle()
   var copyBytes by rememberSaveable { mutableStateOf<Long?>(null) }
+  val lockedCopy by container.backup.locked.collectAsStateWithLifecycle()
+  val owner = rememberOwnerCheck()
   val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(COPY_TYPES[0])) { if (it != null) container.backup.save(it) }
+  val saveLockedCopy =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(LOCKED_COPY_TYPE)) { place ->
+      val password = main.copyPassword
+      main.copyPassword = null
+      if (place != null && password != null) {
+        container.backup.save(place, password)
+      } else if (place != null) {
+        // It would be a copy anyone can open, where one with a password was asked for.
+        container.backup.discard(place)
+        scope.launch { snackbar.showSnackbar(resources.getString(R.string.copy_password_gone)) }
+      }
+    }
   val openCopy = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) container.backup.restore(it) }
   fun explainCopy() {
     scope.launch { copyBytes = withContext(Dispatchers.IO) { documents.orEmpty().sumOf(container.store::bytes) } }
@@ -177,6 +197,19 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   val restoreCopy = { files { openCopy.launch(COPY_TYPES) } }
   KeepScreenOn(copying != null)
   LaunchedEffect(container) { container.backup.results.collect { snackbar.showSnackbar(resources.describe(it)) } }
+
+  // Protected documents stay open only while there is a screen about them. The wait is for the
+  // one being left, which is still on its way out.
+  val opened by container.store.opened.collectAsStateWithLifecycle()
+  val shown = backStack.mapNotNullTo(HashSet()) { (it as? AboutDocument)?.about }
+  LaunchedEffect(opened, shown) {
+    if (opened.any { it !in shown }) {
+      delay(LEAVING_MS)
+      container.closeProtected(except = shown)
+    }
+  }
+  /** Goes on with [then] at once, or, if any of [documents] is protected, once its owner has shown to be there. */
+  fun asOwner(documents: List<ScanDocument>, then: () -> Unit) = if (documents.any { it.protected }) owner.ask(then) else then()
 
   // What is about to be scanned or picked from the phone's files, while asking which of the two.
   var choosing by rememberSaveable { mutableStateOf<ScanPurpose?>(null) }
@@ -216,6 +249,17 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
         }
         is MainEvent.Failed -> snackbar.showSnackbar(resources.getString(event.message))
       }
+    }
+  }
+
+  /** Shows [content], about the document of [key], to the owner of it if it is protected. */
+  @Composable
+  fun Guarded(key: AboutDocument, content: @Composable () -> Unit) {
+    val doc = documents?.find { it.id == key.about }
+    if (doc?.locked == true) {
+      ProtectedRoute(doc, onTop = backStack.lastOrNull() == key, snackbar, onRestoreCopy = restoreCopy, onBack = back)
+    } else {
+      content()
     }
   }
 
@@ -262,7 +306,12 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                   .onFailure { snackbar.showSnackbar(resources.getString(R.string.error_generic)) }
               }
             },
-            onRename = { doc, name -> container.appScope.launch { container.store.rename(doc.id, name) } },
+            onRename = { doc, name ->
+              scope.launch {
+                withContext(container.appScope.coroutineContext) { runCatching { container.store.rename(doc.id, name) } }
+                  .onFailure { snackbar.showSnackbar(resources.getString(R.string.error_generic)) }
+              }
+            },
             onDelete = { doc -> container.appScope.launch { container.store.delete(doc.id) } },
             onSettings = { backStack.add(SettingsKey) },
             working = copying?.let { copyProgress(it) },
@@ -271,136 +320,155 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             onSaveCopy = ::explainCopy,
             onDismissCopy = { container.settings.update { it.copy(copyDismissedAt = System.currentTimeMillis()) } },
             onRestoreCopy = restoreCopy,
+            onOwner = { doc, then -> asOwner(listOf(doc), then) },
           )
         }
         entry<DocumentKey> { key ->
-          DocumentRoute(
-            id = key.id,
-            snackbar = snackbar,
-            onBack = back,
-            onClose = { backStack.remove(key) },
-            onOpenPage = { backStack.add(PagesKey(key.id, it)) },
-            onOpen = { backStack.add(it) },
-            onSent = { activity?.let(ads::documentSent) },
-            withPro = ::withPro,
-          )
+          Guarded(key) {
+            DocumentRoute(
+              id = key.id,
+              snackbar = snackbar,
+              onBack = back,
+              onClose = { backStack.remove(key) },
+              onOpenPage = { backStack.add(PagesKey(key.id, it)) },
+              onOpen = { backStack.add(it) },
+              onSent = { activity?.let(ads::documentSent) },
+              withPro = ::withPro,
+            )
+          }
         }
         entry<SignKey> { key ->
-          PageRoute(key.id, key.page, onMissing = { backStack.remove(key) }) { vm, doc ->
-            val signatures by container.signatures.signatures.collectAsStateWithLifecycle()
-            val busy by vm.busy.collectAsStateWithLifecycle()
-            SignScreen(
-              doc = doc,
-              page = key.page,
-              signatures = signatures,
-              busy = busy,
-              onBack = back,
-              onNewSignature = { bitmap -> container.appScope.launch { container.signatures.save(bitmap) } },
-              onDeleteSignature = { file -> container.appScope.launch { container.signatures.delete(file) } },
-              onApply = { file, box, color ->
-                scope.launch {
-                  if (vm.sign(key.page, file, box, color)) {
-                    backStack.remove(key)
-                    snackbar.showSnackbar(resources.getString(R.string.signed))
+          Guarded(key) {
+            PageRoute(key.id, key.page, onMissing = { backStack.remove(key) }) { vm, doc ->
+              val signatures by container.signatures.signatures.collectAsStateWithLifecycle()
+              val busy by vm.busy.collectAsStateWithLifecycle()
+              SignScreen(
+                doc = doc,
+                page = key.page,
+                signatures = signatures,
+                busy = busy,
+                onBack = back,
+                onNewSignature = { bitmap -> container.appScope.launch { container.signatures.save(bitmap) } },
+                onDeleteSignature = { file -> container.appScope.launch { container.signatures.delete(file) } },
+                onApply = { file, box, color ->
+                  scope.launch {
+                    if (vm.sign(key.page, file, box, color)) {
+                      backStack.remove(key)
+                      snackbar.showSnackbar(resources.getString(R.string.signed))
+                    }
                   }
-                }
-              },
-            )
+                },
+              )
+            }
           }
         }
         entry<PagesKey> { key ->
-          DocumentLoader(key.id, onMissing = { backStack.remove(key) }) { vm, doc ->
-            PageViewerScreen(
-              doc = doc,
-              initialPage = key.index,
-              onBack = back,
-              onRotate = vm::rotate,
-              onMove = vm::move,
-              onDelete = vm::deletePage,
-              onCrop = { page -> backStack.add(CropKey(key.id, page)) },
-              onSign = { page -> withPro(ProFeature.SIGN) { backStack.add(SignKey(key.id, page)) } },
-              onEnhance = { page -> withPro(ProFeature.RESTORE) { backStack.add(EnhanceKey(key.id, page)) } },
-              onEdit = { page -> withPro(ProFeature.EDIT) { backStack.add(EditKey(key.id, page)) } },
-              pro = pro,
-              snackbarHostState = snackbar,
-            )
+          Guarded(key) {
+            DocumentLoader(key.id, onMissing = { backStack.remove(key) }) { vm, doc ->
+              PageViewerScreen(
+                doc = doc,
+                initialPage = key.index,
+                onBack = back,
+                onRotate = vm::rotate,
+                onMove = vm::move,
+                onDelete = vm::deletePage,
+                onCrop = { page -> backStack.add(CropKey(key.id, page)) },
+                onSign = { page -> withPro(ProFeature.SIGN) { backStack.add(SignKey(key.id, page)) } },
+                onEnhance = { page -> withPro(ProFeature.RESTORE) { backStack.add(EnhanceKey(key.id, page)) } },
+                onEdit = { page -> withPro(ProFeature.EDIT) { backStack.add(EditKey(key.id, page)) } },
+                pro = pro,
+                snackbarHostState = snackbar,
+              )
+            }
           }
         }
         entry<EnhanceKey> { key ->
-          val vm: EnhanceViewModel = viewModel { EnhanceViewModel(container, key.id, key.page, key.restore) }
-          val state by vm.state.collectAsStateWithLifecycle()
-          EnhanceScreen(
-            state = state,
-            onBack = back,
-            onChoose = vm::choose,
-            onStrength = vm::setStrength,
-            onSave = {
-              scope.launch {
-                if (vm.save()) {
-                  backStack.remove(key)
-                  snackbar.showSnackbar(resources.getString(R.string.enhanced))
-                } else {
-                  snackbar.showSnackbar(resources.getString(R.string.error_generic))
+          Guarded(key) {
+            val vm: EnhanceViewModel = viewModel { EnhanceViewModel(container, key.id, key.page, key.restore) }
+            val state by vm.state.collectAsStateWithLifecycle()
+            EnhanceScreen(
+              state = state,
+              onBack = back,
+              onChoose = vm::choose,
+              onStrength = vm::setStrength,
+              onSave = {
+                scope.launch {
+                  if (vm.save()) {
+                    backStack.remove(key)
+                    snackbar.showSnackbar(resources.getString(R.string.enhanced))
+                  } else {
+                    snackbar.showSnackbar(resources.getString(R.string.error_generic))
+                  }
                 }
-              }
-            },
-            restoring = key.restore,
-          )
+              },
+              restoring = key.restore,
+            )
+          }
         }
         entry<CropKey> { key ->
-          val vm: CropViewModel = viewModel { CropViewModel(container, key.id, key.page) }
-          val state by vm.state.collectAsStateWithLifecycle()
-          BackHandler(enabled = state.subject == CropSubject.CARD_BACK) { vm.previous() }
-          CropScreen(
-            state = state,
-            snackbarHostState = snackbar,
-            onMoveCorner = vm::moveCorner,
-            onAuto = vm::findSheet,
-            onWhole = vm::wholePhoto,
-            onNext = vm::next,
-            onSave = {
-              scope.launch {
-                if (vm.save()) {
-                  backStack.remove(key)
-                  snackbar.showSnackbar(resources.getString(R.string.enhanced))
-                } else {
-                  snackbar.showSnackbar(resources.getString(R.string.error_generic))
+          Guarded(key) {
+            val vm: CropViewModel = viewModel { CropViewModel(container, key.id, key.page) }
+            val state by vm.state.collectAsStateWithLifecycle()
+            BackHandler(enabled = state.subject == CropSubject.CARD_BACK) { vm.previous() }
+            CropScreen(
+              state = state,
+              snackbarHostState = snackbar,
+              onMoveCorner = vm::moveCorner,
+              onAuto = vm::findSheet,
+              onWhole = vm::wholePhoto,
+              onNext = vm::next,
+              onSave = {
+                scope.launch {
+                  if (vm.save()) {
+                    backStack.remove(key)
+                    snackbar.showSnackbar(resources.getString(R.string.enhanced))
+                  } else {
+                    snackbar.showSnackbar(resources.getString(R.string.error_generic))
+                  }
                 }
-              }
-            },
-            onBack = { if (!vm.previous()) back() },
-          )
+              },
+              onBack = { if (!vm.previous()) back() },
+            )
+          }
         }
         entry<EditKey> { key ->
-          val vm: EditViewModel = viewModel { EditViewModel(container, key.id, key.page) }
-          val state by vm.state.collectAsStateWithLifecycle()
-          EditScreen(
-            state = state,
-            snackbarHostState = snackbar,
-            onAdd = vm::add,
-            onReplace = vm::replace,
-            onUndo = vm::undo,
-            onSave = {
-              scope.launch {
-                if (vm.save()) {
-                  backStack.remove(key)
-                  snackbar.showSnackbar(resources.getString(R.string.enhanced))
-                } else {
-                  snackbar.showSnackbar(resources.getString(R.string.error_generic))
+          Guarded(key) {
+            val vm: EditViewModel = viewModel { EditViewModel(container, key.id, key.page) }
+            val state by vm.state.collectAsStateWithLifecycle()
+            EditScreen(
+              state = state,
+              snackbarHostState = snackbar,
+              onAdd = vm::add,
+              onReplace = vm::replace,
+              onUndo = vm::undo,
+              onSave = {
+                scope.launch {
+                  if (vm.save()) {
+                    backStack.remove(key)
+                    snackbar.showSnackbar(resources.getString(R.string.enhanced))
+                  } else {
+                    snackbar.showSnackbar(resources.getString(R.string.error_generic))
+                  }
                 }
-              }
-            },
-            onBack = back,
-          )
+              },
+              onBack = back,
+            )
+          }
         }
         entry<TextKey> { key ->
-          TextRoute(id = key.id, snackbar = snackbar, onBack = back, onClose = { backStack.remove(key) })
+          Guarded(key) {
+            TextRoute(id = key.id, snackbar = snackbar, onBack = back, onClose = { backStack.remove(key) })
+          }
         }
         entry<StatementKey> { key ->
-          StatementRoute(key.id, snackbar, onBack = back, onClose = { backStack.remove(key) }, onOpenPage = { backStack.add(PagesKey(key.id, it)) })
+          Guarded(key) {
+            StatementRoute(key.id, snackbar, onBack = back, onClose = { backStack.remove(key) }, onOpenPage = { backStack.add(PagesKey(key.id, it)) })
+          }
         }
         entry<ContactKey> { key ->
-          ContactRoute(key.id, snackbar, onBack = back, onClose = { backStack.remove(key) }, onOpenPage = { backStack.add(PagesKey(key.id, it)) })
+          Guarded(key) {
+            ContactRoute(key.id, snackbar, onBack = back, onClose = { backStack.remove(key) }, onOpenPage = { backStack.add(PagesKey(key.id, it)) })
+          }
         }
         entry<ExpensesKey> {
           ExpensesRoute(
@@ -416,31 +484,38 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
           )
         }
         entry<ExpenseKey> { key ->
-          ExpenseRoute(
-            scan = key.document,
-            expenseId = key.expense,
-            snackbar = snackbar,
-            onBack = back,
-            onOpenPage = { document, index -> backStack.add(PagesKey(document, index)) },
-            onSaved = { expense ->
-              expensesMonth = expense.month.index
-              backStack.remove(key)
-              scope.launch {
-                val elsewhere = ExpensesKey !in backStack
-                val answer =
-                  snackbar.showSnackbar(
-                    resources.getString(R.string.expense_saved),
-                    actionLabel = if (elsewhere) resources.getString(R.string.expense_see_all) else null,
-                    duration = SnackbarDuration.Short,
-                  )
-                if (answer == SnackbarResult.ActionPerformed && ExpensesKey !in backStack) backStack.add(ExpensesKey)
-              }
-            },
-            onGone = { backStack.remove(key) },
-          )
+          Guarded(key) {
+            ExpenseRoute(
+              scan = key.document,
+              expenseId = key.expense,
+              snackbar = snackbar,
+              onBack = back,
+              onOpenPage = { document, index -> backStack.add(PagesKey(document, index)) },
+              onSaved = { expense ->
+                expensesMonth = expense.month.index
+                backStack.remove(key)
+                scope.launch {
+                  val elsewhere = ExpensesKey !in backStack
+                  val answer =
+                    snackbar.showSnackbar(
+                      resources.getString(R.string.expense_saved),
+                      actionLabel = if (elsewhere) resources.getString(R.string.expense_see_all) else null,
+                      duration = SnackbarDuration.Short,
+                    )
+                  if (answer == SnackbarResult.ActionPerformed && ExpensesKey !in backStack) backStack.add(ExpensesKey)
+                }
+              },
+              onGone = { backStack.remove(key) },
+            )
+          }
         }
         entry<MergeKey> {
-          MergeScreen(documents = documents.orEmpty(), busy = saving, onBack = back, onMerge = main::merge)
+          MergeScreen(
+            documents = documents.orEmpty(),
+            busy = saving,
+            onBack = back,
+            onMerge = { ids -> asOwner(documents.orEmpty().filter { it.id in ids }) { main.merge(ids) } },
+          )
         }
         entry<ProKey> { key -> ProRoute(key.feature, snackbar, onClose = { backStack.remove(key) }) }
         entry<ToolsKey> {
@@ -498,6 +573,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
         }
         entry<SettingsKey> {
           val adChoices by ads.privacyChoices.collectAsStateWithLifecycle()
+          LaunchedEffect(pro) { if (!pro) container.pro.loadPlans() }
           SettingsScreen(
             settings = settings,
             version = BuildConfig.VERSION_NAME,
@@ -529,6 +605,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
               ),
             onSaveCopy = ::explainCopy,
             onRestoreCopy = restoreCopy,
+            trialDays = (proState.plans as? ProPlans.Ready)?.trialDays ?: 0,
             onBack = back,
           )
         }
@@ -552,17 +629,34 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
     CopySheet(
       documents = documents.orEmpty().size,
       bytes = bytes,
+      needsPassword = documents.orEmpty().any { it.protected },
+      withPassword = settings.copyPassword,
       onDismiss = { copyBytes = null },
-      onChoose = {
-        copyBytes = null
-        files { saveCopy.launch(resources.getString(R.string.copy_file_name, today().iso) + ".zip") }
+      onChoose = { password ->
+        val name = resources.getString(R.string.copy_file_name, today().iso)
+        // Whoever has the copy and its password has the documents, so it takes the owner to make one.
+        asOwner(documents.orEmpty()) {
+          copyBytes = null
+          container.settings.update { it.copy(copyPassword = password != null) }
+          main.copyPassword = password
+          files { if (password == null) saveCopy.launch("$name.zip") else saveLockedCopy.launch("$name.escaneaya") }
+        }
       },
     )
+  }
+  lockedCopy?.let { copy ->
+    LockedCopyDialog(copy.wrong, onDismiss = container.backup::leaveLocked, onOpen = { container.backup.restore(copy.source, it) })
   }
   ScannerDialogs(scanPages)
   ScannerDialogs(scanCard)
   ScannerDialogs(scanOne)
 }
+
+/** Longer than it takes for a screen to go away. */
+private const val LEAVING_MS = 1_000L
+
+/** Only the app can tell what is in a copy with a password. */
+private const val LOCKED_COPY_TYPE = "application/octet-stream"
 
 /** What a copy is to the phone's files; places that keep files don't all call a zip the same. */
 private val COPY_TYPES =
@@ -648,6 +742,29 @@ private fun SourceSheet(purpose: ScanPurpose, onDismiss: () -> Unit, onScan: () 
   }
 }
 
+/**
+ * In the place of a screen about protected document [doc] until its owner opens it. It asks by
+ * itself, once, as soon as it is what the person is looking at.
+ */
+@Composable
+private fun ProtectedRoute(doc: ScanDocument, onTop: Boolean, snackbar: SnackbarHostState, onRestoreCopy: () -> Unit, onBack: () -> Unit) {
+  val container = LocalContext.current.container
+  val scope = rememberCoroutineScope()
+  val appLocked by container.lock.locked.collectAsStateWithLifecycle()
+  val owner = rememberOwnerCheck()
+  var asked by rememberSaveable { mutableStateOf(false) }
+  var lost by rememberSaveable { mutableStateOf(false) }
+  fun open() {
+    scope.launch { lost = !container.store.open(doc.id) }
+  }
+  LaunchedEffect(onTop, appLocked) {
+    if (!onTop || appLocked || asked) return@LaunchedEffect
+    asked = true
+    if (container.lock.justUnlocked) open() else owner.ask(::open)
+  }
+  ProtectedScreen(doc.title, lost, snackbar, onOpen = { owner.ask(::open) }, onRestoreCopy = onRestoreCopy, onBack = onBack)
+}
+
 /** Shows [content] once document [id] is loaded; calls [onMissing] if it no longer exists. */
 @Composable
 private fun DocumentLoader(id: String, onMissing: () -> Unit, content: @Composable (DocumentViewModel, ScanDocument) -> Unit) {
@@ -703,6 +820,14 @@ private fun DocumentRoute(
         }
       }
 
+    var explaining by rememberSaveable { mutableStateOf(false) }
+    fun protect() {
+      explaining = false
+      container.settings.update { it.copy(protectExplained = true) }
+      scope.launch { if (vm.protect()) snackbar.showSnackbar(resources.getString(R.string.protect_done)) }
+    }
+    if (explaining) ProtectSheet(onDismiss = { explaining = false }, onProtect = ::protect)
+
     val hasWhatsApp = remember { Sharing.whatsApp(context) != null }
     /** Builds the PDF at the picked size, hands it to [send], then says if it was shrunk. */
     fun sharePdf(send: (File) -> Unit) {
@@ -751,6 +876,21 @@ private fun DocumentRoute(
       },
       onOpenPage = onOpenPage,
       onWatermarkChange = vm::setWatermark,
+      askToProtect = settings.askToProtect && (proState.active || !settings.protectDeclined),
+      onProtect = {
+        withPro(ProFeature.PROTECT) {
+          when {
+            !container.lock.available -> scope.launch { snackbar.showSnackbar(resources.getString(R.string.lock_needs_pin)) }
+            settings.protectExplained -> protect()
+            else -> explaining = true
+          }
+        }
+      },
+      onDeclineProtection = {
+        vm.declineProtection()
+        if (!proState.active) container.settings.update { it.copy(protectDeclined = true) }
+      },
+      onUnprotect = { scope.launch { if (vm.unprotect()) snackbar.showSnackbar(resources.getString(R.string.protect_off)) } },
     )
   }
 }

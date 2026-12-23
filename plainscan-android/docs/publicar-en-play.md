@@ -9,7 +9,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 
 | Archivo | Para qué |
 | --- | --- |
-| `EscaneaYA-1.4.5.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.5, código 13). Sin anuncios. |
+| `EscaneaYA-1.4.6.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.6, código 14). Sin anuncios. |
 | `escaneaya-upload.jks` + `LEEME-llave.txt` | Tu **llave de subida** y su contraseña. Guárdalas; no las subas a GitHub ni las compartas. |
 | `docs/play-store-icon-512.png` | Ícono de alta resolución (512 × 512). |
 | `docs/play/es-419/`, `latam/`, `pt-BR/`, `en-US/` | Imágenes de cada ficha: `captura-1.png` … `captura-8.png` (1080 × 1920) y `grafico-destacado-1024x500.png`. |
@@ -18,7 +18,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 > El `.apk` con la misma firma sirve para instalarlo a mano en tu celular y probarlo. A Play se
 > sube el `.aab`.
 >
-> `EscaneaYA-1.4.5-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
+> `EscaneaYA-1.4.6-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
 > funciones antes de que exista la suscripción. **Es solo para ti: no la subas a Play ni la
 > compartas.**
 
@@ -138,20 +138,28 @@ versión nueva.
 3. **Monetizar con Play → Productos → Suscripciones → Crear suscripción:**
    - ID del producto: `escaneaya_pro` (exactamente así; no se puede cambiar después)
    - Nombre: `EscaneaYA Pro`
-4. Dentro de la suscripción, **Agregar plan básico** dos veces, los dos de **renovación automática**:
+4. Dentro de la suscripción, **Agregar plan básico** tres veces, los tres de **renovación automática**:
 
    | ID del plan básico | Periodo | Precio en México |
    | --- | --- | --- |
+   | `semanal` | Semanal | $5.00 MXN (ver la nota) |
    | `mensual` | Mensual | $9.99 MXN |
    | `anual` | Anual | $99.99 MXN |
+
+   **Nota sobre el semanal:** con el mes a $9.99, la semana tiene que costar menos que eso para tener
+   sentido. $5 es una sugerencia; si Play no te deja ponerlo por ser menor que su mínimo, usa el
+   mínimo que te muestre. Si más adelante subes el mes, sube también la semana.
 
    Para los demás países, Play convierte el precio solo. Revisa sobre todo **Brasil** y **Estados
    Unidos** y pon ahí el que quieras: el precio mexicano convertido puede quedar muy bajo para EE. UU.
    Toca **Activar** en cada plan.
-5. **Opcional, muy recomendable: 7 días gratis.** En el plan `anual` → **Agregar oferta** → ID
-   `prueba-7-dias` → elegibilidad **Adquisición de clientes nuevos, nunca tuvo esta suscripción** →
-   fase **Prueba gratuita de 7 días** → **Activar**. La app la muestra sola: el botón cambia a
-   «Probar 7 días gratis».
+5. **Los 7 días gratis.** En **cada uno** de los tres planes: **Agregar oferta** → ID `prueba-7-dias` →
+   elegibilidad **Adquisición de clientes nuevos, nunca tuvo esta suscripción** → fase **Prueba
+   gratuita de 7 días** → **Activar**.
+   - Con esa elegibilidad cada persona tiene **una sola prueba**, aunque cambie de plan.
+   - La app la muestra sola: el botón dice «Probar 7 días gratis» y abajo sale la fecha del primer
+     cobro, cuánto es y cómo cancelar, como lo exige Google. A quien ya la usó le dice «Suscribirme».
+   - Si solo la activas en un plan, la app la ofrece solo en ese.
 6. **Probar sin que te cobren:** busca **Pruebas de licencias** en la configuración de Play Console
    y agrega tu Gmail y los de tus testers. Con esas cuentas la compra usa una «tarjeta de prueba» y
    se renueva en minutos en lugar de meses. Instala la app desde el enlace de la prueba, compra Pro
@@ -172,18 +180,18 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 3. **Crear versión**:
    - Cuando lo pida, acepta **Firma de apps de Google Play** (opción recomendada). Google guarda la
      llave final de la app; tú solo usas la de subida.
-   - Sube `EscaneaYA-1.4.5.aab`.
-   - Nombre de la versión: `1.4.5`.
+   - Sube `EscaneaYA-1.4.6.aab`.
+   - Nombre de la versión: `1.4.6`.
    - Notas de la versión, con las etiquetas de idioma como las pide Play:
      ```
      <es-419>
-     Recorta y endereza cada hoja sola, y si quieres mueves las esquinas tú. Abre en la página principal con tus trámites: INE lista para entregar, PDF para portales y estado de cuenta a Excel. Escanea recibos y lleva tus gastos, guarda contactos de tarjetas de presentación y saca una copia de todo a tu Drive. Ahora en español, inglés y portugués.
+     Recorta y endereza cada hoja sola, y si quieres mueves las esquinas tú. Abre en la página principal con tus trámites: INE lista para entregar, PDF para portales y estado de cuenta a Excel. Escanea recibos y lleva tus gastos, guarda contactos de tarjetas de presentación y saca una copia de todo a tu Drive. Nuevo: protege tus documentos y fotos, encriptados en tu celular. En español, inglés y portugués.
      </es-419>
      <pt-BR>
-     Recorta e endireita cada folha sozinho, e você pode mover os cantos. Abre na página inicial com o que você precisa resolver: RG ou CNH para entregar, PDF para portais e extrato no Excel. Escaneie recibos e controle seus gastos, salve contatos de cartões de visita e guarde uma cópia de tudo no seu Drive. Agora em português, com CPF, CNPJ e boleto.
+     Recorta e endireita cada folha sozinho, e você pode mover os cantos. Abre na página inicial com o que você precisa resolver: RG ou CNH para entregar, PDF para portais e extrato no Excel. Escaneie recibos e controle seus gastos, salve contatos de cartões de visita e guarde uma cópia de tudo no seu Drive. Novo: proteja seus documentos e fotos, criptografados no celular. Em português, com CPF, CNPJ e boleto.
      </pt-BR>
      <en-US>
-     Crops and straightens every page by itself, and you can move the corners too. Opens on a home page with what you need to get done: bank statements to Excel, small PDFs for uploads and ID copies. Scan receipts to track your spending, save contacts from business cards and keep a copy of everything in your Drive. Now in English, for US paperwork.
+     Crops and straightens every page by itself, and you can move the corners too. Opens on a home page with what you need to get done: bank statements to Excel, small PDFs for uploads and ID copies. Scan receipts to track your spending, save contacts from business cards and keep a copy of everything in your Drive. New: protect your documents and photos, encrypted on your phone. In English, for US paperwork.
      </en-US>
      ```
 4. **Países**: México, los de Latinoamérica que quieras, Brasil y Estados Unidos.
@@ -225,7 +233,7 @@ o sube uno más nuevo, elige países y lanza. La revisión tarda de horas a unos
 
 ## 9. Actualizaciones
 
-- Cada `.aab` nuevo debe tener un **código de versión mayor** (12, 13, …) y firmarse con la **misma
+- Cada `.aab` nuevo debe tener un **código de versión mayor** (14, 15, …) y firmarse con la **misma
   llave de subida**. Pídeme la versión y la armo.
 - Lo que digan las notas de la versión es lo que los usuarios ven en «Novedades».
 - La versión **con anuncios** (1.5.0, código 20) lleva otros textos y otras respuestas en Play Console:

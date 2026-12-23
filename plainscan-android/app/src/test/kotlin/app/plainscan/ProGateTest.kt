@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.plainscan.data.ExportSize
 import app.plainscan.pro.ProOutcome
 import app.plainscan.pro.ProPeriod
+import app.plainscan.ui.common.formatDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -125,12 +126,17 @@ class ProGateTest {
     rule.onNodeWithTag("get_pro").performClick()
     flow.waitForText("Probar 7 días gratis")
     // Prices and savings come from the store: 90 a year against 10 a month is a quarter less.
-    rule.onNodeWithText("$90.00").assertExists()
-    rule.onNodeWithText("Ahorras 25%").assertExists()
-    rule.onNodeWithText("$90.00 al año", substring = true).assertExists()
+    rule.onNodeWithText("\$90.00 al año").assertExists()
+    rule.onNodeWithText("\$10.00 al mes").assertExists()
+    rule.onNodeWithText("\$5.00 a la semana").assertExists()
+    rule.onNodeWithText("7 días gratis · Ahorras 25%").assertExists()
+    // When the first charge is, and how much, right under the button.
+    val charge = formatDate(System.currentTimeMillis() + 7 * 86_400_000L)
+    rule.onNodeWithText("Hoy no pagas nada. El $charge se cobran \$90.00 al año", substring = true).assertExists()
+    rule.onNodeWithText("Plan gratis").assertExists()
 
     flow.app.pro.outcome = ProOutcome.CANCELLED
-    rule.onNodeWithText("Un mes").performClick()
+    rule.onNodeWithTag("plan_month").performClick()
     flow.waitForText("Suscribirme")
     rule.onNodeWithText("Suscribirme").performClick()
     rule.waitForIdle()
@@ -151,5 +157,29 @@ class ProGateTest {
     rule.onNodeWithText("Texto").performClick()
     flow.waitForText("CFE370814QI0")
     assertTrue(rule.onAllNodes(hasText("Ya soy Pro")).fetchSemanticsNodes().isEmpty())
+  }
+
+  @Test
+  fun theFreePlanIsAlwaysAnAnswer() {
+    flow.waitForText("Aún no hay escaneos")
+    rule.onNodeWithTag("statement").performClick()
+    flow.waitForText("Seguir con el plan gratis")
+    rule.onNodeWithText("Seguir con el plan gratis").performClick()
+    flow.waitForText("Aún no hay escaneos")
+    assertFalse(flow.app.pro.active)
+  }
+
+  @Test
+  fun aWeekCanBeTriedToo() {
+    rule.onNodeWithContentDescription("Ajustes").performClick()
+    // Settings say that there is something to try.
+    flow.waitForText("Probar 7 días gratis")
+    rule.onNodeWithText("Probar 7 días gratis").performClick()
+    flow.waitForText("Semanal")
+    rule.onNodeWithTag("plan_week").performScrollTo().performClick()
+    flow.waitForText("se cobran \$5.00 a la semana", substring = true)
+    rule.onNodeWithTag("subscribe").performClick()
+    flow.waitForText("Ya tienes todo")
+    assertEquals(listOf(ProPeriod.WEEK), flow.app.pro.bought.map { it.period })
   }
 }

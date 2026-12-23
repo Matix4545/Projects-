@@ -39,16 +39,32 @@ ver no console informações dos pedidos (por exemplo, o país, a data e o núme
 Se você ativar o cadeado, quem confere a digital, o rosto ou o PIN é o **Android**, não o app: o
 EscaneaYA só recebe um “sim” ou um “não” e nunca vê nem guarda esses dados.
 
+## Documentos protegidos
+
+Se você proteger um documento ou uma foto, o app guarda suas páginas, seu texto e seu PDF
+**criptografados** no seu celular (AES de 256 bits). A chave fica no armazenamento de chaves do Android e
+não sai desse celular: nós não a temos. Para abrir, o Android pede sua digital, seu rosto ou seu PIN.
+
+- O nome, a data e o número de páginas não são criptografados, para o documento aparecer na sua lista.
+- Os gastos que você anota de um recibo também não: eles ficam guardados à parte.
+- Se você enviar, ele chega como um PDF normal. Para poder enviar, o app deixa uma cópia sem criptografia
+  na sua memória privada e a apaga depois de uma hora, na próxima vez que você abre ou fecha o app.
+- Se a foto também estiver na sua galeria ou em outro app, essa cópia não fica protegida.
+
 ## Backup e troca de celular
 
 Seus documentos, sua assinatura e seus gastos **não entram** no backup do Google na nuvem. Se você passar seus dados
 para um celular novo com o cabo ou a transferência direta do Android, eles são copiados, para você não
-perdê-los. As configurações do app podem ficar no backup da sua conta do Google; elas não contêm
+perdê-los. Os documentos protegidos não abrem no celular novo, porque a chave fica no antigo: passe-os com
+uma cópia com senha. As configurações do app podem ficar no backup da sua conta do Google; elas não contêm
 documentos nem dados pessoais.
 
 Com “Salvar cópia”, o app junta seus documentos, sua assinatura e seus gastos em um só arquivo e o coloca
 **onde você escolher**: seu Drive, outra nuvem, um cartão de memória ou o próprio celular. Nós não o
-recebemos. O arquivo não tem senha, então quem o tiver pode abri-lo: guarde em um lugar que só você use.
+recebemos. Você pode colocar uma senha: então o arquivo fica criptografado e só abre com ela. O app não a
+guarda nem a envia para nós, então **se você a esquecer, ninguém pode recuperar essa cópia**. Sem senha,
+quem tiver o arquivo pode abri-lo: guarde em um lugar que só você use. Se você tiver documentos
+protegidos, a cópia sempre leva senha.
 Se você o salvar em uma nuvem, vale a política de privacidade daquele serviço.
 
 ## Anúncios na versão grátis

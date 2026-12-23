@@ -54,7 +54,7 @@ object PageCompressor {
     bitmap.recycle()
     val bytes = out.toByteArray()
     val original = source.length()
-    return if (original in 1..bytes.size.toLong()) source.readBytes() else bytes
+    return if (original in 1..bytes.size.toLong()) Vault.read(source) else bytes
   }
 
   /** The size a PDF of pages totalling [imageBytes] will have. */

@@ -75,6 +75,8 @@ fun SettingsScreen(
   copy: CopyStatus = CopyStatus(),
   onSaveCopy: () -> Unit = {},
   onRestoreCopy: () -> Unit = {},
+  /** How many days Pro can be tried for free, or 0. */
+  trialDays: Int = 0,
 ) {
   Scaffold(
     modifier = modifier,
@@ -85,7 +87,7 @@ fun SettingsScreen(
       Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(26.dp),
     ) {
-      ProCard(pro, onPro)
+      ProCard(pro, trialDays, onPro)
 
       LanguageRow(settings.language) { language -> onChange { it.copy(language = language) } }
 
@@ -128,6 +130,9 @@ fun SettingsScreen(
 
       Group(R.string.settings_security) {
         SwitchRow(R.string.setting_lock, R.string.setting_lock_body, settings.lock, pro = !pro, onChange = onLockChange)
+        SwitchRow(R.string.setting_ask_protect, R.string.setting_ask_protect_body, settings.askToProtect) { v ->
+          onChange { it.copy(askToProtect = v, protectDeclined = false) }
+        }
       }
 
       Group(R.string.settings_sharing) {
@@ -196,7 +201,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun ProCard(pro: Boolean, onClick: () -> Unit) {
+private fun ProCard(pro: Boolean, trialDays: Int, onClick: () -> Unit) {
   Surface(onClick = onClick, color = Tint.Ink, contentColor = Tint.OnInk, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
       Icon(painterResource(R.drawable.ic_star), contentDescription = null, modifier = Modifier.size(26.dp))
@@ -208,6 +213,9 @@ private fun ProCard(pro: Boolean, onClick: () -> Unit) {
           color = Tint.OnInkSoft,
           modifier = Modifier.padding(top = 2.dp),
         )
+        if (!pro && trialDays > 0) {
+          Text(stringResource(R.string.pro_try, trialDays), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+        }
       }
       Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = Tint.OnInkSoft)
     }

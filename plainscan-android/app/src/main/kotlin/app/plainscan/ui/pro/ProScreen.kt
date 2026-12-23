@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -33,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,6 +59,8 @@ import app.plainscan.ui.common.InkSurface
 import app.plainscan.ui.common.LightTable
 import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.ScanLine
+import app.plainscan.ui.common.SectionTitle
+import app.plainscan.ui.common.formatDate
 import app.plainscan.ui.theme.PlainScanTheme
 import app.plainscan.ui.theme.Tint
 import app.plainscan.ui.theme.tabular
@@ -79,6 +84,9 @@ fun ProScreen(
   /** Whether the free version has ads for Pro to take away. */
   removesAds: Boolean = false,
 ) {
+  var period by rememberSaveable { mutableStateOf(ProPeriod.YEAR) }
+  val offered = (state.plans as? ProPlans.Ready)?.takeIf { !state.active && !state.pending }
+  val chosen = offered?.let { it[period] ?: it.plans.first() }
   LightTable {
     Scaffold(
       modifier = modifier,
@@ -106,7 +114,7 @@ fun ProScreen(
           when {
             state.active -> MainButton(stringResource(R.string.pro_manage), onManage, Modifier.fillMaxWidth())
             state.pending -> Note(stringResource(R.string.pro_pending))
-            else -> Plans(state.plans, busy, onBuy, onRetry)
+            else -> Offer(state.plans, chosen, busy, onBuy, onRetry, onClose)
           }
         }
       },
@@ -120,13 +128,17 @@ fun ProScreen(
           Text(stringResource(R.string.pro_thanks_body), style = MaterialTheme.typography.bodyLarge, color = Tint.OnInkSoft)
         } else if (feature != null) {
           Asked(feature)
-          Text(stringResource(R.string.pro_also), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         } else {
           Text(stringResource(R.string.pro_headline), style = MaterialTheme.typography.displaySmall)
         }
+        if (offered != null) PlanList(offered, chosen, onChoose = { period = it.period })
+        if (!state.active) SectionTitle(stringResource(if (feature != null) R.string.pro_also else R.string.pro_includes))
         if (removesAds) FeatureRow(R.drawable.ic_no_ads, R.string.pro_no_ads)
         for (item in ProFeature.entries) if (state.active || item != feature) FeatureRow(item.icon, item.title)
-        Text(stringResource(R.string.pro_free_note), style = MaterialTheme.typography.bodyMedium, color = Tint.OnInkSoft, modifier = Modifier.padding(top = 4.dp))
+        if (!state.active) {
+          SectionTitle(stringResource(R.string.pro_free_plan), Modifier.padding(top = 8.dp))
+          Text(stringResource(R.string.pro_free_note), style = MaterialTheme.typography.bodyMedium, color = Tint.OnInkSoft)
+        }
       }
     }
   }
@@ -154,73 +166,99 @@ private fun FeatureRow(icon: Int, title: Int) {
 private fun Note(text: String) =
   Text(text, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
 
+/** The ways to pay, all in sight, the longest first. */
 @Composable
-private fun Plans(plans: ProPlans, busy: Boolean, onBuy: (ProPlan) -> Unit, onRetry: () -> Unit) {
-  var period by rememberSaveable { mutableStateOf(ProPeriod.YEAR) }
-  when (plans) {
-    ProPlans.Loading ->
-      Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-    ProPlans.Unavailable ->
-      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Note(stringResource(R.string.pro_unavailable))
-        MainButton(stringResource(R.string.try_again), onRetry, Modifier.fillMaxWidth())
-      }
-    is ProPlans.Ready -> {
-      val offered = listOfNotNull(plans.year, plans.month)
-      val chosen = offered.find { it.period == period } ?: offered.first()
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          for (plan in offered) {
-            val saving = if (plan.period == ProPeriod.YEAR && plans.month != null) yearlySaving(plans.month, plan) else null
-            PlanCard(plan, saving, selected = plan == chosen, onClick = { period = plan.period }, modifier = Modifier.weight(1f))
-          }
+private fun PlanList(offered: ProPlans.Ready, chosen: ProPlan?, onChoose: (ProPlan) -> Unit) {
+  Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val month = offered[ProPeriod.MONTH]
+    for (plan in offered.plans) {
+      val saving = if (plan.period == ProPeriod.YEAR && month != null) yearlySaving(month, plan) else null
+      PlanRow(plan, saving, selected = plan == chosen, onClick = { onChoose(plan) })
+    }
+  }
+}
+
+/** "$99.99 al año". */
+@Composable
+private fun priceOf(plan: ProPlan): String =
+  stringResource(
+    when (plan.period) {
+      ProPeriod.WEEK -> R.string.price_week
+      ProPeriod.MONTH -> R.string.price_month
+      ProPeriod.YEAR -> R.string.price_year
+    },
+    plan.price,
+  )
+
+@Composable
+private fun PlanRow(plan: ProPlan, saving: Int?, selected: Boolean, onClick: () -> Unit) {
+  Surface(
+    selected = selected,
+    onClick = onClick,
+    color = if (selected) Tint.InkRaised else Color.Transparent,
+    contentColor = Tint.OnInk,
+    shape = MaterialTheme.shapes.large,
+    border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Tint.OnInk else Tint.OnInkSoft.copy(alpha = 0.4f)),
+    modifier = Modifier.fillMaxWidth().testTag("plan_" + plan.period.name.lowercase()).semantics { role = Role.RadioButton },
+  ) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 10.dp)) {
+      RadioButton(selected = selected, onClick = null, modifier = Modifier.size(20.dp))
+      FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.weight(1f).padding(start = 14.dp),
+      ) {
+        Column(Modifier.padding(end = 12.dp)) {
+          Text(
+            stringResource(
+              when (plan.period) {
+                ProPeriod.WEEK -> R.string.plan_week
+                ProPeriod.MONTH -> R.string.plan_month
+                ProPeriod.YEAR -> R.string.plan_year
+              }
+            ),
+            style = MaterialTheme.typography.titleMedium,
+          )
+          val good =
+            listOfNotNull(
+              if (plan.trialDays > 0) stringResource(R.string.plan_trial, plan.trialDays) else null,
+              saving?.let { stringResource(R.string.plan_saving, it) },
+            )
+          if (good.isNotEmpty()) Text(good.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tint.OnInkSoft)
         }
-        MainButton(
-          if (chosen.trialDays > 0) stringResource(R.string.pro_try, chosen.trialDays) else stringResource(R.string.pro_subscribe),
-          onClick = { onBuy(chosen) },
-          busy = busy,
-          modifier = Modifier.fillMaxWidth().testTag("subscribe"),
-        )
-        val price = stringResource(if (chosen.period == ProPeriod.YEAR) R.string.price_year else R.string.price_month, chosen.price)
-        Text(
-          if (chosen.trialDays > 0) stringResource(R.string.pro_terms_trial, chosen.trialDays, price) else stringResource(R.string.pro_terms, price),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.fillMaxWidth(),
-        )
+        Text(priceOf(plan), style = MaterialTheme.typography.titleSmall.tabular())
       }
     }
   }
 }
 
+/** What happens on tapping the button, and when money changes hands. The way out is always there. */
 @Composable
-private fun PlanCard(plan: ProPlan, saving: Int?, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-  Surface(
-    selected = selected,
-    onClick = onClick,
-    color = if (selected) Tint.InkRaised else MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor = Tint.OnInk,
-    shape = MaterialTheme.shapes.large,
-    border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Tint.OnInk else MaterialTheme.colorScheme.outlineVariant),
-    modifier = modifier.semantics { role = Role.RadioButton },
-  ) {
-    Column(Modifier.padding(12.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        RadioButton(selected = selected, onClick = null, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-          stringResource(if (plan.period == ProPeriod.YEAR) R.string.plan_year else R.string.plan_month),
-          style = MaterialTheme.typography.titleSmall,
-        )
-      }
-      Text(plan.price, style = MaterialTheme.typography.headlineSmall.tabular(), modifier = Modifier.padding(top = 6.dp))
-      Text(
-        if (saving != null) stringResource(R.string.plan_saving, saving) else stringResource(R.string.plan_cancel),
-        style = MaterialTheme.typography.labelMedium,
-        color = if (saving != null) Tint.OnInk else Tint.OnInkSoft,
+private fun Offer(plans: ProPlans, chosen: ProPlan?, busy: Boolean, onBuy: (ProPlan) -> Unit, onRetry: () -> Unit, onStayFree: () -> Unit) {
+  Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+    if (chosen != null) {
+      MainButton(
+        if (chosen.trialDays > 0) stringResource(R.string.pro_try, chosen.trialDays) else stringResource(R.string.pro_subscribe),
+        onClick = { onBuy(chosen) },
+        busy = busy,
+        modifier = Modifier.fillMaxWidth().testTag("subscribe"),
       )
+      val price = priceOf(chosen)
+      val firstCharge = remember(chosen.trialDays) { formatDate(System.currentTimeMillis() + chosen.trialDays * 86_400_000L) }
+      Text(
+        if (chosen.trialDays > 0) stringResource(R.string.pro_terms_trial, firstCharge, price) else stringResource(R.string.pro_terms, price),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+      )
+    } else if (plans == ProPlans.Loading) {
+      Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    } else {
+      Note(stringResource(R.string.pro_unavailable))
+      MainButton(stringResource(R.string.try_again), onRetry, Modifier.fillMaxWidth())
     }
+    TextButton(onClick = onStayFree, enabled = !busy) { Text(stringResource(R.string.pro_stay_free), color = Tint.OnInkSoft) }
   }
 }
 
@@ -243,8 +281,11 @@ private fun PreviewPro(state: ProState, feature: ProFeature?) {
 
 internal val SAMPLE_PLANS =
   ProPlans.Ready(
-    month = ProPlan(ProPeriod.MONTH, "$9.99", 9_990_000, "MXN"),
-    year = ProPlan(ProPeriod.YEAR, "$99.99", 99_990_000, "MXN"),
+    listOf(
+      ProPlan(ProPeriod.YEAR, "$99.99", 99_990_000, "MXN", trialDays = 7),
+      ProPlan(ProPeriod.MONTH, "$9.99", 9_990_000, "MXN", trialDays = 7),
+      ProPlan(ProPeriod.WEEK, "$5.00", 5_000_000, "MXN", trialDays = 7),
+    )
   )
 
 @Preview(widthDp = 400, heightDp = 860)

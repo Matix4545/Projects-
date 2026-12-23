@@ -22,4 +22,5 @@ enum class ProFeature(val icon: Int, val title: Int, val body: Int) {
   MERGE(R.drawable.ic_merge, R.string.pro_merge, R.string.pro_merge_body),
   SPLIT(R.drawable.ic_split, R.string.pro_split, R.string.pro_split_body),
   LOCK(R.drawable.ic_lock, R.string.pro_lock, R.string.pro_lock_body),
+  PROTECT(R.drawable.ic_protect, R.string.pro_protect, R.string.pro_protect_body),
 }

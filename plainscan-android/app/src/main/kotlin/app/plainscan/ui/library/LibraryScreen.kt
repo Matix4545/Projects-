@@ -98,6 +98,7 @@ import app.plainscan.ui.common.PageImage
 import app.plainscan.ui.common.PaperArt
 import app.plainscan.ui.common.Pill
 import app.plainscan.ui.common.ProTag
+import app.plainscan.ui.common.ProtectedPicture
 import app.plainscan.ui.common.RenameDialog
 import app.plainscan.ui.common.ScanButton
 import app.plainscan.ui.common.ScanLine
@@ -146,6 +147,8 @@ fun LibraryScreen(
   onSaveCopy: () -> Unit = {},
   onDismissCopy: () -> Unit = {},
   onRestoreCopy: () -> Unit = {},
+  /** Goes on with something only the owner of a protected document may do, once they have shown to be there. */
+  onOwner: (ScanDocument, () -> Unit) -> Unit = { _, then -> then() },
 ) {
   val busy = saving || working != null
   var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
@@ -223,8 +226,8 @@ fun LibraryScreen(
                   snippet = if (pro) doc.snippet(query) else null,
                   onOpen = { onOpen(doc) },
                   onShare = { onShare(doc) },
-                  onRename = { renameId = doc.id },
-                  onDelete = { deleteId = doc.id },
+                  onRename = { onOwner(doc) { renameId = doc.id } },
+                  onDelete = { onOwner(doc) { deleteId = doc.id } },
                   modifier = Modifier.animateItem(),
                 )
               }
@@ -435,14 +438,19 @@ private fun DocumentCard(
         .background(MaterialTheme.colorScheme.surfaceContainerLow)
         .combinedClickable(touch, LocalIndication.current, onClick = onOpen, onLongClick = { menuOpen = true }, onLongClickLabel = stringResource(R.string.more))
     ) {
-      PageImage(
-        file = doc.firstPage,
-        maxSide = 480,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        alignment = Alignment.TopCenter,
-        modifier = Modifier.fillMaxWidth().aspectRatio(1.22f),
-      )
+      val picture = Modifier.fillMaxWidth().aspectRatio(1.22f)
+      if (doc.protected) {
+        ProtectedPicture(iconSize = 40.dp, picture)
+      } else {
+        PageImage(
+          file = doc.firstPage,
+          maxSide = 480,
+          contentDescription = null,
+          contentScale = ContentScale.Crop,
+          alignment = Alignment.TopCenter,
+          modifier = picture,
+        )
+      }
       Column(Modifier.padding(start = 12.dp, top = 10.dp)) {
         Text(
           doc.title,
@@ -462,7 +470,7 @@ private fun DocumentCard(
             modifier = Modifier.padding(top = 4.dp, end = 12.dp),
           )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
           Text(
             stringResource(R.string.card_summary, pagesLabel(doc.pageCount), formatDate(doc.createdAt)),
             style = MaterialTheme.typography.labelSmall,
@@ -470,13 +478,15 @@ private fun DocumentCard(
             maxLines = 2,
             modifier = Modifier.weight(1f),
           )
-          IconButton(onClick = onShare) {
-            Icon(
-              painterResource(R.drawable.ic_share),
-              contentDescription = stringResource(R.string.share_pdf),
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(20.dp),
-            )
+          if (!doc.protected) {
+            IconButton(onClick = onShare) {
+              Icon(
+                painterResource(R.drawable.ic_share),
+                contentDescription = stringResource(R.string.share_pdf),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+              )
+            }
           }
         }
       }

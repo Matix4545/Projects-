@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** How often a plan is charged. */
 enum class ProPeriod {
+  WEEK,
   MONTH,
   YEAR,
 }
@@ -28,7 +29,14 @@ data class ProPlan(
 sealed interface ProPlans {
   data object Loading : ProPlans
 
-  data class Ready(val month: ProPlan?, val year: ProPlan?) : ProPlans
+  /** At most one plan for each period, the longest first. */
+  data class Ready(val plans: List<ProPlan>) : ProPlans {
+    operator fun get(period: ProPeriod): ProPlan? = plans.find { it.period == period }
+
+    /** The longest free trial there is for this person, in days; 0 if they have had theirs. */
+    val trialDays: Int
+      get() = plans.maxOfOrNull { it.trialDays } ?: 0
+  }
 
   /** No prices: Google Play is missing, offline, or doesn't sell Pro in this copy of the app. */
   data object Unavailable : ProPlans

@@ -29,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import app.plainscan.data.AppLanguage
 import app.plainscan.ui.common.LockScreen
 import app.plainscan.ui.theme.PlainScanTheme
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -49,6 +50,9 @@ class MainActivity : ComponentActivity() {
   /** Printing is asked for by a screen, and the context in the app's language isn't one for Android: that closes the app. */
   override fun getSystemService(name: String): Any? = if (name == PRINT_SERVICE) phone.getSystemService(name) else super.getSystemService(name)
 
+  /** Whether the app was away long enough for its protected documents to be closed. */
+  private var wasAway = false
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     // Every screen has an ink bar on top, so the clock and battery are always white.
@@ -65,7 +69,11 @@ class MainActivity : ComponentActivity() {
         if ((chosen ?: AppLanguage.ofPhone(applicationContext)) != language) recreate()
       }
     }
-    lifecycleScope.launch { container.settings.state.map { it.lock }.distinctUntilChanged().collect(::hideFromRecents) }
+    lifecycleScope.launch {
+      combine(container.settings.state, container.store.opened) { settings, opened -> settings.lock || opened.isNotEmpty() }
+        .distinctUntilChanged()
+        .collect(::hideFromRecents)
+    }
     setContent {
       PlainScanTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -104,8 +112,15 @@ class MainActivity : ComponentActivity() {
 
   override fun onStart() {
     super.onStart()
-    container.lock.onReturn()
+    wasAway = container.lock.onReturn()
     container.pro.refresh()
+  }
+
+  override fun onResume() {
+    super.onResume()
+    // Not in onStart: pages just scanned for one of them are handed over between the two.
+    if (wasAway) container.closeProtected()
+    wasAway = false
   }
 
   override fun onStop() {
@@ -118,7 +133,7 @@ class MainActivity : ComponentActivity() {
     handleShortcut(intent)
   }
 
-  /** With the lock on, the list of recent apps doesn't show what was on the screen either. */
+  /** With the lock on, or a protected document open, the list of recent apps doesn't show what was on the screen either. */
   private fun hideFromRecents(hide: Boolean) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       setRecentsScreenshotEnabled(!hide)

@@ -88,6 +88,13 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
       resolver.openOutputStream(target)?.buffered()?.use { store.writePdf(d, container.settings.current.paperSize, it) } != null
     } == true
 
+  /** Encrypts the document, for its owner's eyes only. */
+  suspend fun protect(): Boolean = work(R.string.protect_failed) { store.protect(id) } != null
+
+  suspend fun unprotect(): Boolean = work { store.unprotect(id) } != null
+
+  fun declineProtection() = mutate { store.declineProtection(id) }
+
   fun rename(name: String) = mutate { store.rename(id, name) }
 
   fun delete() = mutate { store.delete(id) }
@@ -118,7 +125,7 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
     viewModelScope.launch { _messages.send(message) }
   }
 
-  private suspend fun <T> work(block: suspend (ScanDocument) -> T): T? {
+  private suspend fun <T> work(failure: Int = R.string.error_generic, block: suspend (ScanDocument) -> T): T? {
     val d = doc ?: return null
     _busy.value = true
     return try {
@@ -127,7 +134,7 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
       _messages.send(R.string.error_text_model)
       null
     } catch (e: Exception) {
-      _messages.send(R.string.error_generic)
+      _messages.send(failure)
       null
     } finally {
       _busy.value = false

@@ -34,8 +34,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * EscaneaYA Pro as a Google Play subscription: product [PRODUCT] with a monthly and a yearly
- * base plan, set up in Play Console (docs/publicar-en-play.md). Google Play takes the payment
+ * EscaneaYA Pro as a Google Play subscription: product [PRODUCT] with a weekly, a monthly
+ * and a yearly base plan, each with a free trial for those who have never subscribed, set up in Play Console (docs/publicar-en-play.md). Google Play takes the payment
  * and talks to the network, not this app, which still has no internet permission: all it
  * learns is whether this phone's Google account has an active subscription.
  *
@@ -104,8 +104,8 @@ class PlayProStore(context: Context, private val scope: CoroutineScope) : ProSto
     product = details
     val plans = details.subscriptionOfferDetails.orEmpty().mapNotNull(::plan)
     // Google Play only lists the offers this person can take, so a free trial is theirs to use.
-    fun best(period: ProPeriod) = plans.filter { it.period == period }.maxByOrNull { it.trialDays }
-    return ProPlans.Ready(best(ProPeriod.MONTH), best(ProPeriod.YEAR)).takeIf { it.month != null || it.year != null }
+    val best = plans.groupBy { it.period }.mapNotNull { (_, same) -> same.maxByOrNull { it.trialDays } }
+    return ProPlans.Ready(best.sortedByDescending { it.period }).takeIf { best.isNotEmpty() }
   }
 
   private fun plan(offer: ProductDetails.SubscriptionOfferDetails): ProPlan? {
@@ -114,6 +114,8 @@ class PlayProStore(context: Context, private val scope: CoroutineScope) : ProSto
     val regular = phases.lastOrNull() ?: return null
     val period =
       when (regular.billingPeriod) {
+        "P1W",
+        "P7D" -> ProPeriod.WEEK
         "P1M" -> ProPeriod.MONTH
         "P1Y",
         "P12M" -> ProPeriod.YEAR
