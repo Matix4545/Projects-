@@ -107,11 +107,14 @@ class Backup(
   private fun work(restoring: Boolean, block: suspend () -> CopyResult) {
     if (!_work.compareAndSet(null, CopyWork(restoring, 0, 0))) return
     scope.launch(Dispatchers.IO) {
-      try {
-        _results.send(block())
-      } finally {
-        _work.value = null
-      }
+      val result =
+        try {
+          block()
+        } finally {
+          _work.value = null
+        }
+      // Said last: whoever hears it may ask for another at once, and that one must find this one done.
+      _results.send(result)
     }
   }
 

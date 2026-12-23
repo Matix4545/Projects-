@@ -24,11 +24,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -202,6 +204,21 @@ class BackupTest {
     file.appendBytes(ByteArray(50_000))
     phone.save()
     ZipFile(file).use { assertNotNull(it.getEntry(CopyFile.CONTENTS)) }
+  }
+
+  /** Whoever hears how it ended can start the next one at once: it isn't lost to one still closing. */
+  @Test
+  fun isFreeForTheNextOneOnceItSaysHowItEnded() = runBlocking {
+    val phone = newPhone()
+    phone.store.create(listOf(fakeScanPage(context, "a")), "Uno")
+    // Unconfined: looks at the very moment it is told, before anything else can happen.
+    val then =
+      async(Dispatchers.Unconfined) {
+        phone.backup.results.first()
+        phone.backup.work.value
+      }
+    phone.backup.save(Uri.fromFile(file))
+    assertNull(withTimeout(20_000) { then.await() })
   }
 
   @Test
