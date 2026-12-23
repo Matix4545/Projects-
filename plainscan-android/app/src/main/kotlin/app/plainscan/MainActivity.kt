@@ -37,11 +37,17 @@ class MainActivity : ComponentActivity() {
   private val launchRequest = mutableStateOf<LaunchRequest?>(null)
   /** The language this screen was opened in. */
   private lateinit var language: AppLanguage
+  /** What Android gave this screen, before the app's language was put on it. */
+  private lateinit var phone: Context
 
   override fun attachBaseContext(newBase: Context) {
+    phone = newBase
     super.attachBaseContext(newBase.container.localized(newBase))
     language = AppLanguage.current
   }
+
+  /** Printing is asked for by a screen, and the context in the app's language isn't one for Android: that closes the app. */
+  override fun getSystemService(name: String): Any? = if (name == PRINT_SERVICE) phone.getSystemService(name) else super.getSystemService(name)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)

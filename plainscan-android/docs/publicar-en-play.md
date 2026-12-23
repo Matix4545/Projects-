@@ -9,7 +9,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 
 | Archivo | Para qué |
 | --- | --- |
-| `EscaneaYA-1.4.3.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.3, código 11). Sin anuncios. |
+| `EscaneaYA-1.4.4.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.4, código 12). Sin anuncios. |
 | `escaneaya-upload.jks` + `LEEME-llave.txt` | Tu **llave de subida** y su contraseña. Guárdalas; no las subas a GitHub ni las compartas. |
 | `docs/play-store-icon-512.png` | Ícono de alta resolución (512 × 512). |
 | `docs/play/es-419/`, `latam/`, `pt-BR/`, `en-US/` | Imágenes de cada ficha: `captura-1.png` … `captura-8.png` (1080 × 1920) y `grafico-destacado-1024x500.png`. |
@@ -18,7 +18,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 > El `.apk` con la misma firma sirve para instalarlo a mano en tu celular y probarlo. A Play se
 > sube el `.aab`.
 >
-> `EscaneaYA-1.4.3-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
+> `EscaneaYA-1.4.4-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
 > funciones antes de que exista la suscripción. **Es solo para ti: no la subas a Play ni la
 > compartas.**
 
@@ -172,8 +172,8 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 3. **Crear versión**:
    - Cuando lo pida, acepta **Firma de apps de Google Play** (opción recomendada). Google guarda la
      llave final de la app; tú solo usas la de subida.
-   - Sube `EscaneaYA-1.4.3.aab`.
-   - Nombre de la versión: `1.4.3`.
+   - Sube `EscaneaYA-1.4.4.aab`.
+   - Nombre de la versión: `1.4.4`.
    - Notas de la versión, con las etiquetas de idioma como las pide Play:
      ```
      <es-419>
@@ -225,7 +225,7 @@ o sube uno más nuevo, elige países y lanza. La revisión tarda de horas a unos
 
 ## 9. Actualizaciones
 
-- Cada `.aab` nuevo debe tener un **código de versión mayor** (11, 12, …) y firmarse con la **misma
+- Cada `.aab` nuevo debe tener un **código de versión mayor** (12, 13, …) y firmarse con la **misma
   llave de subida**. Pídeme la versión y la armo.
 - Lo que digan las notas de la versión es lo que los usuarios ven en «Novedades».
 - La versión **con anuncios** (1.5.0, código 20) lleva otros textos y otras respuestas en Play Console:

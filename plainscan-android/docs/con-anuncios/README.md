@@ -4,12 +4,12 @@ La app se arma de dos formas, del mismo código:
 
 | | Sin anuncios | Con anuncios |
 | --- | --- | --- |
-| Versión | 1.4.3 (código 11) | 1.5.0 (código 20) |
+| Versión | 1.4.4 (código 12) | 1.5.0 (código 20) |
 | Permiso de internet | No tiene | Sí, solo para los anuncios |
 | Textos de la ficha y privacidad | `docs/` | esta carpeta |
 | Se arma | siempre que no exista `admob.properties` | cuando existe `admob.properties` con tus códigos |
 
-**Primero publica la 1.4.3.** AdMob revisa las apps que ya están en Google Play, y «sin anuncios» ayuda
+**Primero publica la 1.4.4.** AdMob revisa las apps que ya están en Google Play, y «sin anuncios» ayuda
 a juntar las primeras opiniones. Después subes la 1.5.0 como actualización.
 
 ## Los dos anuncios
@@ -26,7 +26,7 @@ Nunca al abrir la app, nunca antes de escanear y nunca con Pro. Las reglas está
 
 1. Entra a **admob.google.com** con la misma cuenta de Google de tu Play Console y crea la cuenta: país
    México y moneda. El país y la moneda no se pueden cambiar después, así que revísalos.
-2. **Apps → Agregar app → Android.** Si la 1.4.3 ya está publicada, di que sí está en una tienda y
+2. **Apps → Agregar app → Android.** Si la 1.4.4 ya está publicada, di que sí está en una tienda y
    búscala por `com.escaneaya.app`; si no, di que no y la vinculas después.
 3. **Bloques de anuncios → Agregar** (dos veces):
    - **Nativo avanzado**, nombre `lista`. Deja activadas las imágenes y el video.

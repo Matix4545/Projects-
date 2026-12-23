@@ -89,6 +89,22 @@ class AppFlowTest {
     assertTrue(String(bytes, 0, 8, Charsets.US_ASCII).startsWith("%PDF-1.4"))
   }
 
+  /** Android only prints for a screen: it closes the app if what asks is anything else. */
+  @Test
+  fun androidAcceptsPrintingFromTheApp() {
+    val manager = rule.activity.getSystemService(android.print.PrintManager::class.java)
+    // Here a screen's own context is the app's; on a phone it is the screen. Never one made for the language.
+    val asks = org.robolectric.util.ReflectionHelpers.getField<android.content.Context>(manager, "mContext")
+    assertEquals(rule.activity.application, asks)
+    addDocument("Contrato")
+    waitForText("Contrato")
+    rule.onNodeWithText("Contrato").performClick()
+    waitForText("Imprimir")
+    rule.onNodeWithText("Imprimir").performClick()
+    rule.waitForIdle()
+    rule.onNodeWithText("Compartir PDF").assertExists()
+  }
+
   @Test
   fun shareFromTheListInOneTap() {
     addDocument("Ticket")
