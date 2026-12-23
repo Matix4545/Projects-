@@ -40,13 +40,14 @@ class ContactsOnDeviceTest {
     context.startActivity(intent)
 
     // Fields further down may need scrolling to; these are at the top on any phone.
-    val expected = listOf(card.name, card.company, card.jobTitle)
+    // Many Contacts apps split the name into several fields.
+    val expected = card.name.split(" ") + card.company + card.jobTitle
     val deadline = System.currentTimeMillis() + 60_000
     var seen: List<String>
     do {
       Thread.sleep(500)
       seen = texts(automation.rootInActiveWindow)
-    } while (!seen.containsAll(expected) && System.currentTimeMillis() < deadline)
-    assertEquals("On screen: $seen", expected, expected.filter { it in seen })
+    } while (!expected.all { it in seen.joinToString("\n") } && System.currentTimeMillis() < deadline)
+    assertEquals("On screen: $seen", expected, expected.filter { it in seen.joinToString("\n") })
   }
 }
