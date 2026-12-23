@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -97,12 +98,17 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   val saving by main.saving.collectAsStateWithLifecycle()
   val proState by container.pro.state.collectAsStateWithLifecycle()
   val pro = proState.active
+  val activity = LocalActivity.current
+  val ads = container.ads
 
   /** Runs [action] for people with Pro; for the rest, shows what [feature] is and what it costs. */
   fun withPro(feature: ProFeature, action: () -> Unit) {
     if (container.pro.state.value.active) action() else backStack.add(ProKey(feature))
   }
-  val back: () -> Unit = { backStack.removeLastOrNull() }
+  val back: () -> Unit = {
+    val left = backStack.removeLastOrNull()
+    if (left is DocumentKey && backStack.lastOrNull() == LibraryKey) activity?.let(ads::documentLeft)
+  }
 
   // What the scan in progress is for. Saved, because the scanner is another app and this one
   // may be cleared from memory while it is open.
@@ -150,7 +156,10 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             ScanPurpose.RESTORE -> event.firstPage?.let { backStack.add(EnhanceKey(event.id, it, restore = true)) }
             else -> Unit
           }
-          event.pdf?.let { Sharing.sharePdf(context, it, event.name) }
+          event.pdf?.let {
+            Sharing.sharePdf(context, it, event.name)
+            activity?.let(ads::documentSent)
+          }
         }
         is MainEvent.SavedMany -> {
           backStack.home()
@@ -163,15 +172,22 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
 
   NavDisplay(
     backStack = backStack,
-    onBack = { backStack.removeLastOrNull() },
+    onBack = back,
     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
     entryProvider =
       entryProvider {
         entry<LibraryKey> {
           var query by rememberSaveable { mutableStateOf("") }
           val documents by main.documents.collectAsStateWithLifecycle()
+          val ad by ads.card.collectAsStateWithLifecycle()
+          val count = documents.orEmpty().size
+          LifecycleResumeEffect(count, pro) {
+            activity?.let { ads.homeShown(it, count) }
+            onPauseOrDispose {}
+          }
           LibraryScreen(
             documents = documents,
+            ad = ad.takeIf { !pro },
             query = query,
             onQueryChange = { query = it },
             saving = saving,
@@ -211,6 +227,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             onClose = { backStack.remove(key) },
             onOpenPage = { backStack.add(PagesKey(key.id, it)) },
             onOpen = { backStack.add(it) },
+            onSent = { activity?.let(ads::documentSent) },
             withPro = ::withPro,
           )
         }
@@ -381,6 +398,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
           )
         }
         entry<SettingsKey> {
+          val adChoices by ads.privacyChoices.collectAsStateWithLifecycle()
           SettingsScreen(
             settings = settings,
             version = BuildConfig.VERSION_NAME,
@@ -400,6 +418,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             },
             onGalleryChange = { on -> withPro(ProFeature.IMPORT) { container.settings.update { it.copy(galleryImport = on) } } },
             onPro = { backStack.add(ProKey()) },
+            onAdChoices = if (adChoices && !pro) ({ activity?.let(ads::openPrivacyChoices) }) else null,
             onBack = back,
           )
         }
@@ -483,6 +502,7 @@ private fun DocumentRoute(
   onClose: () -> Unit,
   onOpenPage: (Int) -> Unit,
   onOpen: (NavKey) -> Unit,
+  onSent: () -> Unit,
   withPro: (ProFeature, () -> Unit) -> Unit,
 ) {
   val context = LocalContext.current
@@ -501,7 +521,10 @@ private fun DocumentRoute(
       rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Sharing.PDF)) { uri ->
         if (uri != null) {
           scope.launch {
-            if (vm.writePdf(uri, context.contentResolver)) snackbar.showSnackbar(resources.getString(R.string.saved_to_device))
+            if (vm.writePdf(uri, context.contentResolver)) {
+              onSent()
+              snackbar.showSnackbar(resources.getString(R.string.saved_to_device))
+            }
           }
         }
       }
@@ -513,6 +536,7 @@ private fun DocumentRoute(
         val limit = container.exportSize.limitBytes
         val export = vm.exportPdf() ?: return@launch
         send(export.file)
+        onSent()
         if (limit == null) return@launch
         if (!export.fits) snackbar.showSnackbar(resources.getString(R.string.too_big, formatSize(export.bytes)))
         else if (doc.size > limit) snackbar.showSnackbar(resources.getString(R.string.compressed_to, formatSize(export.bytes)))
@@ -620,6 +644,7 @@ private fun ProRoute(feature: ProFeature?, snackbar: SnackbarHostState, onClose:
   ProScreen(
     state = state,
     feature = feature,
+    removesAds = context.container.ads.included,
     busy = busy,
     snackbarHostState = snackbar,
     onBuy = { plan ->

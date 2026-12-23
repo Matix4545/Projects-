@@ -3,6 +3,9 @@ package app.plainscan
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
+import app.plainscan.ads.AdSource
+import app.plainscan.ads.Ads
+import app.plainscan.ads.createAdSource
 import app.plainscan.data.AppLanguage
 import app.plainscan.data.AppSettings
 import app.plainscan.data.DocumentStore
@@ -30,17 +33,20 @@ open class PlainScanApp : Application() {
 
   override fun onCreate() {
     super.onCreate()
-    container = AppContainer(this, ::createProStore)
+    container = AppContainer(this, ::createProStore, adSource())
     container.prefetchModels()
   }
 
   /** Who has EscaneaYA Pro: Google Play knows. */
   protected open fun createProStore(scope: CoroutineScope): ProStore =
     if (BuildConfig.PRO_UNLOCKED) UnlockedProStore() else PlayProStore(this, scope)
+
+  /** Who brings the ads of the free version, if this copy has them. */
+  protected open fun adSource(): AdSource = createAdSource(this)
 }
 
 /** The app's long-lived objects. */
-class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStore) {
+class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStore, adSource: AdSource) {
   private val appContext = context.applicationContext
   /** Work that should finish even if the screen that started it goes away. */
   val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -51,6 +57,7 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
   val importer = Importer(appContext)
   val lock = AppLock(appContext, settings)
   val pro = createProStore(appScope)
+  val ads = Ads(appContext, adSource, pro)
 
   /** How heavy a shared PDF may be: shrinking it is part of Pro. */
   val exportSize: ExportSize

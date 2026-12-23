@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.ApplicationBuildType
 import java.util.Properties
 
 plugins {
@@ -22,12 +23,42 @@ val keystoreProps =
 
 val proUnlocked = (project.findProperty("proUnlocked") as String?).toBoolean()
 
-// What goes to Google Play must never have Pro open for everyone.
-if (proUnlocked) {
+// Ads are off, and the app has no internet permission, until there is an `admob.properties` file
+// next to settings.gradle.kts with the codes from AdMob (they are public, like in any app):
+//   appId=ca-app-pub-0000000000000000~0000000000
+//   nativeId=ca-app-pub-0000000000000000/0000000000
+//   interstitialId=ca-app-pub-0000000000000000/0000000000
+// `-PtestAds=true` makes a copy with Google's sample ads instead, for trying it by hand.
+class AdMob(val app: String, val native: String, val interstitial: String)
+
+val sampleAds =
+  AdMob("ca-app-pub-3940256099942544~3347511713", "ca-app-pub-3940256099942544/2247696110", "ca-app-pub-3940256099942544/1033173712")
+val ownAds =
+  rootProject.file("admob.properties").takeIf { it.exists() }?.let { file ->
+    val codes = Properties().apply { file.inputStream().use { load(it) } }
+    fun code(name: String, separator: String) =
+      codes.getProperty(name).orEmpty().trim().also {
+        if (!Regex("ca-app-pub-\\d{16}$separator\\d{10}").matches(it)) throw GradleException("admob.properties: \"$it\" is not a valid $name")
+      }
+    AdMob(code("appId", "~"), code("nativeId", "/"), code("interstitialId", "/"))
+  }
+val testAds = (project.findProperty("testAds") as String?).toBoolean()
+val ads = testAds || ownAds != null
+
+// What goes to Google Play must never have Pro open for everyone, nor ads that pay nothing.
+if (proUnlocked || testAds) {
   gradle.taskGraph.whenReady {
     val bundle = allTasks.firstOrNull { it.project == project && it.name.startsWith("bundle") && it.name.endsWith("Release") }
-    if (bundle != null) throw GradleException("Don't build a bundle for Google Play with -PproUnlocked=true")
+    if (bundle != null) throw GradleException("Don't build a bundle for Google Play with -PproUnlocked=true or -PtestAds=true")
   }
+}
+
+fun ApplicationBuildType.useAds(codes: AdMob) {
+  manifestPlaceholders["admobAppId"] = codes.app
+  buildConfigField("boolean", "SAMPLE_ADS", (codes === sampleAds).toString())
+  buildConfigField("String", "ADMOB_APP", "\"${codes.app}\"")
+  buildConfigField("String", "ADMOB_NATIVE", "\"${codes.native}\"")
+  buildConfigField("String", "ADMOB_INTERSTITIAL", "\"${codes.interstitial}\"")
 }
 
 android {
@@ -41,12 +72,14 @@ android {
     applicationId = "com.escaneaya.app"
     minSdk = 24
     targetSdk = 37
-    versionCode = 8
-    versionName = "1.4.0"
+    // The codes between the two are for fixes to the version without ads.
+    versionCode = if (ads) 20 else 8
+    versionName = if (ads) "1.5.0" else "1.4.0"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     // `-PproUnlocked=true` makes a copy with EscaneaYA Pro open, for trying it by hand before
     // the subscription exists in Play Console. Bundles for Google Play refuse it (see below).
     buildConfigField("boolean", "PRO_UNLOCKED", proUnlocked.toString())
+    buildConfigField("boolean", "ADS", ads.toString())
   }
 
   signingConfigs {
@@ -61,6 +94,11 @@ android {
   }
 
   buildTypes {
+    if (ads) {
+      // While developing, always sample ads: AdMob closes accounts that tap on their own ads.
+      debug { useAds(sampleAds) }
+      release { useAds(ownAds?.takeIf { !testAds } ?: sampleAds) }
+    }
     release {
       isMinifyEnabled = true
       isShrinkResources = true
@@ -94,6 +132,16 @@ android {
     language { enableSplit = false }
   }
 
+  // The part of the app that is different with ads (src/ads) and without them (src/noAds). Texts
+  // and permissions go in the build types, which take precedence over src/main.
+  val flavor = if (ads) "ads" else "noAds"
+  sourceSets.getByName("main").kotlin.directories += "src/$flavor/kotlin"
+  for (type in listOf("debug", "release")) {
+    sourceSets.getByName(type).manifest.srcFile("src/$flavor/AndroidManifest.xml")
+    if (ads) sourceSets.getByName(type).res.directories += "src/ads/res"
+  }
+  sourceSets.getByName("test").kotlin.directories += "src/test${flavor.replaceFirstChar(Char::uppercase)}/kotlin"
+
   packaging {
     resources {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -126,9 +174,14 @@ dependencies {
   implementation(libs.mlkit.text.recognition)
   implementation(libs.play.services.base)
   implementation(libs.kotlinx.coroutines.play.services)
-  // EscaneaYA Pro, sold through Google Play. The Play Store app does the talking; this app
-  // still has no internet permission.
+  // EscaneaYA Pro, sold through Google Play. The Play Store app does the talking: selling Pro
+  // needs no internet permission.
   implementation(libs.play.billing)
+  if (ads) {
+    // The two ads of the free version, and the question about ad data where the law requires it.
+    implementation(libs.google.ads)
+    implementation(libs.google.ads.consent)
+  }
 
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)

@@ -27,8 +27,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -51,6 +53,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -79,6 +84,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import app.plainscan.R
+import app.plainscan.ads.AdCard
 import app.plainscan.data.DocKind
 import app.plainscan.data.ScanDocument
 import app.plainscan.pro.ProFeature
@@ -101,6 +107,7 @@ import app.plainscan.ui.common.sheet
 import app.plainscan.ui.theme.PlainScanTheme
 import app.plainscan.ui.theme.Tint
 import java.io.File
+import kotlinx.coroutines.flow.first
 
 /** The errands people open the app for, one tap away on the home screen. */
 enum class Errand(@param:DrawableRes val art: Int, @param:StringRes val title: Int, val feature: ProFeature, val tag: String) {
@@ -128,6 +135,7 @@ fun LibraryScreen(
   onDelete: (ScanDocument) -> Unit,
   onSettings: () -> Unit,
   modifier: Modifier = Modifier,
+  ad: AdCard? = null,
 ) {
   var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
   var filter by rememberSaveable { mutableStateOf<DocKind?>(null) }
@@ -145,6 +153,12 @@ fun LibraryScreen(
   val active = filter?.takeIf { it in present && !searching }
   val visible = documents?.filter { (active == null || kinds[it.id] == active) && it.matches(query, inText = pro) }
 
+  // The ad goes under the second row of documents: when the page opens it is out of sight, not
+  // against the scan button, where it would be tapped by accident. And only in the plain list.
+  val grid = rememberLazyGridState()
+  val first = visible.orEmpty().take(2 * columns(LocalWindowInfo.current.containerDpSize.width))
+  val placed = settled(ad, grid, below = visible.orEmpty().getOrNull(first.size)?.id)?.takeIf { !searching && active == null }
+
   Scaffold(
     modifier = modifier,
     topBar = {
@@ -158,11 +172,12 @@ fun LibraryScreen(
     snackbarHost = { SnackbarHost(snackbarHostState) },
   ) { padding ->
     LazyVerticalGrid(
-      columns = GridCells.Adaptive(minSize = 134.dp),
+      columns = GridCells.Adaptive(minSize = CARD_WIDTH),
+      state = grid,
       contentPadding =
         PaddingValues(start = SIDE, end = SIDE, top = padding.calculateTopPadding() + (if (searching) 14.dp else 0.dp), bottom = padding.calculateBottomPadding() + 16.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(GAP),
+      verticalArrangement = Arrangement.spacedBy(GAP),
       modifier = Modifier.fillMaxSize().testTag("library"),
     ) {
       val full: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
@@ -187,17 +202,25 @@ fun LibraryScreen(
           if (visible.isEmpty()) {
             item(key = "none", span = full) { NoResults(query, pro = pro, onPro = onPro) }
           } else {
-            items(visible, key = { it.id }) { doc ->
-              DocumentCard(
-                doc = doc,
-                kind = kinds[doc.id] ?: DocKind.OTHER,
-                snippet = if (pro) doc.snippet(query) else null,
-                onOpen = { onOpen(doc) },
-                onShare = { onShare(doc) },
-                onRename = { renameId = doc.id },
-                onDelete = { deleteId = doc.id },
-                modifier = Modifier.animateItem(),
-              )
+            fun cards(documents: List<ScanDocument>) =
+              items(documents, key = { it.id }, contentType = { "document" }) { doc ->
+                DocumentCard(
+                  doc = doc,
+                  kind = kinds[doc.id] ?: DocKind.OTHER,
+                  snippet = if (pro) doc.snippet(query) else null,
+                  onOpen = { onOpen(doc) },
+                  onShare = { onShare(doc) },
+                  onRename = { renameId = doc.id },
+                  onDelete = { deleteId = doc.id },
+                  modifier = Modifier.animateItem(),
+                )
+              }
+            if (placed == null) {
+              cards(visible)
+            } else {
+              cards(first)
+              item(key = "ad", span = full, contentType = "ad") { placed.Content(Modifier.padding(vertical = 4.dp)) }
+              cards(visible.drop(first.size))
             }
           }
         }
@@ -224,6 +247,26 @@ fun LibraryScreen(
 }
 
 private val SIDE = 16.dp
+private val GAP = 12.dp
+private val CARD_WIDTH = 134.dp
+
+/** How many documents fit side by side, by the same sum as [GridCells.Adaptive]. */
+private fun columns(width: Dp): Int = ((width - SIDE * 2 + GAP) / (CARD_WIDTH + GAP)).toInt().coerceAtLeast(1)
+
+/**
+ * [ad], once it can take its place without moving anything: one that arrives late waits while the
+ * document [below] its place is on the screen, so that nobody who reaches for a document taps it.
+ */
+@Composable
+private fun settled(ad: AdCard?, grid: LazyGridState, below: String?): AdCard? {
+  var placed by remember { mutableStateOf(ad) }
+  val next by rememberUpdatedState(below)
+  LaunchedEffect(ad) {
+    if (ad != null && placed == null) snapshotFlow { grid.layoutInfo.visibleItemsInfo.none { it.key == next } }.first { it }
+    placed = ad
+  }
+  return placed.takeIf { ad != null }
+}
 
 /** Lets an item reach the screen's edges, past the list's own [side] margins. */
 private fun Modifier.bleed(side: Dp): Modifier = layout { measurable, constraints ->

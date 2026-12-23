@@ -71,6 +71,7 @@
     <string name="language_phone">Igual que el celular</string>
     <string name="settings_about">Acerca de</string>
     <string name="about_version">Versión %1$s</string>
+    <string name="ad_choices">Opciones de privacidad de los anuncios</string>
     <string name="about_privacy">EscaneaYA no pide cuenta ni tiene anuncios, y sus PDF salen sin marca de agua. Ni siquiera tiene permiso para usar internet: tus documentos solo salen del celular cuando tú los compartes.</string>
 
     <string name="error_save">No se pudo guardar el escaneo.</string>
@@ -346,6 +347,8 @@
     <string name="pro_headline">Todo lo que pide un trámite, en tu celular</string>
     <string name="pro_also">También incluye</string>
     <string name="pro_free_note">Escanear y mandar tu PDF sigue siendo gratis: sin marca de agua, sin anuncios y sin límite de páginas.</string>
+    <string name="pro_no_ads">Sin anuncios</string>
+    <string name="pro_no_ads_body">No ves ni uno, en ninguna parte de la app.</string>
     <string name="pro_statement">Estados de cuenta a Excel</string>
     <string name="pro_statement_body">Escanea o importa el PDF del banco. Los movimientos salen en columnas, con totales y la revisión de que todo cuadre.</string>
     <string name="pro_id_card">Cédula, DNI y pasaporte</string>

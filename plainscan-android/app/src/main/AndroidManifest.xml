@@ -8,11 +8,6 @@
         <package android:name="com.whatsapp.w4b" />
     </queries>
 
-    <!-- EscaneaYA works entirely offline. Libraries may ask for network access (for usage
-         logging); it is removed here, so the app cannot show ads or upload anything. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
-
     <application
         android:name=".PlainScanApp"
         android:allowBackup="true"

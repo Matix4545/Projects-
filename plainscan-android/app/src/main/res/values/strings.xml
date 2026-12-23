@@ -71,6 +71,7 @@
     <string name="language_phone">Same as phone</string>
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
+    <string name="ad_choices">Ad privacy choices</string>
     <string name="about_privacy">EscaneaYA asks for no account and shows no ads, and its PDFs carry no watermark. It doesn’t even have permission to use the internet: your documents only leave your phone when you share them.</string>
 
     <string name="error_save">The scan couldn’t be saved.</string>
@@ -353,6 +354,8 @@
     <string name="pro_headline">Everything your paperwork asks for, on your phone</string>
     <string name="pro_also">Also included</string>
     <string name="pro_free_note">Scanning and sending your PDF is still free: no watermark, no ads and no page limit.</string>
+    <string name="pro_no_ads">No ads</string>
+    <string name="pro_no_ads_body">You don’t see a single one, anywhere in the app.</string>
     <string name="pro_statement">Bank statements to Excel</string>
     <string name="pro_statement_body">Scan or import the bank’s PDF. Transactions come out in columns, with totals and a check that everything adds up.</string>
     <string name="pro_id_card">ID, license and passport</string>

@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import app.plainscan.ads.AdSource
 import app.plainscan.pro.ProStore
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -18,8 +19,11 @@ import kotlinx.coroutines.CoroutineScope
  */
 class TestApp : PlainScanApp() {
   val pro = FakeProStore()
+  val ads = FakeAds()
 
   override fun createProStore(scope: CoroutineScope): ProStore = pro
+
+  override fun adSource(): AdSource = ads
 
   override fun onCreate() {
     val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)

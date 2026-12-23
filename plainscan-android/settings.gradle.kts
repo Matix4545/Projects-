@@ -20,6 +20,8 @@ dependencyResolutionManagement {
         includeGroupByRegex("androidx.*")
         includeGroupByRegex("com\\.android.*")
         includeGroupByRegex("com\\.google.*")
+        // The network library that Google's ads use.
+        includeGroup("org.chromium.net")
       }
     }
     mavenCentral()

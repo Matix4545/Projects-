@@ -52,7 +52,7 @@ class AppFlowTest {
   fun emptyLibraryInvitesYouToScan() {
     waitForText("Aún no hay escaneos")
     scanButton().assertExists()
-    rule.onNodeWithText("Sin anuncios. Sin cuenta. Tus escaneos se quedan en tu celular.").assertExists()
+    rule.onNodeWithText("Tus escaneos se quedan en tu celular.", substring = true).assertExists()
   }
 
   @Test

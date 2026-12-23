@@ -78,6 +78,8 @@ fun ProScreen(
   onRetry: () -> Unit,
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
+  /** Whether the free version has ads for Pro to take away. */
+  removesAds: Boolean = false,
 ) {
   LightTable {
     Scaffold(
@@ -124,7 +126,8 @@ fun ProScreen(
         } else {
           Text(stringResource(R.string.pro_headline), style = MaterialTheme.typography.displaySmall)
         }
-        for (item in ProFeature.entries) if (state.active || item != feature) FeatureRow(item)
+        if (removesAds) FeatureRow(R.drawable.ic_no_ads, R.string.pro_no_ads, R.string.pro_no_ads_body)
+        for (item in ProFeature.entries) if (state.active || item != feature) FeatureRow(item.icon, item.title, item.body)
         Surface(color = Tint.InkRaised, contentColor = Tint.OnInk, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
           Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_scan), contentDescription = null, tint = Tint.Light)
@@ -149,12 +152,12 @@ private fun Asked(feature: ProFeature) {
 }
 
 @Composable
-private fun FeatureRow(feature: ProFeature) {
+private fun FeatureRow(icon: Int, title: Int, body: Int) {
   Row(verticalAlignment = Alignment.Top) {
-    Icon(painterResource(feature.icon), contentDescription = null, tint = Tint.Light, modifier = Modifier.padding(top = 1.dp).size(24.dp))
+    Icon(painterResource(icon), contentDescription = null, tint = Tint.Light, modifier = Modifier.padding(top = 1.dp).size(24.dp))
     Column(Modifier.padding(start = 14.dp)) {
-      Text(stringResource(feature.title), style = MaterialTheme.typography.titleMedium)
-      Text(stringResource(feature.body), style = MaterialTheme.typography.bodySmall, color = Tint.OnInkSoft)
+      Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+      Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = Tint.OnInkSoft)
     }
   }
 }

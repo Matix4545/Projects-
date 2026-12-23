@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,6 +62,8 @@ fun SettingsScreen(
   onPro: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
+  /** Set where the law lets people change what they answered about their ad data. */
+  onAdChoices: (() -> Unit)? = null,
 ) {
   Scaffold(
     modifier = modifier,
@@ -164,6 +167,9 @@ fun SettingsScreen(
             Spacer(Modifier.width(12.dp))
             Text(stringResource(R.string.about_privacy), style = MaterialTheme.typography.bodyMedium)
           }
+        }
+        if (onAdChoices != null) {
+          TextButton(onClick = onAdChoices, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.ad_choices)) }
         }
         Text(
           stringResource(R.string.about_version, version),
