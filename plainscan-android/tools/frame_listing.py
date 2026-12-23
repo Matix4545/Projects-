@@ -283,7 +283,7 @@ LISTINGS = {
         "pills": ("ID copies", "Uploads", "Excel", "Sign"),
         "frames": [
             ("1-inicio", INK, "Get paperwork done\nfrom your phone", "IDs, upload forms and bank statements, ready to send", False),
-            ("2-excel", GREEN, "Your bank statement\nin Excel", "From the bank’s PDF to columns, and it checks the math", True),
+            ("2-excel", GREEN, "Your bank statement\nin Excel", "From bank PDF to columns, and it checks the math", True),
             (None, LIGHT, "Crops and\nstraightens itself", "No table, no shadows. Free, with no watermark", False),
             ("7-portales", MARIGOLD, "PDFs small enough\nto upload", "Under 2 MB, with the text still readable", True),
             ("3-ine", PINK, "An ID copy,\nready to hand in", "Both sides at real size, marked “For verification only”", True),

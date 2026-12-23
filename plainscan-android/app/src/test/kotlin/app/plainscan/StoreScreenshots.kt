@@ -89,7 +89,7 @@ class StoreScreenshots {
     Sample(
       names =
         listOf(
-          "Declaracion_Impuestos_2026", "Ticket_Mar2024", "Contrato_Casa", "Recibo_Luz_Dic2026", "Estado_Cuenta_Nov2026", "Identificacion_Dic2026",
+          "Impuestos_2026", "Ticket_Mar2024", "Contrato_Casa", "Recibo_Luz_Dic2026", "Estado_Cuenta_Nov2026", "Identificacion_Dic2026",
           "Comprobante_Domicilio",
         ),
       titles = listOf("DATOS TRIBUTARIOS", "TICKET DE COMPRA", "CONTRATO DE ARRENDAMIENTO", "RECIBO DE SERVICIO", "DOCUMENTO DE IDENTIDAD"),
