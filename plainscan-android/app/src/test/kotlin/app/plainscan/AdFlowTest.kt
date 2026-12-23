@@ -143,13 +143,13 @@ class AdFlowTest {
   fun proSaysItTakesTheAdsAwayOnlyIfThereAreAny() {
     ads.included = false
     flow.waitForText("Aún no hay escaneos")
-    rule.onNodeWithText("Pro").performClick()
+    rule.onNodeWithTag("get_pro").performClick()
     flow.waitForText("Ya soy Pro")
     rule.onNodeWithText("Sin anuncios").assertDoesNotExist()
     rule.onNodeWithContentDescription("Cerrar").performClick()
     flow.waitForText("Aún no hay escaneos")
     ads.included = true
-    rule.onNodeWithText("Pro").performClick()
+    rule.onNodeWithTag("get_pro").performClick()
     flow.waitForText("Ya soy Pro")
     rule.onNodeWithText("Sin anuncios").assertExists()
   }

@@ -8,16 +8,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -29,7 +29,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -71,22 +75,19 @@ fun SettingsScreen(
     snackbarHost = { SnackbarHost(snackbarHostState) },
   ) { padding ->
     Column(
-      Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(24.dp),
+      Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(vertical = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(26.dp),
     ) {
       ProCard(pro, onPro)
 
-      LanguageGroup(settings.language) { language -> onChange { it.copy(language = language) } }
+      LanguageRow(settings.language) { language -> onChange { it.copy(language = language) } }
 
       Group(R.string.settings_scanning) {
         SwitchRow(R.string.setting_auto_crop, R.string.setting_auto_crop_body, settings.autoCrop) { v -> onChange { it.copy(autoCrop = v) } }
-        Line()
         SwitchRow(R.string.setting_auto_enhance, R.string.setting_auto_enhance_body, settings.autoEnhance) { v ->
           onChange { it.copy(autoEnhance = v) }
         }
-        Line()
         SwitchRow(R.string.setting_ocr, R.string.setting_ocr_body, settings.recognizeText) { v -> onChange { it.copy(recognizeText = v) } }
-        Line()
         SwitchRow(
           R.string.setting_gallery,
           R.string.setting_gallery_body,
@@ -94,7 +95,6 @@ fun SettingsScreen(
           pro = !pro,
           onChange = onGalleryChange,
         )
-        Line()
         SwitchRow(R.string.setting_scan_on_start, R.string.setting_scan_on_start_body, settings.scanOnStart) { v ->
           onChange { it.copy(scanOnStart = v) }
         }
@@ -108,14 +108,13 @@ fun SettingsScreen(
         SwitchRow(R.string.setting_share_after, R.string.setting_share_after_body, settings.shareAfterScan) { v ->
           onChange { it.copy(shareAfterScan = v) }
         }
-        Line()
-        Column(Modifier.padding(top = 14.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(top = 12.dp)) {
           Text(stringResource(R.string.setting_export_size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
           Text(
             stringResource(R.string.setting_export_size_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).padding(top = 1.dp, bottom = 4.dp),
           )
           val sizes =
             listOf(
@@ -141,7 +140,6 @@ fun SettingsScreen(
             }
           }
         }
-        Line()
         Column(Modifier.padding(16.dp)) {
           Text(stringResource(R.string.setting_paper), style = MaterialTheme.typography.titleMedium)
           Spacer(Modifier.height(10.dp))
@@ -155,27 +153,16 @@ fun SettingsScreen(
       }
 
       Column {
-        SectionTitle(stringResource(R.string.settings_about), Modifier.padding(bottom = 10.dp))
-        Surface(
-          color = MaterialTheme.colorScheme.tertiaryContainer,
-          contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-          shape = MaterialTheme.shapes.large,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            Icon(painterResource(R.drawable.ic_lock), contentDescription = null, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.about_privacy), style = MaterialTheme.typography.bodyMedium)
-          }
-        }
+        SectionTitle(stringResource(R.string.settings_about), Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
+        Text(stringResource(R.string.about_privacy), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp))
         if (onAdChoices != null) {
-          TextButton(onClick = onAdChoices, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.ad_choices)) }
+          TextButton(onClick = onAdChoices, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) { Text(stringResource(R.string.ad_choices)) }
         }
         Text(
           stringResource(R.string.about_version, version),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(top = 14.dp),
+          modifier = Modifier.padding(horizontal = 16.dp).padding(top = 14.dp),
         )
       }
     }
@@ -184,9 +171,9 @@ fun SettingsScreen(
 
 @Composable
 private fun ProCard(pro: Boolean, onClick: () -> Unit) {
-  Surface(onClick = onClick, color = Tint.Ink, contentColor = Tint.OnInk, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+  Surface(onClick = onClick, color = Tint.Ink, contentColor = Tint.OnInk, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
-      Icon(painterResource(R.drawable.ic_star), contentDescription = null, tint = Tint.Marigold, modifier = Modifier.size(30.dp))
+      Icon(painterResource(R.drawable.ic_star), contentDescription = null, modifier = Modifier.size(26.dp))
       Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
         Text(stringResource(R.string.pro_name), style = MaterialTheme.typography.titleLarge)
         Text(
@@ -196,55 +183,73 @@ private fun ProCard(pro: Boolean, onClick: () -> Unit) {
           modifier = Modifier.padding(top = 2.dp),
         )
       }
-      Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = Tint.Light)
+      Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = Tint.OnInkSoft)
     }
   }
 }
 
 /**
- * Each language goes by its own name, and the title has the globe that means languages
+ * Each language goes by its own name, and the row has the globe that means languages
  * everywhere: someone who can't read the current one still has to find this.
  */
 @Composable
-private fun LanguageGroup(chosen: AppLanguage?, onChoose: (AppLanguage?) -> Unit) {
-  Column {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
-      Icon(painterResource(R.drawable.ic_language), contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp))
-      SectionTitle(stringResource(R.string.settings_language))
-    }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
-      Column(Modifier.padding(vertical = 6.dp).selectableGroup()) {
-        for (language in listOf(null) + AppLanguage.entries) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-              Modifier.fillMaxWidth()
-                .selectable(selected = chosen == language, role = Role.RadioButton) { onChoose(language) }
-                .padding(horizontal = 16.dp, vertical = 11.dp),
-          ) {
-            RadioButton(selected = chosen == language, onClick = null)
-            Text(
-              language?.label ?: stringResource(R.string.language_phone),
-              style = MaterialTheme.typography.titleSmall,
-              modifier = Modifier.padding(start = 12.dp),
-            )
+private fun LanguageRow(chosen: AppLanguage?, onChoose: (AppLanguage?) -> Unit) {
+  var choosing by rememberSaveable { mutableStateOf(false) }
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.fillMaxWidth().clickable { choosing = true }.heightIn(min = 52.dp).padding(horizontal = 16.dp),
+  ) {
+    Icon(painterResource(R.drawable.ic_language), contentDescription = null, modifier = Modifier.size(24.dp))
+    Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = 14.dp))
+    Text(chosen?.label ?: stringResource(R.string.language_phone), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Icon(
+      painterResource(R.drawable.ic_chevron_right),
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(start = 6.dp).size(20.dp),
+    )
+  }
+  if (choosing) {
+    AlertDialog(
+      onDismissRequest = { choosing = false },
+      icon = { Icon(painterResource(R.drawable.ic_language), contentDescription = null) },
+      title = { Text(stringResource(R.string.settings_language)) },
+      text = {
+        Column(Modifier.selectableGroup()) {
+          for (language in listOf(null) + AppLanguage.entries) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier =
+                Modifier.fillMaxWidth()
+                  .selectable(selected = chosen == language, role = Role.RadioButton) {
+                    choosing = false
+                    onChoose(language)
+                  }
+                  .padding(vertical = 13.dp),
+            ) {
+              RadioButton(selected = chosen == language, onClick = null)
+              Text(
+                language?.label ?: stringResource(R.string.language_phone),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 14.dp),
+              )
+            }
           }
         }
-      }
-    }
+      },
+      confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
+    )
   }
 }
 
 @Composable
 private fun Group(title: Int, content: @Composable () -> Unit) {
   Column {
-    SectionTitle(stringResource(title), Modifier.padding(bottom = 10.dp))
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) { Column { content() } }
+    SectionTitle(stringResource(title), Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp))
+    content()
   }
 }
-
-@Composable
-private fun Line() = HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
 private fun SwitchRow(title: Int, body: Int, checked: Boolean, pro: Boolean = false, onChange: (Boolean) -> Unit) {
@@ -257,7 +262,7 @@ private fun SwitchRow(title: Int, body: Int, checked: Boolean, pro: Boolean = fa
           if (pro && !checked) Modifier.clickable { onChange(true) }
           else Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
         )
-        .padding(horizontal = 16.dp, vertical = 13.dp),
+        .padding(horizontal = 16.dp, vertical = 11.dp),
   ) {
     Column(Modifier.weight(1f).padding(end = 14.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
@@ -268,7 +273,7 @@ private fun SwitchRow(title: Int, body: Int, checked: Boolean, pro: Boolean = fa
         stringResource(body),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 2.dp),
+        modifier = Modifier.padding(top = 1.dp),
       )
     }
     Switch(checked = checked, onCheckedChange = null)

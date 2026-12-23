@@ -33,13 +33,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
-import app.plainscan.data.DocKind
 import app.plainscan.data.ScanDocument
 import app.plainscan.ui.common.BottomPanel
 import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.PageImage
-import app.plainscan.ui.common.color
 import app.plainscan.ui.common.documentSummary
 import app.plainscan.ui.common.sheet
 import app.plainscan.ui.library.sampleDocuments
@@ -91,7 +89,7 @@ fun MergeScreen(documents: List<ScanDocument>, busy: Boolean, onBack: () -> Unit
             contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
-            modifier = Modifier.size(width = 50.dp, height = 62.dp).sheet(DocKind.of(doc).color(), corner = 7.dp, fold = 13.dp),
+            modifier = Modifier.size(width = 50.dp, height = 62.dp).sheet(corner = 7.dp, fold = 13.dp),
           )
           Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(doc.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -4,8 +4,8 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -56,17 +55,19 @@ import app.plainscan.scan.ScannerDialogs
 import app.plainscan.scan.rememberDocumentScanner
 import app.plainscan.share.Contacts
 import app.plainscan.share.Sharing
+import app.plainscan.ui.common.InkTopBar
+import app.plainscan.ui.common.MainButton
+import app.plainscan.ui.common.SecondButton
+import app.plainscan.ui.common.formatSize
 import app.plainscan.ui.contact.ContactScreen
 import app.plainscan.ui.contact.ContactState
 import app.plainscan.ui.contact.ContactViewModel
-import app.plainscan.ui.common.MainButton
-import app.plainscan.ui.common.formatSize
-import app.plainscan.ui.document.DocState
-import app.plainscan.ui.document.DocumentScreen
-import app.plainscan.ui.document.DocumentViewModel
 import app.plainscan.ui.crop.CropScreen
 import app.plainscan.ui.crop.CropSubject
 import app.plainscan.ui.crop.CropViewModel
+import app.plainscan.ui.document.DocState
+import app.plainscan.ui.document.DocumentScreen
+import app.plainscan.ui.document.DocumentViewModel
 import app.plainscan.ui.edit.EditScreen
 import app.plainscan.ui.edit.EditViewModel
 import app.plainscan.ui.enhance.EnhanceScreen
@@ -497,9 +498,14 @@ private fun SourceSheet(purpose: ScanPurpose, onDismiss: () -> Unit, onScan: () 
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      if (scanFirst) MainButton(stringResource(source.scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
-      MainButton(stringResource(source.pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_import)
-      if (!scanFirst) MainButton(stringResource(source.scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
+      // The best way to go is the button that stands out; the other is there if it's needed.
+      if (scanFirst) {
+        MainButton(stringResource(source.scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
+        SecondButton(stringResource(source.pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_import)
+      } else {
+        MainButton(stringResource(source.pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_import)
+        SecondButton(stringResource(source.scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
+      }
     }
   }
 }
@@ -511,7 +517,7 @@ private fun DocumentLoader(id: String, onMissing: () -> Unit, content: @Composab
   val vm: DocumentViewModel = viewModel { DocumentViewModel(container, id) }
   val state by vm.state.collectAsStateWithLifecycle()
   when (val s = state) {
-    DocState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    DocState.Loading -> Scaffold(topBar = { InkTopBar(title = "", onBack = onMissing, busy = true) }) { Box(Modifier.padding(it).fillMaxSize()) }
     DocState.Missing -> LaunchedEffect(Unit) { onMissing() }
     is DocState.Ready -> content(vm, s.doc)
   }

@@ -113,7 +113,7 @@ class ProGateTest {
   fun subscribingOpensWhatWasAskedFor() {
     val id = flow.addDocument("Contrato")
     flow.waitForText("Contrato")
-    rule.onNodeWithText("Pro").performClick()
+    rule.onNodeWithTag("get_pro").performClick()
     flow.waitForText("Probar 7 días gratis")
     // Prices and savings come from the store: 90 a year against 10 a month is a quarter less.
     rule.onNodeWithText("$90.00").assertExists()

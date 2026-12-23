@@ -69,6 +69,7 @@ import app.plainscan.ui.common.LightTable
 import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.PageImage
 import app.plainscan.ui.common.imageAspect
+import app.plainscan.ui.theme.Tint
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -210,7 +211,7 @@ fun SignScreen(
               modifier =
                 Modifier.offset((pageW * box.left).dp, (pageH * box.top).dp)
                   .size((pageW * box.width()).dp, (pageH * box.height()).dp)
-                  .border(1.dp, HANDLE.copy(alpha = 0.7f))
+                  .border(1.dp, Tint.Ink.copy(alpha = 0.7f))
                   .testTag("signature_placed"),
             )
             // A little outside the corner, so that it doesn't hide a small signature.
@@ -248,14 +249,11 @@ fun SignScreen(
   }
 }
 
-/** The colour of what can be grabbed over the paper, which is white whatever the theme. */
-private val HANDLE = Color(0xFF33209A)
-
 /** The corner to pull with one finger. */
 @Composable
 private fun SizeHandle(modifier: Modifier = Modifier) {
   Box(modifier.size(48.dp).testTag("signature_handle"), contentAlignment = Alignment.Center) {
-    Surface(shape = CircleShape, color = HANDLE, contentColor = Color.White, border = BorderStroke(2.dp, Color.White), shadowElevation = 3.dp, modifier = Modifier.size(28.dp)) {
+    Surface(shape = CircleShape, color = Tint.Ink, contentColor = Color.White, border = BorderStroke(2.dp, Color.White), modifier = Modifier.size(28.dp)) {
       Icon(painterResource(R.drawable.ic_resize), contentDescription = null, modifier = Modifier.padding(5.dp))
     }
   }

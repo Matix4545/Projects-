@@ -192,7 +192,7 @@ private fun Photo(state: CropState, onMoveCorner: (Int, Float, Float) -> Unit) {
       drawPath(sheet, Tint.Light, style = Stroke(2.5.dp.toPx()))
       for (i in 0 until 4) {
         drawCircle(Tint.InkDeep, 13.dp.toPx(), corner(i))
-        drawCircle(if (held == i) Tint.Marigold else Tint.Light, 10.dp.toPx(), corner(i))
+        drawCircle(if (held == i) Tint.OnInk else Tint.Light, 10.dp.toPx(), corner(i))
         drawCircle(Tint.InkDeep, 3.dp.toPx(), corner(i))
       }
       held?.let { loupe(image, photo, sheet, corner(it)) }
@@ -236,7 +236,7 @@ private fun DrawScope.loupe(image: ImageBitmap, photo: Rect, sheet: Path, corner
     drawImage(image, dstOffset = photo.topLeft.round(), dstSize = photo.size.round())
     drawPath(sheet, Tint.Light, style = Stroke(1.dp.toPx()))
   }
-  drawCircle(Tint.Marigold, radius, centre, style = Stroke(3.dp.toPx()))
+  drawCircle(Tint.OnInk, radius, centre, style = Stroke(3.dp.toPx()))
   drawCircle(Color.White, 3.dp.toPx(), centre, style = Stroke(1.5.dp.toPx()))
 }
 

@@ -1,5 +1,8 @@
 package app.plainscan.ui.statement
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,12 +42,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import app.plainscan.data.AppLanguage
 import app.plainscan.R
+import app.plainscan.data.AppLanguage
 import app.plainscan.statement.BalanceCheck
 import app.plainscan.statement.Day
 import app.plainscan.statement.Movement
@@ -64,6 +72,7 @@ import app.plainscan.ui.theme.Tint
 import app.plainscan.ui.theme.accents
 import app.plainscan.ui.theme.tabular
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 private enum class Show(val label: Int) {
   ALL(R.string.show_all),
@@ -135,7 +144,7 @@ fun StatementScreen(
 @Composable
 private fun Reading(state: StatementState.Reading, modifier: Modifier) {
   Column(modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-    PaperArt()
+    PaperArt(working = true)
     Spacer(Modifier.height(28.dp))
     Text(
       if (state.pages == 0) stringResource(R.string.statement_preparing) else stringResource(R.string.statement_reading, state.page, state.pages),
@@ -204,11 +213,9 @@ private fun Movements(statement: Statement, busy: Boolean, padding: PaddingValue
       }
     }
     itemsIndexed(rows) { i, movement ->
-      Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column {
-          if (i > 0) HorizontalDivider(Modifier.padding(start = 76.dp), color = MaterialTheme.colorScheme.outlineVariant)
-          MovementRow(movement, onClick = { onOpenPage(movement.page - 1) })
-        }
+      Column {
+        if (i > 0) HorizontalDivider(Modifier.padding(start = 76.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        MovementRow(movement, onClick = { onOpenPage(movement.page - 1) })
       }
     }
     item(key = "note") {
@@ -245,9 +252,9 @@ private fun Summary(statement: Statement, busy: Boolean) {
         val kind = stringResource(if (statement.creditCard) R.string.credit_card else R.string.account)
         Text(listOfNotNull(kind, period).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Tint.OnInkSoft)
         Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-          Figure(R.string.charges, statement.totalCharges, Tint.OnInk, Modifier.weight(1f))
-          Figure(R.string.credits, statement.totalCredits, Tint.Green, Modifier.weight(1f))
-          statement.closingBalance?.let { Figure(R.string.closing_balance, it, Tint.Light, Modifier.weight(1f)) }
+          Figure(R.string.charges, statement.totalCharges, Modifier.weight(1f))
+          Figure(R.string.credits, statement.totalCredits, Modifier.weight(1f))
+          statement.closingBalance?.let { Figure(R.string.closing_balance, it, Modifier.weight(1f)) }
         }
       }
       ScanLine(busy = busy)
@@ -256,11 +263,31 @@ private fun Summary(statement: Statement, busy: Boolean) {
 }
 
 @Composable
-private fun Figure(label: Int, amount: BigDecimal, color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+private fun Figure(label: Int, amount: BigDecimal, modifier: Modifier) {
+  val total = money(amount)
   Column(modifier) {
     Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = Tint.OnInkSoft)
-    Text(money(amount), style = MaterialTheme.typography.titleMedium.tabular(), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(
+      money(countingUp(amount)),
+      style = MaterialTheme.typography.titleMedium.tabular(),
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      // A screen reader says the total, not the numbers on the way to it.
+      modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(total) },
+    )
   }
+}
+
+/** [amount], counted up to from zero the first time it is shown. */
+@Composable
+private fun countingUp(amount: BigDecimal): BigDecimal {
+  var counted by rememberSaveable { mutableStateOf(false) }
+  val part = remember { Animatable(if (counted) 1f else 0f) }
+  LaunchedEffect(Unit) {
+    part.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
+    counted = true
+  }
+  return if (part.value >= 1f) amount else amount.multiply(part.value.toBigDecimal()).setScale(amount.scale(), RoundingMode.DOWN)
 }
 
 @Composable
@@ -268,8 +295,8 @@ private fun BalanceCard(statement: Statement, modifier: Modifier) {
   val colors = MaterialTheme.accents
   val good = statement.addsUp
   Surface(
-    color = if (good) colors.goodContainer else colors.warnContainer,
-    contentColor = colors.onContainer,
+    color = if (good) MaterialTheme.colorScheme.surfaceContainerLow else colors.warnContainer,
+    contentColor = if (good) MaterialTheme.colorScheme.onSurface else colors.onWarnContainer,
     shape = MaterialTheme.shapes.large,
     modifier = modifier.fillMaxWidth(),
   ) {
@@ -277,7 +304,7 @@ private fun BalanceCard(statement: Statement, modifier: Modifier) {
       Icon(
         painterResource(if (good) R.drawable.ic_check else R.drawable.ic_alert),
         contentDescription = null,
-        tint = if (good) colors.good else colors.warn,
+        tint = if (good) MaterialTheme.colorScheme.onSurface else colors.warn,
         modifier = Modifier.size(26.dp),
       )
       Spacer(Modifier.width(12.dp))
@@ -357,8 +384,8 @@ private fun MovementRow(movement: Movement, onClick: () -> Unit) {
       }
     }
     Column(horizontalAlignment = Alignment.End) {
-      movement.credit?.let { Text("+" + money(it), style = MaterialTheme.typography.titleSmall.tabular(), color = colors.good) }
-      movement.charge?.let { Text("−" + money(it), style = MaterialTheme.typography.titleSmall.tabular()) }
+      movement.credit?.let { Text("+" + money(it), style = MaterialTheme.typography.titleSmall.tabular()) }
+      movement.charge?.let { Text("−" + money(it), style = MaterialTheme.typography.titleSmall.tabular(), fontWeight = FontWeight.Normal) }
       movement.balance?.let {
         Text(money(it), style = MaterialTheme.typography.bodySmall.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
       }

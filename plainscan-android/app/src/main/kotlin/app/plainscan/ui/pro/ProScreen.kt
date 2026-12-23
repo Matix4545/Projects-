@@ -1,7 +1,6 @@
 package app.plainscan.ui.pro
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -126,14 +124,9 @@ fun ProScreen(
         } else {
           Text(stringResource(R.string.pro_headline), style = MaterialTheme.typography.displaySmall)
         }
-        if (removesAds) FeatureRow(R.drawable.ic_no_ads, R.string.pro_no_ads, R.string.pro_no_ads_body)
-        for (item in ProFeature.entries) if (state.active || item != feature) FeatureRow(item.icon, item.title, item.body)
-        Surface(color = Tint.InkRaised, contentColor = Tint.OnInk, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
-          Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_scan), contentDescription = null, tint = Tint.Light)
-            Text(stringResource(R.string.pro_free_note), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
-          }
-        }
+        if (removesAds) FeatureRow(R.drawable.ic_no_ads, R.string.pro_no_ads)
+        for (item in ProFeature.entries) if (state.active || item != feature) FeatureRow(item.icon, item.title)
+        Text(stringResource(R.string.pro_free_note), style = MaterialTheme.typography.bodyMedium, color = Tint.OnInkSoft, modifier = Modifier.padding(top = 4.dp))
       }
     }
   }
@@ -143,22 +136,17 @@ fun ProScreen(
 @Composable
 private fun Asked(feature: ProFeature) {
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Box(Modifier.size(64.dp).background(Tint.Marigold, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-      Icon(painterResource(feature.icon), contentDescription = null, tint = Tint.Ink, modifier = Modifier.size(36.dp))
-    }
+    Icon(painterResource(feature.icon), contentDescription = null, modifier = Modifier.size(40.dp))
     Text(stringResource(feature.title), style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
     Text(stringResource(feature.body), style = MaterialTheme.typography.bodyLarge, color = Tint.OnInkSoft)
   }
 }
 
 @Composable
-private fun FeatureRow(icon: Int, title: Int, body: Int) {
-  Row(verticalAlignment = Alignment.Top) {
-    Icon(painterResource(icon), contentDescription = null, tint = Tint.Light, modifier = Modifier.padding(top = 1.dp).size(24.dp))
-    Column(Modifier.padding(start = 14.dp)) {
-      Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-      Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = Tint.OnInkSoft)
-    }
+private fun FeatureRow(icon: Int, title: Int) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp))
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 16.dp))
   }
 }
 
@@ -214,7 +202,7 @@ private fun PlanCard(plan: ProPlan, saving: Int?, selected: Boolean, onClick: ()
     color = if (selected) Tint.InkRaised else MaterialTheme.colorScheme.surfaceContainerHigh,
     contentColor = Tint.OnInk,
     shape = MaterialTheme.shapes.large,
-    border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Tint.Light else MaterialTheme.colorScheme.outlineVariant),
+    border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Tint.OnInk else MaterialTheme.colorScheme.outlineVariant),
     modifier = modifier.semantics { role = Role.RadioButton },
   ) {
     Column(Modifier.padding(12.dp)) {
@@ -230,7 +218,7 @@ private fun PlanCard(plan: ProPlan, saving: Int?, selected: Boolean, onClick: ()
       Text(
         if (saving != null) stringResource(R.string.plan_saving, saving) else stringResource(R.string.plan_cancel),
         style = MaterialTheme.typography.labelMedium,
-        color = if (saving != null) Tint.Marigold else Tint.OnInkSoft,
+        color = if (saving != null) Tint.OnInk else Tint.OnInkSoft,
       )
     }
   }

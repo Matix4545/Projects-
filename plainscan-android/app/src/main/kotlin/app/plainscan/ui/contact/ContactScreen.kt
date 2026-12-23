@@ -133,7 +133,7 @@ fun ContactScreen(
 @Composable
 private fun Reading(modifier: Modifier) {
   Column(modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-    PaperArt()
+    PaperArt(working = true)
     Spacer(Modifier.height(28.dp))
     Text(stringResource(R.string.contact_reading), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
     Text(

@@ -23,11 +23,7 @@ BOLD = FONT_DIR + "archivo_bold.ttf"
 INK = (0x1B, 0x0F, 0x57)
 INK_RAISED = (0x2E, 0x1E, 0x7D)
 LIGHT = (0x3F, 0xE3, 0xFF)
-PINK = (0xFF, 0x7A, 0xB9)
-MARIGOLD = (0xFF, 0xB2, 0x1A)
-GREEN = (0x35, 0xD3, 0x99)
-VIOLET = (0xB8, 0x9B, 0xFF)
-LILAC = (0xE2, 0xDD, 0xFF)
+PAPER = (0xF3, 0xF3, 0xF6)
 WHITE = (255, 255, 255)
 W, H = 1080, 1920
 MARGIN = 72
@@ -102,11 +98,9 @@ def captions(img, color, title, subtitle, pro, top=92):
         # Says plainly which screens need the subscription.
         f = ImageFont.truetype(BOLD, 28)
         text = TEXTS["pro"]
-        w = d.textlength(text, font=f)
-        y += 12
-        smooth_box(img, (MARGIN, y, MARGIN + w + 40, y + 50), 14, INK if color != INK else MARIGOLD)
-        d.text((MARGIN + 20, y + 25), text, font=f, fill=WHITE if color != INK else INK, anchor="lm")
-        y += 50
+        y += 8
+        d.text((MARGIN, y), text, font=f, fill=ink, anchor="la")
+        y += 40
     return y
 
 
@@ -210,7 +204,7 @@ def before_after_frame(color, title, subtitle):
     bx, by = 34, bottom + 70
     ax, ay = W - after.width - 30, H - after.height - 50
     for card, (x, y) in ((before, (bx, by)), (after, (ax, ay))):
-        shadow(canvas, (x + 20, y + 20, x + card.width - 20, y + card.height - 20), 20, blur=24, offset=18, alpha=110)
+        shadow(canvas, (x + 20, y + 20, x + card.width - 20, y + card.height - 20), 20, blur=24, offset=18, alpha=55)
         canvas.alpha_composite(card, (x, y))
     pill(canvas, (bx + 70, by - 4), TEXTS["before"], WHITE, INK)
     pill(canvas, (ax + 30, ay - 20), TEXTS["after"], INK, WHITE, check=True)
@@ -229,13 +223,13 @@ LISTINGS = {
         "pills": ("INE", "Portales", "Excel", "Firma"),
         "frames": [
             ("1-inicio", INK, "Resuelve tu trámite\ndesde el celular", "INE, portales y banco: tus papeles como te los piden", False),
-            ("3-ine", PINK, "Tu INE lista\npara entregar", "Los dos lados a tamaño real, con «Solo para trámite»", True),
-            ("7-portales", MARIGOLD, "El PDF del tamaño\nque pide el portal", "Menos de 2 MB, con el texto legible", True),
-            ("2-excel", GREEN, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
+            ("3-ine", LIGHT, "Tu INE lista\npara entregar", "Los dos lados a tamaño real, con «Solo para trámite»", True),
+            ("7-portales", PAPER, "El PDF del tamaño\nque pide el portal", "Menos de 2 MB, con el texto legible", True),
+            ("2-excel", INK, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
             (None, LIGHT, "Recorta y\nendereza sola", "Quita la mesa y las sombras. Gratis, sin marca de agua", False),
-            ("4-rescatar", LILAC, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
-            ("5-editar", VIOLET, "Tapa tus datos\nantes de mandar", "También marcador, pluma, texto y firma", True),
-            ("6-datos", PINK, "Copia tu CURP,\nRFC y CLABE", "Los encuentra solos en tus documentos", True),
+            ("4-rescatar", PAPER, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
+            ("5-editar", INK, "Tapa tus datos\nantes de mandar", "También marcador, pluma, texto y firma", True),
+            ("6-datos", LIGHT, "Copia tu CURP,\nRFC y CLABE", "Los encuentra solos en tus documentos", True),
         ],
     },
     "latam": {
@@ -247,13 +241,13 @@ LISTINGS = {
         "pills": ("Cédula o DNI", "Portales", "Excel", "Firma"),
         "frames": [
             ("1-inicio", INK, "Resuelve tu trámite\ndesde el celular", "Cédula, portales y banco, como te los piden", False),
-            ("3-ine", PINK, "Cédula o DNI\npara entregar", "Los dos lados a tamaño real, con «Solo para trámite»", True),
-            ("7-portales", MARIGOLD, "El PDF del tamaño\nque pide el portal", "Menos de 2 MB, con el texto legible", True),
-            ("2-excel", GREEN, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
+            ("3-ine", LIGHT, "Cédula o DNI\npara entregar", "Los dos lados a tamaño real, con «Solo para trámite»", True),
+            ("7-portales", PAPER, "El PDF del tamaño\nque pide el portal", "Menos de 2 MB, con el texto legible", True),
+            ("2-excel", INK, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
             (None, LIGHT, "Recorta y\nendereza sola", "Quita la mesa y las sombras. Gratis, sin marca de agua", False),
-            ("4-rescatar", LILAC, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
-            ("5-editar", VIOLET, "Tapa tus datos\nantes de mandar", "También marcador, lápiz, texto y firma", True),
-            ("6-datos", PINK, "Copia tu RUT,\nNIT, RUC o CUIT", "Los encuentra solos en tus documentos", True),
+            ("4-rescatar", PAPER, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
+            ("5-editar", INK, "Tapa tus datos\nantes de mandar", "También marcador, lápiz, texto y firma", True),
+            ("6-datos", LIGHT, "Copia tu RUT,\nNIT, RUC o CUIT", "Los encuentra solos en tus documentos", True),
         ],
     },
     "pt-BR": {
@@ -265,13 +259,13 @@ LISTINGS = {
         "pills": ("RG e CNH", "Portais", "Excel", "Assinar"),
         "frames": [
             ("1-inicio", INK, "Resolva sua papelada\npelo celular", "RG, portais e banco: seus papéis do jeito que pedem", False),
-            ("3-ine", PINK, "RG ou CNH pronto\npara entregar", "Frente e verso em tamanho real, na mesma folha", True),
-            ("7-portales", MARIGOLD, "O PDF no tamanho\nque o portal pede", "Menos de 2 MB, com o texto legível", True),
-            ("2-excel", GREEN, "Seu extrato do\nbanco no Excel", "Do PDF do banco para colunas, e confere se bate", True),
+            ("3-ine", LIGHT, "RG ou CNH pronto\npara entregar", "Frente e verso em tamanho real, na mesma folha", True),
+            ("7-portales", PAPER, "O PDF no tamanho\nque o portal pede", "Menos de 2 MB, com o texto legível", True),
+            ("2-excel", INK, "Seu extrato do\nbanco no Excel", "Do PDF do banco para colunas, e confere se bate", True),
             (None, LIGHT, "Recorta e\nendireita sozinho", "Tira a mesa e as sombras. Grátis, sem marca d’água", False),
-            ("4-rescatar", LILAC, "Recibos velhos,\nlegíveis de novo", "Escurece o que desbotou, sem inventar nada", True),
-            ("5-editar", VIOLET, "Oculte seus dados\nantes de enviar", "Também marcador, caneta, texto e assinatura", True),
-            ("6-datos", PINK, "Copie CPF, CNPJ\ne linha digitável", "Encontra sozinho nos seus documentos", True),
+            ("4-rescatar", PAPER, "Recibos velhos,\nlegíveis de novo", "Escurece o que desbotou, sem inventar nada", True),
+            ("5-editar", INK, "Oculte seus dados\nantes de enviar", "Também marcador, caneta, texto e assinatura", True),
+            ("6-datos", LIGHT, "Copie CPF, CNPJ\ne linha digitável", "Encontra sozinho nos seus documentos", True),
         ],
     },
     "en-US": {
@@ -283,13 +277,13 @@ LISTINGS = {
         "pills": ("ID copies", "Uploads", "Excel", "Sign"),
         "frames": [
             ("1-inicio", INK, "Get paperwork done\nfrom your phone", "IDs, upload forms and bank statements, ready to send", False),
-            ("2-excel", GREEN, "Your bank statement\nin Excel", "From bank PDF to columns, and it checks the math", True),
-            (None, LIGHT, "Crops and\nstraightens itself", "No table, no shadows. Free, with no watermark", False),
-            ("7-portales", MARIGOLD, "PDFs small enough\nto upload", "Under 2 MB, with the text still readable", True),
-            ("3-ine", PINK, "An ID copy,\nready to hand in", "Both sides at real size, marked “For verification only”", True),
-            ("4-rescatar", LILAC, "Old receipts,\nreadable again", "Darkens faded ink without making anything up", True),
-            ("5-editar", VIOLET, "Hide private details\nbefore you send", "Plus marker, pen, text and signature", True),
-            ("6-datos", PINK, "Copy routing\nnumbers and EINs", "It finds them in your documents", True),
+            ("2-excel", LIGHT, "Your bank statement\nin Excel", "From bank PDF to columns, and it checks the math", True),
+            (None, PAPER, "Crops and\nstraightens itself", "No table, no shadows. Free, with no watermark", False),
+            ("7-portales", INK, "PDFs small enough\nto upload", "Under 2 MB, with the text still readable", True),
+            ("3-ine", LIGHT, "An ID copy,\nready to hand in", "Both sides at real size, marked “For verification only”", True),
+            ("4-rescatar", PAPER, "Old receipts,\nreadable again", "Darkens faded ink without making anything up", True),
+            ("5-editar", INK, "Hide private details\nbefore you send", "Plus marker, pen, text and signature", True),
+            ("6-datos", LIGHT, "Copy routing\nnumbers and EINs", "It finds them in your documents", True),
         ],
     },
 }
@@ -309,13 +303,13 @@ def feature_graphic():
     d.text((62, 318), TEXTS["slogan"][0], font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
     d.text((62, 360), TEXTS["slogan"][1], font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
     x = 62
-    for text, color in zip(TEXTS["pills"], (PINK, MARIGOLD, GREEN, VIOLET)):
-        pill(canvas, (x, 400), text, color, INK, size=24)
+    for text in TEXTS["pills"]:
+        pill(canvas, (x, 400), text, INK_RAISED, WHITE, size=24)
         x += d.textlength(text, font=ImageFont.truetype(BOLD, 24)) + 36 + 14
     before = paper_card(os.path.join(SHOTS, "antes.png"), 250, 6)
     after = paper_card(os.path.join(SHOTS, "despues.png"), 290, -4)
     for card, (cx, cy) in ((before, (590, 44)), (after, (690, 128))):
-        shadow(canvas, (cx + 10, cy + 10, cx + card.width - 10, cy + card.height - 10), 14, blur=16, offset=12, alpha=150)
+        shadow(canvas, (cx + 10, cy + 10, cx + card.width - 10, cy + card.height - 10), 14, blur=16, offset=12, alpha=90)
         canvas.alpha_composite(card, (cx, cy))
     pill(canvas, (700, 116), TEXTS["after"], LIGHT, INK, size=24, check=True)
     path = os.path.join(OUT, "grafico-destacado-1024x500.png")

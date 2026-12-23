@@ -4,9 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,7 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -47,21 +48,19 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
@@ -89,6 +88,7 @@ import app.plainscan.data.DocKind
 import app.plainscan.data.ScanDocument
 import app.plainscan.pro.ProFeature
 import app.plainscan.ui.common.BarIcon
+import app.plainscan.ui.common.BottomPanel
 import app.plainscan.ui.common.ConfirmDeleteDialog
 import app.plainscan.ui.common.InkSurface
 import app.plainscan.ui.common.PageImage
@@ -99,10 +99,10 @@ import app.plainscan.ui.common.RenameDialog
 import app.plainscan.ui.common.ScanButton
 import app.plainscan.ui.common.ScanLine
 import app.plainscan.ui.common.SectionTitle
-import app.plainscan.ui.common.color
 import app.plainscan.ui.common.formatDate
 import app.plainscan.ui.common.nameSuggestions
 import app.plainscan.ui.common.pagesLabel
+import app.plainscan.ui.common.pressFeedback
 import app.plainscan.ui.common.sheet
 import app.plainscan.ui.theme.PlainScanTheme
 import app.plainscan.ui.theme.Tint
@@ -186,16 +186,14 @@ fun LibraryScreen(
       }
       when {
         visible == null ->
-          item(key = "loading", span = full) {
-            Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-          }
+          items(4, contentType = { "loading" }) { LoadingCard() }
         documents.isEmpty() -> item(key = "empty", span = full) { EmptyLibrary() }
         else -> {
           if (!searching) {
             item(key = "heading", span = full) {
               Column {
                 SectionTitle(stringResource(R.string.your_documents), Modifier.padding(top = 8.dp))
-                if (present.size > 1) KindFilters(present, active, onChange = { filter = it }, modifier = Modifier.bleed(SIDE).padding(top = 12.dp))
+                if (present.size > 1 && documents.size > FILTERS_FROM) KindFilters(present, active, onChange = { filter = it }, modifier = Modifier.bleed(SIDE).padding(top = 12.dp))
               }
             }
           }
@@ -206,7 +204,6 @@ fun LibraryScreen(
               items(documents, key = { it.id }, contentType = { "document" }) { doc ->
                 DocumentCard(
                   doc = doc,
-                  kind = kinds[doc.id] ?: DocKind.OTHER,
                   snippet = if (pro) doc.snippet(query) else null,
                   onOpen = { onOpen(doc) },
                   onShare = { onShare(doc) },
@@ -249,6 +246,9 @@ fun LibraryScreen(
 private val SIDE = 16.dp
 private val GAP = 12.dp
 private val CARD_WIDTH = 134.dp
+
+/** Up to this many documents fit on one screen, and need no filters. */
+private const val FILTERS_FROM = 4
 
 /** How many documents fit side by side, by the same sum as [GridCells.Adaptive]. */
 private fun columns(width: Dp): Int = ((width - SIDE * 2 + GAP) / (CARD_WIDTH + GAP)).toInt().coerceAtLeast(1)
@@ -293,7 +293,7 @@ private fun HomeBar(pro: Boolean, onSearch: () -> Unit, onSettings: () -> Unit, 
       )
       Spacer(Modifier.weight(1f))
       if (!pro) {
-        Surface(onClick = onPro, color = Color.Transparent, contentColor = Tint.Marigold, shape = RoundedCornerShape(10.dp)) {
+        Surface(onClick = onPro, color = Color.Transparent, contentColor = Tint.OnInk, shape = RoundedCornerShape(10.dp), modifier = Modifier.testTag("get_pro")) {
           Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 44.dp).padding(horizontal = 10.dp)) {
             Icon(painterResource(R.drawable.ic_star), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(5.dp))
@@ -350,13 +350,14 @@ private fun Errands(pro: Boolean, busy: Boolean, onErrand: (Errand) -> Unit, onT
           style = MaterialTheme.typography.displaySmall,
           modifier = Modifier.weight(1f).padding(bottom = 10.dp).semantics { heading() },
         )
-        TextButton(onClick = onTools, colors = ButtonDefaults.textButtonColors(contentColor = Tint.Light)) {
+        TextButton(onClick = onTools, colors = ButtonDefaults.textButtonColors(contentColor = Tint.OnInk)) {
           Text(stringResource(R.string.see_all_tools))
         }
       }
-      Column(Modifier.padding(start = SIDE, end = SIDE, top = 6.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      // The drawings have a margin of their own: this lines them up with the question.
+      Column(Modifier.padding(start = SIDE - 11.dp, end = SIDE - 8.dp, top = 2.dp, bottom = 14.dp)) {
         for (pair in Errand.entries.chunked(2)) {
-          Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+          Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             for (errand in pair) {
               ErrandTile(errand, showPro = !pro, onClick = { onErrand(errand) }, modifier = Modifier.weight(1f).fillMaxHeight())
             }
@@ -370,13 +371,21 @@ private fun Errands(pro: Boolean, busy: Boolean, onErrand: (Errand) -> Unit, onT
 
 @Composable
 private fun ErrandTile(errand: Errand, showPro: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-  Surface(onClick = onClick, color = Tint.InkRaised, contentColor = Tint.OnInk, shape = RoundedCornerShape(16.dp), modifier = modifier.testTag(errand.tag)) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 82.dp).padding(start = 12.dp, end = 10.dp)) {
-      Image(painterResource(errand.art), contentDescription = null, modifier = Modifier.size(46.dp))
-      Spacer(Modifier.width(10.dp))
-      Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+  val touch = remember { MutableInteractionSource() }
+  Surface(
+    onClick = onClick,
+    color = Color.Transparent,
+    contentColor = Tint.OnInk,
+    shape = RoundedCornerShape(16.dp),
+    interactionSource = touch,
+    modifier = modifier.pressFeedback(touch).testTag(errand.tag),
+  ) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 76.dp).padding(horizontal = 8.dp)) {
+      Image(painterResource(errand.art), contentDescription = null, modifier = Modifier.size(48.dp))
+      Spacer(Modifier.width(12.dp))
+      Column(Modifier.padding(vertical = 10.dp)) {
         Text(stringResource(errand.title), style = MaterialTheme.typography.titleSmall, maxLines = 3)
-        if (showPro) ProTag()
+        if (showPro) ProTag(Modifier.padding(top = 2.dp))
       }
     }
   }
@@ -387,7 +396,7 @@ private fun KindFilters(kinds: List<DocKind>, selected: DocKind?, onChange: (Doc
   Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = SIDE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Pill(stringResource(R.string.kind_all), selected = selected == null, onClick = { onChange(null) })
     for (kind in kinds) {
-      Pill(stringResource(kind.label), selected = kind == selected, onClick = { onChange(kind) }, dot = kind.color())
+      Pill(stringResource(kind.label), selected = kind == selected, onClick = { onChange(kind) })
     }
   }
 }
@@ -395,7 +404,6 @@ private fun KindFilters(kinds: List<DocKind>, selected: DocKind?, onChange: (Doc
 @Composable
 private fun DocumentCard(
   doc: ScanDocument,
-  kind: DocKind,
   snippet: String?,
   onOpen: () -> Unit,
   onShare: () -> Unit,
@@ -404,11 +412,12 @@ private fun DocumentCard(
   modifier: Modifier = Modifier,
 ) {
   var menuOpen by remember { mutableStateOf(false) }
-  Box(modifier) {
+  val touch = remember { MutableInteractionSource() }
+  Box(modifier.pressFeedback(touch)) {
     Column(
-      Modifier.sheet(kind.color())
+      Modifier.sheet()
         .background(MaterialTheme.colorScheme.surfaceContainerLow)
-        .combinedClickable(onClick = onOpen, onLongClick = { menuOpen = true }, onLongClickLabel = stringResource(R.string.more))
+        .combinedClickable(touch, LocalIndication.current, onClick = onOpen, onLongClick = { menuOpen = true }, onLongClickLabel = stringResource(R.string.more))
     ) {
       PageImage(
         file = doc.firstPage,
@@ -477,23 +486,28 @@ private fun DocumentCard(
   }
 }
 
+/** What a [DocumentCard] looks like until the documents are read. */
+@Composable
+private fun LoadingCard() {
+  val grey = MaterialTheme.colorScheme.surfaceContainerHighest
+  Column(Modifier.sheet().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+    Spacer(Modifier.fillMaxWidth().aspectRatio(1.22f))
+    Column(Modifier.padding(horizontal = 12.dp).padding(top = 14.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Box(Modifier.fillMaxWidth(0.8f).height(12.dp).background(grey, RoundedCornerShape(6.dp)))
+      Box(Modifier.fillMaxWidth(0.5f).height(10.dp).background(grey, RoundedCornerShape(5.dp)))
+    }
+  }
+}
+
 @Composable
 private fun ScanDock(saving: Boolean, onScan: () -> Unit) {
-  val page = MaterialTheme.colorScheme.background
-  Column(
-    horizontalAlignment = Alignment.CenterHorizontally,
-    modifier =
-      Modifier.fillMaxWidth()
-        .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.35f to page.copy(alpha = 0.92f), 1f to page))
-        .navigationBarsPadding()
-        .padding(start = SIDE, end = SIDE, top = 26.dp, bottom = 14.dp),
-  ) {
+  BottomPanel {
     if (saving) {
       Text(
         stringResource(R.string.saving_scan),
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(bottom = 10.dp),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
       )
     }
     ScanButton(onClick = onScan, modifier = Modifier.fillMaxWidth().testTag("scan"))
@@ -531,16 +545,13 @@ private fun EmptyLibrary() {
       textAlign = TextAlign.Center,
       modifier = Modifier.padding(horizontal = 20.dp),
     )
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-      Icon(
-        painterResource(R.drawable.ic_lock),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.tertiary,
-        modifier = Modifier.size(18.dp),
-      )
-      Spacer(Modifier.width(8.dp))
-      Text(stringResource(R.string.tagline), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
-    }
+    Text(
+      stringResource(R.string.tagline),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+    )
   }
 }
 

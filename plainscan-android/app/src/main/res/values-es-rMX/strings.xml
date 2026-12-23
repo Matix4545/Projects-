@@ -3,10 +3,10 @@
 <resources>
     <string name="errand_id_card">INE lista para entregar</string>
     <string name="id_card_tool">INE o identificación</string>
-    <string name="id_card_tool_body">Escanea frente y vuelta: quedan juntos en una hoja tamaño carta, al tamaño real de la credencial.</string>
+    <string name="id_card_tool_body">Frente y vuelta en una hoja, a tamaño real.</string>
     <string name="size_portal">Portal SAT / IMSS</string>
     <string name="size_portal_short">SAT / IMSS</string>
-    <string name="portal_source_body">Queda en menos de 2 MB, el límite de muchos portales, como los del SAT y el IMSS. Escanea la hoja o elige un PDF que pesa de más.</string>
+    <string name="portal_source_body">Queda en menos de 2 MB, el límite de muchos portales, como los del SAT y el IMSS.</string>
     <string name="kind_tax">SAT</string>
     <string name="pro_card_free">Estados de cuenta a Excel, INE, firma, Word y más.</string>
     <string name="pro_id_card">INE y pasaporte</string>

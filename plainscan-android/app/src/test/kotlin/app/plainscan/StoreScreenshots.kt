@@ -14,6 +14,7 @@ import app.plainscan.data.Paper
 import app.plainscan.statement.storeStatement
 import app.plainscan.statement.ScriptedReader
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
@@ -242,6 +243,11 @@ class StoreScreenshots {
   @Config(qualifiers = "es-rCO-w411dp-h891dp-xxhdpi")
   fun latinAmerica() = capture(AppLanguage.SPANISH)
 
+  /** Not for the listing, only to look at. */
+  @Test
+  @Config(qualifiers = "es-rMX-w411dp-h891dp-night-xxhdpi")
+  fun dark() = capture(AppLanguage.SPANISH)
+
   @Test fun portuguese() = capture(AppLanguage.PORTUGUESE)
 
   @Test fun english() = capture(AppLanguage.ENGLISH)
@@ -249,15 +255,17 @@ class StoreScreenshots {
   private fun capture(language: AppLanguage) {
     assumeTrue("set -PscreenshotsDir to save screenshots", root != null)
     val mexico = AppLanguage.country == "MX"
+    val night = rule.activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     val folder =
-      File(root, when (language) { AppLanguage.SPANISH -> if (mexico) "es" else "latam"; AppLanguage.PORTUGUESE -> "pt"; AppLanguage.ENGLISH -> "en" })
+      File(root, when (language) { AppLanguage.SPANISH -> if (mexico) (if (night) "noche" else "es") else "latam"; AppLanguage.PORTUGUESE -> "pt"; AppLanguage.ENGLISH -> "en" })
     folder.mkdirs()
     dir = folder
     sample = if (language == AppLanguage.SPANISH && !mexico) latinAmerica else samples.getValue(language)
     flow.container.settings.update { it.copy(language = language) }
     // Most phones in Latin America have WhatsApp, so its button shows. In the United States fewer do.
     if (language != AppLanguage.ENGLISH) installWhatsApp()
-    rule.waitForIdle()
+    waitForText(str(R.string.empty_title))
+    shoot("x-vacio")
     val statement = storeStatement(language, mexico)
     val store = rule.activity.container.store
     val (tax, ticket, contract, bill, account) = sample.names
@@ -385,7 +393,7 @@ class StoreScreenshots {
     shoot("x-herramientas")
     back()
     rule.onNodeWithContentDescription(str(R.string.settings)).performClick()
-    waitForText("Português")
+    waitForText(str(R.string.settings_language))
     shoot("x-ajustes")
     back()
     val card = storeCard(language)
@@ -403,7 +411,7 @@ class StoreScreenshots {
     flow.app.pro.active = false
     waitForText(title(id))
     shoot("x-inicio-gratis")
-    rule.onNodeWithText("Pro").performClick()
+    rule.onNodeWithTag("get_pro").performClick()
     waitForText(str(R.string.pro_restore_purchase))
     shoot("x-pro")
 

@@ -138,7 +138,7 @@ fun EnhanceScreen(
         }
         Surface(
           color = Tint.Ink,
-          contentColor = if (comparing) Tint.Marigold else Tint.OnInk,
+          contentColor = Tint.OnInk,
           shape = MaterialTheme.shapes.small,
           modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
         ) {

@@ -10,7 +10,7 @@
     <string name="close_search">Close search</string>
     <string name="settings">Settings</string>
     <string name="empty_title">No scans yet</string>
-    <string name="empty_body">Tap Scan and point the camera at a page. EscaneaYA finds the edges, straightens it and cleans it up. Keep going with more pages: they are saved in order in a single document.</string>
+    <string name="empty_body">Tap Scan and point the camera at a page.</string>
     <string name="no_results">Nothing matches “%1$s”</string>
     <string name="saving_scan">Saving scan…</string>
     <string name="doc_summary">%1$s · %2$s · %3$s</string>
@@ -54,15 +54,15 @@
 
     <string name="settings_scanning">Scanning</string>
     <string name="setting_gallery">Import from the gallery</string>
-    <string name="setting_gallery_body">Lets you turn photos you already took into scans.</string>
+    <string name="setting_gallery_body">Turns photos you already took into scans.</string>
     <string name="setting_share_after">Share when a scan is done</string>
-    <string name="setting_share_after_body">Opens the share menu as soon as the scan is saved.</string>
+    <string name="setting_share_after_body">Opens the share menu once it is saved.</string>
     <string name="setting_auto_crop">Crop and straighten automatically</string>
-    <string name="setting_auto_crop_body">Finds the corners of the page, cuts away what is around it and squares it up. You can move the corners of any page with Crop.</string>
+    <string name="setting_auto_crop_body">Finds the sheet and squares it up.</string>
     <string name="setting_auto_enhance">Enhance scans automatically</string>
-    <string name="setting_auto_enhance_body">White background, crisp text and no dark edges. You can go back to the original photo on any page.</string>
+    <string name="setting_auto_enhance_body">White background and crisp text.</string>
     <string name="setting_ocr">Make text searchable</string>
-    <string name="setting_ocr_body">Reads the words in every scan, on your phone, so you can search and copy them.</string>
+    <string name="setting_ocr_body">To search and copy the words in your scans.</string>
     <string name="setting_paper">Page size</string>
     <string name="paper_fit">Same as scan</string>
     <string name="paper_a4">A4</string>
@@ -92,7 +92,7 @@
     <string name="scanner_problem_detail">Details: %1$s</string>
     <string name="try_again">Try again</string>
     <string name="take_photo">Take a photo</string>
-    <string name="take_photo_body">Use the camera app for a quick photo of one page. EscaneaYA crops and straightens it when it’s saved.</string>
+    <string name="take_photo_body">One page, with the camera app.</string>
     <string name="pick_pictures">Choose pictures</string>
     <string name="no_camera_app">No camera app was found.</string>
 
@@ -100,9 +100,9 @@
     <string name="tools">Tools</string>
     <string name="tools_scan">Scan</string>
     <string name="batch_scan">Batch scan</string>
-    <string name="batch_scan_body">Scan page after page in one go. They are saved in order in a single PDF.</string>
+    <string name="batch_scan_body">Many pages in a single PDF.</string>
     <string name="split_scan">One document per page</string>
-    <string name="split_scan_body">For a pile of receipts or cards: each page you scan is saved as its own document.</string>
+    <string name="split_scan_body">Each page is saved as its own document.</string>
     <plurals name="saved_documents">
         <item quantity="one">%d document saved</item>
         <item quantity="other">%d documents saved</item>
@@ -110,7 +110,7 @@
 
     <!-- ID card -->
     <string name="id_card_tool">ID or driver’s license</string>
-    <string name="id_card_tool_body">Scan the front and the back: they go together on one page, at the card’s real size.</string>
+    <string name="id_card_tool_body">Both sides on one page, at real size.</string>
     <string name="tools_documents">Documents</string>
     <string name="watermark">“For verification only” mark</string>
     <string name="watermark_default">FOR VERIFICATION ONLY</string>
@@ -137,7 +137,6 @@
 
     <!-- Data found in the text -->
     <string name="found_data">Details found</string>
-    <string name="found_data_hint">Tap one to copy it.</string>
     <string name="data_curp" translatable="false">CURP</string>
     <string name="data_rfc" translatable="false">RFC</string>
     <string name="data_clabe" translatable="false">CLABE</string>
@@ -166,10 +165,10 @@
 
     <!-- More settings -->
     <string name="setting_scan_on_start">Open the scanner at start</string>
-    <string name="setting_scan_on_start_body">Skips the home page: opening the app starts a scan.</string>
+    <string name="setting_scan_on_start_body">Skips the home page.</string>
     <string name="settings_sharing">Sharing</string>
     <string name="setting_export_size">Size of shared PDFs</string>
-    <string name="setting_export_size_body">You can also change it in each document, right above the send button.</string>
+    <string name="setting_export_size_body">You can change it in each document.</string>
     <string name="size_original_setting">Full quality, not compressed</string>
 
     <!-- Cropping a page -->
@@ -201,7 +200,7 @@
     <string name="strength_soft">Soft</string>
     <string name="strength_normal">Normal</string>
     <string name="strength_strong">Strong</string>
-    <string name="enhance_tip">For old, faded or blurry receipts: B&amp;W and Strong. It only lightens and darkens what is already in the photo; it never makes up letters or numbers.</string>
+    <string name="enhance_tip">For old receipts, try B&amp;W and Strong. It never makes up letters or numbers.</string>
     <string name="enhance_hold_hint">Press and hold to see the original photo</string>
     <string name="enhance_showing_before">Original photo</string>
     <string name="enhance_before">Original photo of the page</string>
@@ -215,7 +214,7 @@
     <string name="errand_restore">Rescue a receipt</string>
     <string name="errand_portal">PDF for upload forms</string>
     <string name="portal_source">A PDF to upload</string>
-    <string name="portal_source_body">It comes out under 2 MB, a limit many government, school and job sites set. Scan the paper, or pick a PDF that is too heavy.</string>
+    <string name="portal_source_body">It comes out under 2 MB, a limit many government, school and job sites set.</string>
     <string name="portal_scan">Scan pages</string>
     <string name="portal_pick">Pick a PDF or photos</string>
     <string name="your_documents">Your documents</string>
@@ -244,11 +243,11 @@
     <!-- More tools -->
     <string name="tools_files">Files</string>
     <string name="passport_tool">Passport</string>
-    <string name="passport_tool_body">The page with your details, at real size on a sheet ready to print.</string>
+    <string name="passport_tool_body">The page with your details, ready to print.</string>
     <string name="statement_tool">Bank statement to Excel</string>
-    <string name="statement_tool_body">Scan it or choose the bank’s PDF: date, description, debit, credit and balance in columns.</string>
+    <string name="statement_tool_body">Transactions in columns, with totals.</string>
     <string name="contact_tool">Business card</string>
-    <string name="contact_tool_body">Scan it and save the person to your contacts: name, company, phones and email.</string>
+    <string name="contact_tool_body">Save the person to your contacts.</string>
     <string name="contact_source_body">Scan the front and, if there is something on the back, the back too. Or choose the photo someone sent you.</string>
     <string name="contact_scan">Scan the card</string>
     <string name="contact_pick">Choose a photo</string>
@@ -277,11 +276,11 @@
     <string name="contact_banner">This is a business card</string>
     <string name="contact_banner_body">Save the person to your contacts.</string>
     <string name="restore_tool">Rescue a faded receipt</string>
-    <string name="restore_tool_body">Darkens faded ink and cleans the background of old receipts and papers.</string>
+    <string name="restore_tool_body">Darkens faded ink and cleans the paper.</string>
     <string name="import_tool">Import PDF or photos</string>
-    <string name="import_tool_body">Bring files from your phone, WhatsApp or Drive and put them together in one document.</string>
+    <string name="import_tool_body">Files from your phone, WhatsApp or Drive.</string>
     <string name="merge_tool">Merge documents</string>
-    <string name="merge_tool_body">Build a file for an application: several documents in one PDF, in the order you want.</string>
+    <string name="merge_tool_body">Several documents in one PDF.</string>
     <string name="no_files_app">No app for choosing files was found.</string>
     <string name="error_import">I couldn’t read that file. Check that it opens properly and that it is a PDF or a photo.</string>
     <string name="error_locked_pdf">That PDF has a password. Open it with the password, save it or print it as a PDF without one, and try again.</string>
@@ -298,7 +297,7 @@
     <!-- Bank statement -->
     <string name="statement_title">Bank statement to Excel</string>
     <string name="statement_source">Your bank statement</string>
-    <string name="statement_source_body">The PDF your bank sends reads better than a photo. If you only have it on paper, scan every sheet. It reads statements in English, Spanish and Portuguese.</string>
+    <string name="statement_source_body">The PDF your bank sends reads better than a photo. If you only have it on paper, scan every sheet.</string>
     <string name="statement_pick">Choose PDF or photos</string>
     <string name="statement_scan">Scan the sheets</string>
     <string name="statement_preparing">Getting ready…</string>
@@ -370,14 +369,14 @@
     <!-- Lock -->
     <string name="settings_security">Security</string>
     <string name="setting_lock">App lock</string>
-    <string name="setting_lock_body">Asks for your fingerprint, face or phone PIN to open EscaneaYA.</string>
+    <string name="setting_lock_body">With your fingerprint, face or PIN.</string>
     <string name="lock_needs_pin">First set a PIN, pattern or fingerprint on your phone, in the Android settings.</string>
     <string name="locked_title">EscaneaYA is locked</string>
     <string name="locked_body">Use your fingerprint, face or PIN to see your documents.</string>
     <string name="unlock">Open</string>
 
     <!-- EscaneaYA Pro -->
-    <string name="pro_tag" translatable="false">PRO</string>
+    <string name="pro_tag" translatable="false">Pro</string>
     <string name="pro_name" translatable="false">EscaneaYA Pro</string>
     <string name="get_pro" translatable="false">Pro</string>
     <string name="see_pro">See EscaneaYA Pro</string>
@@ -387,7 +386,6 @@
     <string name="pro_also">Also included</string>
     <string name="pro_free_note">Scanning and sending your PDF is still free: no watermark, no ads and no page limit.</string>
     <string name="pro_no_ads">No ads</string>
-    <string name="pro_no_ads_body">You don’t see a single one, anywhere in the app.</string>
     <string name="pro_statement">Bank statements to Excel</string>
     <string name="pro_statement_body">Scan or import the bank’s PDF. Transactions come out in columns, with totals and a check that everything adds up.</string>
     <string name="pro_id_card">ID, license and passport</string>

@@ -1,12 +1,15 @@
 package app.plainscan.ui.document
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -48,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -71,19 +76,18 @@ import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.PageImage
 import app.plainscan.ui.common.Pill
-import app.plainscan.ui.common.ProMark
 import app.plainscan.ui.common.ProTag
 import app.plainscan.ui.common.RenameDialog
 import app.plainscan.ui.common.SheetShape
 import app.plainscan.ui.common.SideButton
-import app.plainscan.ui.common.color
+import app.plainscan.ui.common.TableTool
 import app.plainscan.ui.common.documentSummary
 import app.plainscan.ui.common.formatSize
 import app.plainscan.ui.common.nameSuggestions
+import app.plainscan.ui.common.pressFeedback
 import app.plainscan.ui.common.sheet
 import app.plainscan.ui.library.sampleDocuments
 import app.plainscan.ui.theme.PlainScanTheme
-import app.plainscan.ui.theme.accents
 
 @Composable
 fun DocumentScreen(
@@ -183,13 +187,14 @@ fun DocumentScreen(
     ) {
       item(key = "actions", span = { GridItemSpan(maxLineSpan) }) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-          Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Action(R.drawable.ic_download, R.string.save, enabled = !busy, onClick = onSave)
-            Action(R.drawable.ic_text, R.string.text, pro = !pro, onClick = onText)
-            Action(R.drawable.ic_excel, R.string.excel, pro = !pro, onClick = onStatement)
-            Action(R.drawable.ic_word, R.string.word, pro = !pro, enabled = !busy, onClick = onShareWord)
-            Action(R.drawable.ic_image, R.string.jpg, pro = !pro, enabled = !busy, onClick = onShareImages)
-            Action(R.drawable.ic_print, R.string.print, enabled = !busy, onClick = onPrint)
+          FlowRow(Modifier.fillMaxWidth()) {
+            val one = Modifier.weight(1f)
+            Action(R.drawable.ic_download, R.string.save, onSave, one, enabled = !busy)
+            Action(R.drawable.ic_text, R.string.text, onText, one, pro = !pro)
+            Action(R.drawable.ic_excel, R.string.excel, onStatement, one, pro = !pro)
+            Action(R.drawable.ic_word, R.string.word, onShareWord, one, pro = !pro, enabled = !busy)
+            Action(R.drawable.ic_image, R.string.jpg, onShareImages, one, pro = !pro, enabled = !busy)
+            Action(R.drawable.ic_print, R.string.print, onPrint, one, enabled = !busy)
           }
           if (kind == DocKind.BANK) {
             Suggestion(R.drawable.ic_bank, R.string.statement_banner, R.string.statement_banner_body, onStatement)
@@ -199,7 +204,7 @@ fun DocumentScreen(
         }
       }
       itemsIndexed(doc.pages, key = { _, page -> page }) { index, page ->
-        PageTile(doc, page, index + 1, kind, onClick = { onOpenPage(index) }, modifier = Modifier.animateItem())
+        PageTile(doc, page, index + 1, onClick = { onOpenPage(index) }, modifier = Modifier.animateItem())
       }
       item(key = "add") { AddPageTile(onClick = onAddPages) }
     }
@@ -220,23 +225,8 @@ fun DocumentScreen(
 
 /** One thing to do with the whole document, always in sight instead of inside a menu. */
 @Composable
-private fun Action(icon: Int, label: Int, onClick: () -> Unit, pro: Boolean = false, enabled: Boolean = true) {
-  Surface(
-    onClick = onClick,
-    enabled = enabled,
-    shape = MaterialTheme.shapes.medium,
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    modifier = Modifier.width(78.dp),
-  ) {
-    Box {
-      Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(top = 15.dp, bottom = 11.dp)) {
-        Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, maxLines = 1, modifier = Modifier.padding(top = 7.dp))
-      }
-      if (pro) ProMark(Modifier.align(Alignment.TopEnd).padding(5.dp))
-    }
-  }
+private fun Action(icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, pro: Boolean = false, enabled: Boolean = true) {
+  TableTool(icon, stringResource(label), onClick, modifier.widthIn(min = 52.dp), enabled = enabled, pro = pro)
 }
 
 /** Whether [doc] is somebody's card, scanned as one or not. */
@@ -248,15 +238,21 @@ private fun isBusinessCard(doc: ScanDocument): Boolean =
 /** The one thing worth doing with this document, knowing what it is. */
 @Composable
 private fun Suggestion(icon: Int, title: Int, body: Int, onClick: () -> Unit) {
-  val colors = MaterialTheme.accents
-  Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = colors.goodContainer, contentColor = colors.onContainer) {
+  val touch = remember { MutableInteractionSource() }
+  Surface(
+    onClick = onClick,
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    interactionSource = touch,
+    modifier = Modifier.pressFeedback(touch),
+  ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-      Icon(painterResource(icon), contentDescription = null, tint = colors.good, modifier = Modifier.size(28.dp))
+      Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(26.dp))
       Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
         Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-        Text(stringResource(body), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
-      Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.good)
+      Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
 }
@@ -365,14 +361,17 @@ private fun MenuItem(label: Int, icon: Int, onClick: () -> Unit) {
 private const val PAGE_ASPECT = 0.77f
 
 @Composable
-private fun PageTile(doc: ScanDocument, page: String, number: Int, kind: DocKind, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PageTile(doc: ScanDocument, page: String, number: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  val touch = remember { MutableInteractionSource() }
   Box(
     modifier
+      .pressFeedback(touch)
       .fillMaxWidth()
       .aspectRatio(PAGE_ASPECT)
-      .sheet(kind.color())
-      .background(MaterialTheme.colorScheme.surfaceContainerLow)
-      .clickable(onClick = onClick)
+      .sheet()
+      // Paper stays white in the dark, also around a page of another shape.
+      .background(Color.White)
+      .clickable(touch, LocalIndication.current, onClick = onClick)
   ) {
     PageImage(
       file = doc.pageFile(page),
@@ -381,16 +380,19 @@ private fun PageTile(doc: ScanDocument, page: String, number: Int, kind: DocKind
       contentScale = ContentScale.Fit,
       modifier = Modifier.fillMaxSize(),
     )
-    Text(
-      number.toString(),
-      style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.inverseOnSurface,
-      modifier =
-        Modifier.align(Alignment.BottomStart)
-          .padding(8.dp)
-          .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(7.dp))
-          .padding(horizontal = 8.dp, vertical = 2.dp),
-    )
+    // One page needs no number.
+    if (doc.pageCount > 1) {
+      Text(
+        number.toString(),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.inverseOnSurface,
+        modifier =
+          Modifier.align(Alignment.BottomStart)
+            .padding(8.dp)
+            .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(7.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+      )
+    }
   }
 }
 

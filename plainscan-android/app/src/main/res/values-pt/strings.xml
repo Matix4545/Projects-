@@ -9,7 +9,7 @@
     <string name="close_search">Fechar busca</string>
     <string name="settings">Configurações</string>
     <string name="empty_title">Nenhum documento ainda</string>
-    <string name="empty_body">Toque em Escanear e aponte a câmera para uma folha. O EscaneaYA encontra as bordas, endireita e limpa a página. Continue com mais páginas: elas são salvas em ordem em um só documento.</string>
+    <string name="empty_body">Toque em Escanear e aponte a câmera para uma folha.</string>
     <string name="no_results">Nada encontrado para “%1$s”</string>
     <string name="saving_scan">Salvando…</string>
     <string name="doc_summary">%1$s · %2$s · %3$s</string>
@@ -54,15 +54,15 @@
 
     <string name="settings_scanning">Digitalização</string>
     <string name="setting_gallery">Importar da galeria</string>
-    <string name="setting_gallery_body">Permite transformar em documento as fotos que você já tirou.</string>
+    <string name="setting_gallery_body">Transforma em documento fotos que você já tirou.</string>
     <string name="setting_share_after">Compartilhar ao terminar</string>
-    <string name="setting_share_after_body">Abre o menu de compartilhar assim que o documento é salvo.</string>
+    <string name="setting_share_after_body">Abre o menu de compartilhar ao salvar.</string>
     <string name="setting_auto_crop">Recortar e endireitar automaticamente</string>
-    <string name="setting_auto_crop_body">Encontra os cantos da folha, tira o que sobra em volta e deixa a página reta. Em Recortar você ajusta os cantos de qualquer página.</string>
+    <string name="setting_auto_crop_body">Encontra a folha e deixa a página reta.</string>
     <string name="setting_auto_enhance">Melhorar automaticamente</string>
-    <string name="setting_auto_enhance_body">Fundo branco, texto nítido e sem bordas escuras. Em cada página você pode voltar à foto original.</string>
+    <string name="setting_auto_enhance_body">Fundo branco e texto nítido.</string>
     <string name="setting_ocr">Tornar o texto pesquisável</string>
-    <string name="setting_ocr_body">Lê as palavras de cada página, no seu celular, para você buscar e copiar.</string>
+    <string name="setting_ocr_body">Para buscar e copiar o que está nas páginas.</string>
     <string name="setting_paper">Tamanho da página</string>
     <string name="paper_fit">Igual à folha</string>
     <string name="paper_a4">A4</string>
@@ -92,7 +92,7 @@
     <string name="scanner_problem_detail">Detalhes: %1$s</string>
     <string name="try_again">Tentar de novo</string>
     <string name="take_photo">Tirar uma foto</string>
-    <string name="take_photo_body">Use o app de câmera para uma foto rápida de uma página. O EscaneaYA recorta e endireita ao salvar.</string>
+    <string name="take_photo_body">Uma página, com o app de câmera.</string>
     <string name="pick_pictures">Escolher imagens</string>
     <string name="no_camera_app">Nenhum app de câmera foi encontrado.</string>
 
@@ -100,9 +100,9 @@
     <string name="tools">Ferramentas</string>
     <string name="tools_scan">Escanear</string>
     <string name="batch_scan">Várias páginas</string>
-    <string name="batch_scan_body">Escaneie uma página atrás da outra. Elas são salvas em ordem em um só PDF.</string>
+    <string name="batch_scan_body">Várias páginas em um só PDF.</string>
     <string name="split_scan">Um documento por página</string>
-    <string name="split_scan_body">Para uma pilha de recibos ou cartões: cada página vira um documento separado.</string>
+    <string name="split_scan_body">Cada página é salva como um documento separado.</string>
     <plurals name="saved_documents">
         <item quantity="one">%d documento salvo</item>
         <item quantity="many">%d documentos salvos</item>
@@ -111,7 +111,7 @@
 
     <!-- Identidade -->
     <string name="id_card_tool">RG, CNH ou CIN</string>
-    <string name="id_card_tool_body">Escaneie frente e verso: ficam juntos em uma folha A4, no tamanho real do documento.</string>
+    <string name="id_card_tool_body">Frente e verso em uma folha, em tamanho real.</string>
     <string name="tools_documents">Documentos</string>
     <string name="watermark">Marca “Somente para cadastro”</string>
     <string name="watermark_default">SOMENTE PARA CADASTRO</string>
@@ -138,7 +138,6 @@
 
     <!-- Dados encontrados no texto -->
     <string name="found_data">Dados encontrados</string>
-    <string name="found_data_hint">Toque em um dado para copiar.</string>
     <string name="data_clave_elector">Chave de eleitor</string>
     <string name="copied_value">%1$s copiado</string>
 
@@ -163,10 +162,10 @@
 
     <!-- Mais configurações -->
     <string name="setting_scan_on_start">Abrir o scanner ao iniciar</string>
-    <string name="setting_scan_on_start_body">Pula a página inicial: ao abrir o app, já começa a escanear.</string>
+    <string name="setting_scan_on_start_body">Pula a página inicial.</string>
     <string name="settings_sharing">Compartilhar</string>
     <string name="setting_export_size">Tamanho do PDF ao compartilhar</string>
-    <string name="setting_export_size_body">Você também pode mudar em cada documento, logo acima do botão de enviar.</string>
+    <string name="setting_export_size_body">Você pode mudar em cada documento.</string>
     <string name="size_original_setting">Qualidade total, sem comprimir</string>
 
     <!-- Recortar página -->
@@ -198,7 +197,7 @@
     <string name="strength_soft">Suave</string>
     <string name="strength_normal">Normal</string>
     <string name="strength_strong">Forte</string>
-    <string name="enhance_tip">Para recibos velhos, desbotados ou borrados: P&amp;B e Forte. Só clareia e escurece o que já está na foto; nunca inventa letras nem números.</string>
+    <string name="enhance_tip">Para recibos velhos, teste P&amp;B e Forte. Nunca inventa letras nem números.</string>
     <string name="enhance_hold_hint">Mantenha pressionado para ver a foto original</string>
     <string name="enhance_showing_before">Foto original</string>
     <string name="enhance_before">Foto original da página</string>
@@ -212,7 +211,7 @@
     <string name="errand_restore">Recuperar recibo</string>
     <string name="errand_portal">PDF para portais</string>
     <string name="portal_source">PDF para enviar a um portal</string>
-    <string name="portal_source_body">Fica com menos de 2 MB, para passar nos portais do governo, da escola ou da vaga de emprego. Escaneie a folha ou escolha um PDF pesado demais.</string>
+    <string name="portal_source_body">Fica com menos de 2 MB, para passar nos portais do governo, da escola ou da vaga de emprego.</string>
     <string name="portal_scan">Escanear folhas</string>
     <string name="portal_pick">Escolher PDF ou fotos</string>
     <string name="your_documents">Seus documentos</string>
@@ -238,11 +237,11 @@
     <!-- Mais ferramentas -->
     <string name="tools_files">Arquivos</string>
     <string name="passport_tool">Passaporte</string>
-    <string name="passport_tool_body">A página com seus dados, em tamanho real, em uma folha pronta para imprimir.</string>
+    <string name="passport_tool_body">A página com seus dados, pronta para imprimir.</string>
     <string name="statement_tool">Extrato bancário para Excel</string>
-    <string name="statement_tool_body">Escaneie ou escolha o PDF do banco: data, descrição, débito, crédito e saldo em colunas.</string>
+    <string name="statement_tool_body">Lançamentos em colunas, com totais.</string>
     <string name="contact_tool">Cartão de visita</string>
-    <string name="contact_tool_body">Escaneie e salve a pessoa nos seus contatos: nome, empresa, telefones e e-mail.</string>
+    <string name="contact_tool_body">Salve a pessoa nos seus contatos.</string>
     <string name="contact_source_body">Escaneie a frente e, se tiver dados atrás, o verso também. Ou escolha a foto que enviaram para você.</string>
     <string name="contact_scan">Escanear o cartão</string>
     <string name="contact_pick">Escolher uma foto</string>
@@ -270,11 +269,11 @@
     <string name="contact_banner">É um cartão de visita</string>
     <string name="contact_banner_body">Salve a pessoa nos seus contatos.</string>
     <string name="restore_tool">Recuperar recibo apagado</string>
-    <string name="restore_tool_body">Escurece a tinta desbotada e limpa o fundo de cupons e papéis velhos.</string>
+    <string name="restore_tool_body">Escurece a tinta desbotada e limpa o papel.</string>
     <string name="import_tool">Importar PDF ou fotos</string>
-    <string name="import_tool_body">Traga arquivos do celular, do WhatsApp ou do Drive e junte tudo em um documento.</string>
+    <string name="import_tool_body">Arquivos do celular, do WhatsApp ou do Drive.</string>
     <string name="merge_tool">Juntar documentos</string>
-    <string name="merge_tool_body">Junte vários documentos em um só PDF, na ordem que você quiser.</string>
+    <string name="merge_tool_body">Vários documentos em um só PDF.</string>
     <string name="no_files_app">Nenhum app para escolher arquivos foi encontrado.</string>
     <string name="error_import">Não consegui ler esse arquivo. Verifique se ele abre bem e se é um PDF ou uma foto.</string>
     <string name="error_locked_pdf">Esse PDF tem senha. Abra com a senha, salve ou imprima como PDF sem ela e tente de novo.</string>
@@ -292,7 +291,7 @@
     <!-- Extrato -->
     <string name="statement_title">Extrato para Excel</string>
     <string name="statement_source">Seu extrato bancário</string>
-    <string name="statement_source_body">O PDF que o banco envia é lido melhor que uma foto. Se você só tem em papel, escaneie todas as folhas. Lê extratos em português, espanhol e inglês.</string>
+    <string name="statement_source_body">O PDF que o banco envia é lido melhor que uma foto. Se você só tem em papel, escaneie todas as folhas.</string>
     <string name="statement_pick">Escolher PDF ou fotos</string>
     <string name="statement_scan">Escanear as folhas</string>
     <string name="statement_preparing">Preparando…</string>
@@ -365,7 +364,7 @@
     <!-- Bloqueio -->
     <string name="settings_security">Segurança</string>
     <string name="setting_lock">Bloqueio do app</string>
-    <string name="setting_lock_body">Pede sua digital, rosto ou PIN do celular para abrir o EscaneaYA.</string>
+    <string name="setting_lock_body">Com sua digital, rosto ou PIN.</string>
     <string name="lock_needs_pin">Primeiro coloque um PIN, padrão ou digital no celular, nas configurações do Android.</string>
     <string name="locked_title">O EscaneaYA está bloqueado</string>
     <string name="locked_body">Use sua digital, rosto ou PIN para ver seus documentos.</string>
@@ -379,7 +378,6 @@
     <string name="pro_also">Também inclui</string>
     <string name="pro_free_note">Escanear e enviar seu PDF continua grátis: sem marca d’água, sem anúncios e sem limite de páginas.</string>
     <string name="pro_no_ads">Sem anúncios</string>
-    <string name="pro_no_ads_body">Você não vê nenhum, em nenhuma parte do app.</string>
     <string name="pro_statement">Extratos bancários para Excel</string>
     <string name="pro_statement_body">Escaneie ou importe o PDF do banco. Os lançamentos saem em colunas, com totais e a conferência de que tudo bate.</string>
     <string name="pro_id_card">RG, CNH e passaporte</string>
