@@ -1,5 +1,6 @@
 package app.plainscan.statement
 
+import app.plainscan.data.AppLanguage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -39,5 +40,14 @@ class StatementWorkbookTest {
     assertTrue(sheet, "<v>1500.00</v>" in sheet || "<v>1500</v>" in sheet)
     assertTrue(sheet, "SUBTOTAL(109,D2:D4)" in sheet || "SUM(D2:D4)" in sheet)
     assertEquals(46327L, Day(2026, 11, 1).excelSerial)
+  }
+
+  @Test
+  fun writesItsHeadingsInTheLanguageOfTheApp() {
+    val statement = StatementParser.parse(SAMPLE_STATEMENT, Day(2026, 12, 15))
+    fun names(language: AppLanguage) = StatementWorkbook.sheets(statement, language).map { it.name }
+    assertEquals(listOf("Movimientos", "Resumen"), names(AppLanguage.SPANISH))
+    assertEquals(listOf("Transactions", "Summary"), names(AppLanguage.ENGLISH))
+    assertEquals(listOf("Lançamentos", "Resumo"), names(AppLanguage.PORTUGUESE))
   }
 }

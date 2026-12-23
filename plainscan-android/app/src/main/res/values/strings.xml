@@ -1,373 +1,399 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
-    <string name="app_name">EscaneaYA</string>
-    <string name="tagline">Sin anuncios. Sin cuenta. Tus escaneos se quedan en tu celular.</string>
+<!-- English, and what the app falls back to. Spanish is in values-es, Portuguese in values-pt. -->
+<resources>
+    <string name="app_name" translatable="false">EscaneaYA</string>
+    <string name="tagline">No ads. No account. Your scans stay on your phone.</string>
 
-    <string name="scan">Escanear</string>
-    <string name="search">Buscar</string>
-    <string name="search_hint">Busca un documento</string>
-    <string name="close_search">Cerrar búsqueda</string>
-    <string name="settings">Ajustes</string>
-    <string name="empty_title">Aún no hay escaneos</string>
-    <string name="empty_body">Toca Escanear y apunta la cámara a una hoja. EscaneaYA detecta los bordes, la endereza y la limpia. Sigue con más páginas: se guardan en orden en un solo documento.</string>
-    <string name="no_results">Nada coincide con “%1$s”</string>
-    <string name="saving_scan">Guardando escaneo…</string>
+    <string name="scan">Scan</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Find a document</string>
+    <string name="close_search">Close search</string>
+    <string name="settings">Settings</string>
+    <string name="empty_title">No scans yet</string>
+    <string name="empty_body">Tap Scan and point the camera at a page. EscaneaYA finds the edges, straightens it and cleans it up. Keep going with more pages: they are saved in order in a single document.</string>
+    <string name="no_results">Nothing matches “%1$s”</string>
+    <string name="saving_scan">Saving scan…</string>
     <string name="doc_summary">%1$s · %2$s · %3$s</string>
     <plurals name="pages">
-        <item quantity="one">%d página</item>
-        <item quantity="many">%d páginas</item>
-        <item quantity="other">%d páginas</item>
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
     </plurals>
 
-    <string name="back">Atrás</string>
-    <string name="more">Más opciones</string>
-    <string name="share_pdf">Compartir PDF</string>
-    <string name="share">Compartir</string>
-    <string name="text">Texto</string>
-    <string name="add_pages">Agregar páginas</string>
-    <string name="save_to_device">Guardar en el celular</string>
-    <string name="print">Imprimir</string>
-    <string name="rename">Cambiar nombre</string>
-    <string name="delete">Eliminar</string>
-    <string name="cancel">Cancelar</string>
-    <string name="save">Guardar</string>
-    <string name="name">Nombre</string>
-    <string name="page_number">Página %1$d</string>
-    <string name="page_of">Página %1$d de %2$d</string>
-    <string name="delete_doc_title">¿Eliminar este documento?</string>
-    <string name="delete_doc_body">“%1$s” se borrará de este celular.</string>
-    <string name="saved_to_device">Guardado</string>
+    <string name="back">Back</string>
+    <string name="more">More options</string>
+    <string name="share_pdf">Share PDF</string>
+    <string name="share">Share</string>
+    <string name="text">Text</string>
+    <string name="add_pages">Add pages</string>
+    <string name="save_to_device">Save to phone</string>
+    <string name="print">Print</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="name">Name</string>
+    <string name="page_number">Page %1$d</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="delete_doc_title">Delete this document?</string>
+    <string name="delete_doc_body">“%1$s” will be erased from this phone.</string>
+    <string name="saved_to_device">Saved</string>
 
-    <string name="rotate">Girar</string>
-    <string name="move_earlier">Antes</string>
-    <string name="move_later">Después</string>
-    <string name="delete_page_title">¿Eliminar esta página?</string>
-    <string name="delete_last_page_body">Es la única página, así que se eliminará todo el documento.</string>
+    <string name="rotate">Rotate</string>
+    <string name="move_earlier">Earlier</string>
+    <string name="move_later">Later</string>
+    <string name="delete_page_title">Delete this page?</string>
+    <string name="delete_last_page_body">It is the only page, so the whole document will be deleted.</string>
 
-    <string name="text_title">Texto</string>
-    <string name="copy">Copiar</string>
-    <string name="copied">Copiado</string>
-    <string name="reading_text">Leyendo el texto…</string>
-    <string name="no_text_on_page">No se encontró texto en esta página.</string>
-    <string name="text_not_read">Aún no se ha leído el texto.</string>
-    <string name="read_text">Leer texto</string>
+    <string name="text_title">Text</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="reading_text">Reading the text…</string>
+    <string name="no_text_on_page">No text was found on this page.</string>
+    <string name="text_not_read">The text hasn’t been read yet.</string>
+    <string name="read_text">Read text</string>
 
-    <string name="settings_scanning">Escaneo</string>
-    <string name="setting_gallery">Importar de la galería</string>
-    <string name="setting_gallery_body">Permite convertir en escaneo fotos que ya tomaste.</string>
-    <string name="setting_share_after">Compartir al terminar de escanear</string>
-    <string name="setting_share_after_body">Abre el menú para compartir en cuanto se guarda el escaneo.</string>
-    <string name="setting_auto_enhance">Mejorar escaneos automáticamente</string>
-    <string name="setting_auto_enhance_body">Fondo blanco, texto nítido, hoja derecha y sin orillas oscuras. En cada página puedes volver a la foto original.</string>
-    <string name="setting_ocr">Hacer el texto buscable</string>
-    <string name="setting_ocr_body">Lee las palabras de cada escaneo, en tu celular, para que puedas buscarlas y copiarlas.</string>
-    <string name="setting_paper">Tamaño de página</string>
-    <string name="paper_fit">Igual al escaneo</string>
+    <string name="settings_scanning">Scanning</string>
+    <string name="setting_gallery">Import from the gallery</string>
+    <string name="setting_gallery_body">Lets you turn photos you already took into scans.</string>
+    <string name="setting_share_after">Share when a scan is done</string>
+    <string name="setting_share_after_body">Opens the share menu as soon as the scan is saved.</string>
+    <string name="setting_auto_crop">Crop and straighten automatically</string>
+    <string name="setting_auto_crop_body">Finds the corners of the page, cuts away what is around it and squares it up. You can move the corners of any page with Crop.</string>
+    <string name="setting_auto_enhance">Enhance scans automatically</string>
+    <string name="setting_auto_enhance_body">White background, crisp text and no dark edges. You can go back to the original photo on any page.</string>
+    <string name="setting_ocr">Make text searchable</string>
+    <string name="setting_ocr_body">Reads the words in every scan, on your phone, so you can search and copy them.</string>
+    <string name="setting_paper">Page size</string>
+    <string name="paper_fit">Same as scan</string>
     <string name="paper_a4">A4</string>
-    <string name="paper_letter">Carta</string>
-    <string name="settings_about">Acerca de</string>
-    <string name="about_version">Versión %1$s</string>
-    <string name="about_privacy">EscaneaYA no pide cuenta ni tiene anuncios, y sus PDF salen sin marca de agua. Ni siquiera tiene permiso para usar internet: tus documentos solo salen del celular cuando tú los compartes.</string>
+    <string name="paper_letter">Letter</string>
+    <string name="settings_language">Language</string>
+    <string name="language_phone">Same as phone</string>
+    <string name="settings_about">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_privacy">EscaneaYA asks for no account and shows no ads, and its PDFs carry no watermark. It doesn’t even have permission to use the internet: your documents only leave your phone when you share them.</string>
 
-    <string name="error_save">No se pudo guardar el escaneo.</string>
-    <string name="error_generic">Algo salió mal.</string>
-    <string name="error_text_model">Preparando el reconocimiento de texto en tu celular. Intenta de nuevo en un minuto.</string>
-    <string name="error_text">No se pudo leer el texto.</string>
+    <string name="error_save">The scan couldn’t be saved.</string>
+    <string name="error_generic">Something went wrong.</string>
+    <string name="error_text_model">Getting text recognition ready on your phone. Try again in a minute.</string>
+    <string name="error_text">The text couldn’t be read.</string>
 
-    <string name="shortcut_scan_short">Escanear</string>
-    <string name="shortcut_scan_long">Escanear un documento</string>
-    <string name="shortcut_share_short">Escanear y compartir</string>
-    <string name="shortcut_share_long">Escanear y compartir de inmediato</string>
-    <!-- Disponibilidad del escáner -->
-    <string name="scanner_preparing_title">Preparando el escáner</string>
-    <string name="scanner_preparing_body">Google Play services está descargando el escáner. Solo pasa una vez y suele tardar menos de un minuto.</string>
-    <string name="scanner_problem_title">No se pudo abrir el escáner</string>
-    <string name="scanner_problem_body">El escáner de Google funciona dentro de Google Play services y ahora no está disponible. Revisa que tengas conexión y vuelve a intentarlo en un minuto. También puedes tomar una foto o elegir imágenes.</string>
-    <string name="scanner_missing_body">El escáner necesita Google Play services actualizado, y este celular no lo tiene. Aun así puedes tomar una foto o elegir imágenes.</string>
-    <string name="scanner_problem_detail">Detalles: %1$s</string>
-    <string name="try_again">Reintentar</string>
-    <string name="take_photo">Tomar una foto</string>
-    <string name="take_photo_body">Usa la app de cámara para una foto rápida de una página, sin detección de bordes.</string>
-    <string name="pick_pictures">Elegir imágenes</string>
-    <string name="no_camera_app">No se encontró ninguna app de cámara.</string>
+    <string name="shortcut_scan_short">Scan</string>
+    <string name="shortcut_scan_long">Scan a document</string>
+    <string name="shortcut_share_short">Scan and share</string>
+    <string name="shortcut_share_long">Scan and share right away</string>
+    <!-- Whether the scanner is available -->
+    <string name="scanner_preparing_title">Getting the scanner ready</string>
+    <string name="scanner_preparing_body">Google Play services is downloading the scanner. This happens only once and usually takes less than a minute.</string>
+    <string name="scanner_problem_title">The scanner couldn’t be opened</string>
+    <string name="scanner_problem_body">Google’s scanner runs inside Google Play services and isn’t available right now. Check your connection and try again in a minute. You can also take a photo or choose pictures.</string>
+    <string name="scanner_missing_body">The scanner needs an up-to-date Google Play services, and this phone doesn’t have it. You can still take a photo or choose pictures.</string>
+    <string name="scanner_problem_detail">Details: %1$s</string>
+    <string name="try_again">Try again</string>
+    <string name="take_photo">Take a photo</string>
+    <string name="take_photo_body">Use the camera app for a quick photo of one page. EscaneaYA crops and straightens it when it’s saved.</string>
+    <string name="pick_pictures">Choose pictures</string>
+    <string name="no_camera_app">No camera app was found.</string>
 
-    <!-- Herramientas -->
-    <string name="tools">Herramientas</string>
-    <string name="tools_scan">Escanear</string>
-    <string name="batch_scan">Escaneo por lotes</string>
-    <string name="batch_scan_body">Escanea una página tras otra de una vez. Se guardan en orden en un solo PDF.</string>
-    <string name="split_scan">Un documento por página</string>
-    <string name="split_scan_body">Para un montón de recibos o tarjetas: cada página que escanees se guarda como un documento aparte.</string>
+    <!-- Tools -->
+    <string name="tools">Tools</string>
+    <string name="tools_scan">Scan</string>
+    <string name="batch_scan">Batch scan</string>
+    <string name="batch_scan_body">Scan page after page in one go. They are saved in order in a single PDF.</string>
+    <string name="split_scan">One document per page</string>
+    <string name="split_scan_body">For a pile of receipts or cards: each page you scan is saved as its own document.</string>
     <plurals name="saved_documents">
-        <item quantity="one">%d documento guardado</item>
-        <item quantity="many">%d documentos guardados</item>
-        <item quantity="other">%d documentos guardados</item>
+        <item quantity="one">%d document saved</item>
+        <item quantity="other">%d documents saved</item>
     </plurals>
 
-    <!-- INE / identificación -->
-    <string name="id_card_tool">INE o identificación</string>
-    <string name="id_card_tool_body">Escanea frente y vuelta: quedan juntos en una hoja tamaño carta, al tamaño real de la credencial.</string>
-    <string name="tools_documents">Documentos</string>
-    <string name="watermark">Marca «Solo para trámite»</string>
-    <string name="watermark_edit">Editar el texto de la marca</string>
-    <string name="watermark_text">Texto de la marca</string>
-    <string name="watermark_text_hint">La fecha de hoy se agrega sola.</string>
+    <!-- ID card -->
+    <string name="id_card_tool">ID card</string>
+    <string name="id_card_tool_body">Scan the front and the back: they go together on one letter-size page, at the card’s real size.</string>
+    <string name="tools_documents">Documents</string>
+    <string name="watermark">“For this procedure only” mark</string>
+    <string name="watermark_default">FOR THIS PROCEDURE ONLY</string>
+    <string name="watermark_edit">Edit the text of the mark</string>
+    <string name="watermark_text">Text of the mark</string>
+    <string name="watermark_text_hint">Today’s date is added for you.</string>
 
-    <!-- Enviar -->
-    <string name="send_whatsapp">Enviar por WhatsApp</string>
-    <string name="compressing">Comprimiendo…</string>
+    <!-- Sending -->
+    <string name="send_whatsapp">Send on WhatsApp</string>
+    <string name="compressing">Compressing…</string>
     <string name="size_original">Original</string>
-    <string name="size_original_body">Calidad completa · %1$s</string>
-    <string name="size_portal">Portal SAT / IMSS</string>
-    <string name="size_portal_body">Menos de 2 MB, con el texto legible</string>
-    <string name="size_chat">Correo / WhatsApp</string>
-    <string name="size_portal_short">SAT / IMSS</string>
-    <string name="size_chat_short">Correo</string>
-    <string name="size_chat_body">Menos de 1 MB</string>
-    <string name="compressed_to">PDF comprimido a %1$s</string>
-    <string name="too_big">No cupo en el límite: quedó en %1$s. Quita páginas o envíalo en dos partes.</string>
+    <string name="size_original_body">Full quality · %1$s</string>
+    <string name="size_portal">Upload portals</string>
+    <string name="size_portal_body">Under 2 MB, with the text still readable</string>
+    <string name="size_chat">Email / WhatsApp</string>
+    <string name="size_portal_short">Portals</string>
+    <string name="size_chat_short">Email</string>
+    <string name="size_chat_body">Under 1 MB</string>
+    <string name="compressed_to">PDF compressed to %1$s</string>
+    <string name="too_big">It didn’t fit the limit: it came to %1$s. Remove some pages or send it in two parts.</string>
 
-    <!-- Nombres -->
-    <string name="name_suggestions">Sugerencias</string>
+    <!-- Names -->
+    <string name="name_suggestions">Suggestions</string>
 
-    <!-- Datos encontrados en el texto -->
-    <string name="found_data">Datos encontrados</string>
-    <string name="found_data_hint">Toca un dato para copiarlo.</string>
-    <string name="data_curp">CURP</string>
-    <string name="data_rfc">RFC</string>
-    <string name="data_clabe">CLABE</string>
-    <string name="data_nss">NSS (IMSS)</string>
-    <string name="data_clave_elector">Clave de elector</string>
-    <string name="copied_value">%1$s copiado</string>
+    <!-- Data found in the text -->
+    <string name="found_data">Details found</string>
+    <string name="found_data_hint">Tap one to copy it.</string>
+    <string name="data_curp" translatable="false">CURP</string>
+    <string name="data_rfc" translatable="false">RFC</string>
+    <string name="data_clabe" translatable="false">CLABE</string>
+    <string name="data_nss" translatable="false">NSS (IMSS)</string>
+    <string name="data_clave_elector">Voter key</string>
+    <string name="copied_value">%1$s copied</string>
 
-    <!-- Firma -->
-    <string name="sign">Firmar</string>
-    <string name="sign_title">Firmar la página %1$d</string>
-    <string name="new_signature">Nueva firma</string>
-    <string name="signature_pad_title">Dibuja tu firma</string>
-    <string name="signature_pad_hint">Firma aquí con el dedo</string>
-    <string name="clear">Borrar</string>
-    <string name="done">Listo</string>
-    <string name="apply_signature">Poner la firma</string>
-    <string name="ink_black">Tinta negra</string>
-    <string name="ink_blue">Tinta azul</string>
-    <string name="sign_help">Arrastra la firma para moverla y pellizca para cambiar su tamaño.</string>
-    <string name="delete_signature">Eliminar esta firma</string>
-    <string name="signature_n">Firma %1$d</string>
-    <string name="signed">Firma agregada</string>
+    <!-- Signature -->
+    <string name="sign">Sign</string>
+    <string name="sign_title">Sign page %1$d</string>
+    <string name="new_signature">New signature</string>
+    <string name="signature_pad_title">Draw your signature</string>
+    <string name="signature_pad_hint">Sign here with your finger</string>
+    <string name="clear">Clear</string>
+    <string name="done">Done</string>
+    <string name="apply_signature">Add the signature</string>
+    <string name="ink_black">Black ink</string>
+    <string name="ink_blue">Blue ink</string>
+    <string name="sign_help">Drag the signature to move it, and pinch to resize it.</string>
+    <string name="delete_signature">Delete this signature</string>
+    <string name="signature_n">Signature %1$d</string>
+    <string name="signed">Signature added</string>
 
-    <!-- Ajustes nuevos -->
-    <string name="setting_scan_on_start">Abrir el escáner al iniciar</string>
-    <string name="setting_scan_on_start_body">Abres la app y ya puedes escanear: sin pasos de más.</string>
-    <string name="settings_sharing">Compartir</string>
-    <string name="setting_export_size">Tamaño del PDF al compartir</string>
-    <string name="setting_export_size_body">También puedes cambiarlo en cada documento, justo arriba del botón de enviar.</string>
-    <string name="size_original_setting">Calidad completa, sin comprimir</string>
+    <!-- More settings -->
+    <string name="setting_scan_on_start">Open the scanner at start</string>
+    <string name="setting_scan_on_start_body">Skips the home page: opening the app starts a scan.</string>
+    <string name="settings_sharing">Sharing</string>
+    <string name="setting_export_size">Size of shared PDFs</string>
+    <string name="setting_export_size_body">You can also change it in each document, right above the send button.</string>
+    <string name="size_original_setting">Full quality, not compressed</string>
+
+    <!-- Cropping a page -->
+    <string name="crop">Crop</string>
+    <string name="crop_title">Crop page</string>
+    <string name="crop_card_front">Crop the front</string>
+    <string name="crop_card_back">Crop the back</string>
+    <string name="crop_next_side">Continue with the back</string>
+    <string name="crop_help">Drag each corner to the corner of the sheet. It comes out straight, with nothing around it.</string>
+    <string name="crop_auto">Automatic</string>
+    <string name="crop_whole">Whole photo</string>
+    <string name="crop_not_found">I couldn’t find the edges here. Drag the corners by hand.</string>
+    <string name="crop_photo">Original photo with the crop outline</string>
+    <string name="corner_top_left">Top left corner</string>
+    <string name="corner_top_right">Top right corner</string>
+    <string name="corner_bottom_right">Bottom right corner</string>
+    <string name="corner_bottom_left">Bottom left corner</string>
+    <string name="corner_up">Move up</string>
+    <string name="corner_down">Move down</string>
+    <string name="corner_left">Move left</string>
+    <string name="corner_right">Move right</string>
 
     <!-- Cleaning up a page -->
-    <string name="enhance">Mejorar</string>
-    <string name="enhance_title">Mejorar página</string>
+    <string name="enhance">Enhance</string>
+    <string name="enhance_title">Enhance page</string>
     <string name="enhance_original">Original</string>
     <string name="enhance_color">Color</string>
-    <string name="enhance_gray">B/N</string>
-    <string name="strength_soft">Suave</string>
+    <string name="enhance_gray">B&amp;W</string>
+    <string name="strength_soft">Soft</string>
     <string name="strength_normal">Normal</string>
-    <string name="strength_strong">Fuerte</string>
-    <string name="enhance_tip">Para recibos viejos, desteñidos o borrosos: B/N y Fuerte. Solo aclara y oscurece lo que ya está en la foto; nunca inventa letras ni números.</string>
-    <string name="enhance_hold_hint">Mantén presionado para ver la foto original</string>
-    <string name="enhance_showing_before">Foto original</string>
-    <string name="enhance_before">Foto original de la página</string>
-    <string name="enhance_after">Vista previa de la página mejorada</string>
-    <string name="enhanced">Página guardada</string>
-    <!-- Inicio -->
-    <string name="home_question">¿Qué papel traes hoy?</string>
-    <string name="see_all_tools">Ver todo</string>
-    <string name="errand_id_card">INE frente y vuelta</string>
-    <string name="errand_statement">Banco a Excel</string>
-    <string name="errand_restore">Rescatar recibo</string>
-    <string name="errand_import">Importar PDF o fotos</string>
-    <string name="your_documents">Tus documentos</string>
+    <string name="strength_strong">Strong</string>
+    <string name="enhance_tip">For old, faded or blurry receipts: B&amp;W and Strong. It only lightens and darkens what is already in the photo; it never makes up letters or numbers.</string>
+    <string name="enhance_hold_hint">Press and hold to see the original photo</string>
+    <string name="enhance_showing_before">Original photo</string>
+    <string name="enhance_before">Original photo of the page</string>
+    <string name="enhance_after">Preview of the enhanced page</string>
+    <string name="enhanced">Page saved</string>
+    <!-- Home -->
+    <string name="home_question">What do you need to get done?</string>
+    <string name="see_all_tools">See all</string>
+    <string name="errand_id_card">ID copy, ready to hand in</string>
+    <string name="errand_statement">Bank statement to Excel</string>
+    <string name="errand_restore">Rescue a receipt</string>
+    <string name="errand_portal">PDF for upload portals</string>
+    <string name="portal_source">A PDF to upload</string>
+    <string name="portal_source_body">It comes out under 2 MB, the limit on most government and school portals. Scan the paper, or pick a PDF that is too heavy.</string>
+    <string name="portal_scan">Scan pages</string>
+    <string name="portal_pick">Pick a PDF or photos</string>
+    <string name="your_documents">Your documents</string>
     <string name="card_summary">%1$s · %2$s</string>
-    <string name="kind_all">Todos</string>
-    <string name="kind_identity">Identidad</string>
-    <string name="kind_bill">Recibos</string>
-    <string name="kind_bank">Banco</string>
-    <string name="kind_tax">SAT</string>
-    <string name="kind_work">Trabajo</string>
-    <string name="kind_other">Otros</string>
-    <string name="search_inside_pro">Con EscaneaYA Pro también buscas las palabras que están dentro de tus documentos.</string>
+    <string name="kind_all">All</string>
+    <string name="kind_identity">Identity</string>
+    <string name="kind_bill">Bills</string>
+    <string name="kind_bank">Bank</string>
+    <string name="kind_tax">Taxes</string>
+    <string name="kind_work">Work</string>
+    <string name="kind_other">Other</string>
+    <string name="search_inside_pro">With EscaneaYA Pro you can also search the words inside your documents.</string>
 
-    <!-- Documento -->
-    <string name="excel">Excel</string>
-    <string name="word">Word</string>
-    <string name="jpg">JPG</string>
-    <string name="edit">Editar</string>
-    <string name="close">Cerrar</string>
-    <string name="statement_banner">Es un estado de cuenta</string>
-    <string name="statement_banner_body">Pasa sus movimientos a Excel y revisa que cuadre.</string>
-    <string name="save_page">Guardar página</string>
-    <string name="restore_title">Rescatar papel viejo</string>
-    <string name="copy_all">Copiar todo el texto</string>
+    <!-- Document -->
+    <string name="excel" translatable="false">Excel</string>
+    <string name="word" translatable="false">Word</string>
+    <string name="jpg" translatable="false">JPG</string>
+    <string name="edit">Edit</string>
+    <string name="close">Close</string>
+    <string name="statement_banner">This is a bank statement</string>
+    <string name="statement_banner_body">Turn its transactions into Excel and check that it adds up.</string>
+    <string name="save_page">Save page</string>
+    <string name="restore_title">Rescue an old paper</string>
+    <string name="copy_all">Copy all the text</string>
 
-    <!-- Herramientas nuevas -->
-    <string name="tools_files">Archivos</string>
-    <string name="passport_tool">Pasaporte</string>
-    <string name="passport_tool_body">La hoja de tus datos, a tamaño real en una página lista para imprimir.</string>
-    <string name="statement_tool">Estado de cuenta a Excel</string>
-    <string name="statement_tool_body">Escanéalo o elige el PDF del banco: fecha, concepto, cargo, abono y saldo en columnas.</string>
-    <string name="restore_tool">Rescatar recibo borroso</string>
-    <string name="restore_tool_body">Oscurece la tinta desteñida y limpia el fondo de tickets y papeles viejos.</string>
-    <string name="import_tool">Importar PDF o fotos</string>
-    <string name="import_tool_body">Trae archivos del celular, de WhatsApp o de Drive y júntalos en un documento.</string>
-    <string name="merge_tool">Unir documentos</string>
-    <string name="merge_tool_body">Arma un expediente: varios documentos en un solo PDF, en el orden que quieras.</string>
-    <string name="no_files_app">No se encontró una app para elegir archivos.</string>
-    <string name="error_import">No pude leer ese archivo. Revisa que se abra bien y que sea un PDF o una foto.</string>
-    <string name="error_locked_pdf">Ese PDF tiene contraseña. Ábrelo con la contraseña, guárdalo o imprímelo como PDF sin ella y vuelve a intentarlo.</string>
+    <!-- More tools -->
+    <string name="tools_files">Files</string>
+    <string name="passport_tool">Passport</string>
+    <string name="passport_tool_body">The page with your details, at real size on a sheet ready to print.</string>
+    <string name="statement_tool">Bank statement to Excel</string>
+    <string name="statement_tool_body">Scan it or choose the bank’s PDF: date, description, charge, credit and balance in columns. For statements in Spanish.</string>
+    <string name="restore_tool">Rescue a faded receipt</string>
+    <string name="restore_tool_body">Darkens faded ink and cleans the background of old receipts and papers.</string>
+    <string name="import_tool">Import PDF or photos</string>
+    <string name="import_tool_body">Bring files from your phone, WhatsApp or Drive and put them together in one document.</string>
+    <string name="merge_tool">Merge documents</string>
+    <string name="merge_tool_body">Build a file for an application: several documents in one PDF, in the order you want.</string>
+    <string name="no_files_app">No app for choosing files was found.</string>
+    <string name="error_import">I couldn’t read that file. Check that it opens properly and that it is a PDF or a photo.</string>
+    <string name="error_locked_pdf">That PDF has a password. Open it with the password, save it or print it as a PDF without one, and try again.</string>
 
-    <!-- Unir -->
-    <string name="merge_title">Unir documentos</string>
-    <string name="merge_help">Tócalos en el orden en que van</string>
-    <string name="merge_pick">Elige al menos dos</string>
+    <!-- Merging -->
+    <string name="merge_title">Merge documents</string>
+    <string name="merge_help">Tap them in the order they go</string>
+    <string name="merge_pick">Choose at least two</string>
     <plurals name="merge_action">
-        <item quantity="one">Unir %1$d documentos · %2$d página</item>
-        <item quantity="many">Unir %1$d documentos · %2$d páginas</item>
-        <item quantity="other">Unir %1$d documentos · %2$d páginas</item>
+        <item quantity="one">Merge %1$d documents · %2$d page</item>
+        <item quantity="other">Merge %1$d documents · %2$d pages</item>
     </plurals>
 
-    <!-- Estado de cuenta -->
-    <string name="statement_title">Estado de cuenta a Excel</string>
-    <string name="statement_source">Tu estado de cuenta</string>
-    <string name="statement_source_body">El PDF que te manda el banco se lee mejor que una foto. Si solo lo tienes en papel, escanea todas las hojas.</string>
-    <string name="statement_pick">Elegir PDF o fotos</string>
-    <string name="statement_scan">Escanear las hojas</string>
-    <string name="statement_preparing">Preparando…</string>
-    <string name="statement_reading">Leyendo página %1$d de %2$d</string>
-    <string name="statement_reading_body">Se lee aquí, en tu celular. Nada se sube a internet.</string>
-    <string name="statement_none">No encontré movimientos en estas páginas. Revisa que se vea completa la tabla con fecha, concepto e importes, o prueba con el PDF del banco.</string>
-    <string name="statement_unknown_bank">Movimientos</string>
-    <string name="period">Del %1$s al %2$s</string>
-    <string name="period_until">Al %1$s</string>
-    <string name="credit_card">Tarjeta de crédito</string>
-    <string name="account">Cuenta</string>
-    <string name="charges">Cargos</string>
-    <string name="credits">Abonos</string>
-    <string name="closing_balance">Saldo final</string>
-    <string name="show_all">Todos</string>
-    <string name="show_check">Por revisar</string>
+    <!-- Bank statement -->
+    <string name="statement_title">Bank statement to Excel</string>
+    <string name="statement_source">Your bank statement</string>
+    <string name="statement_source_body">The PDF your bank sends reads better than a photo. If you only have it on paper, scan every sheet. For now it reads statements in Spanish.</string>
+    <string name="statement_pick">Choose PDF or photos</string>
+    <string name="statement_scan">Scan the sheets</string>
+    <string name="statement_preparing">Getting ready…</string>
+    <string name="statement_reading">Reading page %1$d of %2$d</string>
+    <string name="statement_reading_body">It is read here, on your phone. Nothing is uploaded.</string>
+    <string name="statement_none">I found no transactions on these pages. Check that the whole table is visible, with date, description and amounts, or try the bank’s PDF.</string>
+    <string name="statement_unknown_bank">Transactions</string>
+    <string name="period">%1$s to %2$s</string>
+    <string name="period_until">Up to %1$s</string>
+    <string name="credit_card">Credit card</string>
+    <string name="account">Account</string>
+    <string name="charges">Charges</string>
+    <string name="credits">Credits</string>
+    <string name="closing_balance">Closing balance</string>
+    <string name="show_all">All</string>
+    <string name="show_check">To check</string>
     <string name="filter_count">%1$s %2$d</string>
-    <string name="balance_ok">Cuadra al centavo</string>
-    <string name="balance_off">No cuadra por %1$s</string>
-    <string name="balance_unknown">No pude comprobar si cuadra</string>
-    <string name="balance_unknown_body">No encontré el saldo inicial o el final. Compara los totales con los del banco.</string>
-    <string name="balance_off_body">Falta un movimiento o un importe se leyó mal. Empieza por los marcados «Revisar».</string>
-    <string name="balance_line">%1$s − %2$s + %3$s = %4$s. El banco dice %5$s.</string>
-    <string name="balance_line_card">%1$s + %2$s − %3$s = %4$s. El banco dice %5$s.</string>
+    <string name="balance_ok">Adds up to the cent</string>
+    <string name="balance_off">Off by %1$s</string>
+    <string name="balance_unknown">I couldn’t check whether it adds up</string>
+    <string name="balance_unknown_body">I didn’t find the opening or the closing balance. Compare the totals with the bank’s.</string>
+    <string name="balance_off_body">A transaction is missing or an amount was misread. Start with the ones marked “Check”.</string>
+    <string name="balance_line">%1$s − %2$s + %3$s = %4$s. The bank says %5$s.</string>
+    <string name="balance_line_card">%1$s + %2$s − %3$s = %4$s. The bank says %5$s.</string>
     <plurals name="balance_many">
-        <item quantity="one">Cuadra %1$d de %2$d estado de cuenta.</item>
-        <item quantity="many">Cuadran %1$d de %2$d estados de cuenta.</item>
-        <item quantity="other">Cuadran %1$d de %2$d estados de cuenta.</item>
+        <item quantity="one">%1$d of %2$d statement adds up.</item>
+        <item quantity="other">%1$d of %2$d statements add up.</item>
     </plurals>
-    <string name="statement_note">Toca un movimiento para verlo en su página. Antes de usar el Excel en tu contabilidad, compáralo con el estado de cuenta.</string>
-    <string name="see_on_page">Ver en la página %1$d</string>
+    <string name="statement_note">Tap a transaction to see it on its page. Before using the Excel file in your books, compare it with the statement.</string>
+    <string name="see_on_page">See it on page %1$d</string>
     <string name="reference">Ref. %1$s</string>
-    <string name="check_this">Revisar</string>
-    <string name="excel_whatsapp">Excel por WhatsApp</string>
-    <string name="excel_share">Compartir Excel</string>
+    <string name="check_this">Check</string>
+    <string name="excel_whatsapp">Excel on WhatsApp</string>
+    <string name="excel_share">Share Excel</string>
 
-    <!-- Editar página -->
-    <string name="edit_title">Editar página</string>
-    <string name="edit_page">Página en edición</string>
-    <string name="undo">Deshacer</string>
-    <string name="tool_marker">Marcador</string>
-    <string name="tool_marker_hint">Pasa el dedo por el texto</string>
-    <string name="tool_pen">Pluma</string>
-    <string name="tool_pen_hint">Escribe o dibuja con el dedo</string>
-    <string name="tool_text">Texto</string>
-    <string name="tool_text_hint">Toca donde va el texto; arrástralo para moverlo</string>
-    <string name="tool_cover">Tapar</string>
-    <string name="tool_cover_hint">Arrastra sobre el dato que quieres ocultar</string>
-    <string name="tool_erase">Limpiar</string>
-    <string name="tool_cover_note">Al guardar, lo que tapes se borra de la página: nadie podrá recuperarlo.</string>
-    <string name="tool_erase_note">Rellena la zona con el color del papel de alrededor.</string>
-    <string name="tool_erase_hint">Arrastra sobre la mancha o el rayón</string>
-    <string name="color_yellow">Amarillo</string>
-    <string name="color_green">Verde</string>
-    <string name="color_pink">Rosa</string>
-    <string name="color_cyan">Celeste</string>
-    <string name="color_black">Negro</string>
-    <string name="color_blue">Azul</string>
-    <string name="color_red">Rojo</string>
-    <string name="size_thin">Delgado</string>
-    <string name="size_medium">Mediano</string>
-    <string name="size_thick">Grueso</string>
-    <string name="write_text">Escribe el texto</string>
-    <string name="write_text_hint">Toca el texto en la página para cambiarlo. Si lo dejas vacío, se quita.</string>
-    <string name="discard_title">¿Salir sin guardar?</string>
-    <string name="discard_body">Se perderá lo que marcaste en esta página.</string>
-    <string name="discard">Salir</string>
-    <string name="keep_editing">Seguir editando</string>
+    <!-- Editing a page -->
+    <string name="edit_title">Edit page</string>
+    <string name="edit_page">Page being edited</string>
+    <string name="undo">Undo</string>
+    <string name="tool_marker">Marker</string>
+    <string name="tool_marker_hint">Run your finger over the text</string>
+    <string name="tool_pen">Pen</string>
+    <string name="tool_pen_hint">Write or draw with your finger</string>
+    <string name="tool_text">Text</string>
+    <string name="tool_text_hint">Tap where the text goes; drag it to move it</string>
+    <string name="tool_cover">Hide</string>
+    <string name="tool_cover_hint">Drag over what you want to hide</string>
+    <string name="tool_erase">Clean</string>
+    <string name="tool_cover_note">When you save, whatever you cover is erased from the page: nobody can get it back.</string>
+    <string name="tool_erase_note">Fills the area with the color of the paper around it.</string>
+    <string name="tool_erase_hint">Drag over the stain or the scribble</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_cyan">Light blue</string>
+    <string name="color_black">Black</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_red">Red</string>
+    <string name="size_thin">Thin</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_thick">Thick</string>
+    <string name="write_text">Write the text</string>
+    <string name="write_text_hint">Tap the text on the page to change it. If you leave it empty, it is removed.</string>
+    <string name="discard_title">Leave without saving?</string>
+    <string name="discard_body">You will lose what you marked on this page.</string>
+    <string name="discard">Leave</string>
+    <string name="keep_editing">Keep editing</string>
 
-    <!-- Candado -->
-    <string name="settings_security">Seguridad</string>
-    <string name="setting_lock">Candado</string>
-    <string name="setting_lock_body">Pide tu huella, rostro o PIN del celular para abrir EscaneaYA.</string>
-    <string name="lock_needs_pin">Primero ponle PIN, patrón o huella a tu celular, en los ajustes de Android.</string>
-    <string name="locked_title">EscaneaYA está cerrada</string>
-    <string name="locked_body">Usa tu huella, rostro o PIN para ver tus documentos.</string>
-    <string name="unlock">Abrir</string>
+    <!-- Lock -->
+    <string name="settings_security">Security</string>
+    <string name="setting_lock">App lock</string>
+    <string name="setting_lock_body">Asks for your fingerprint, face or phone PIN to open EscaneaYA.</string>
+    <string name="lock_needs_pin">First set a PIN, pattern or fingerprint on your phone, in the Android settings.</string>
+    <string name="locked_title">EscaneaYA is locked</string>
+    <string name="locked_body">Use your fingerprint, face or PIN to see your documents.</string>
+    <string name="unlock">Open</string>
 
     <!-- EscaneaYA Pro -->
-    <string name="pro_tag">PRO</string>
-    <string name="pro_name">EscaneaYA Pro</string>
-    <string name="get_pro">Pro</string>
-    <string name="see_pro">Ver EscaneaYA Pro</string>
-    <string name="pro_card_free">Estados de cuenta a Excel, INE, firma, Word y más.</string>
-    <string name="pro_card_active">Está activo. Gracias por apoyar la app.</string>
-    <string name="pro_headline">Todo lo que pide un trámite, en tu celular</string>
-    <string name="pro_also">También incluye</string>
-    <string name="pro_free_note">Escanear y mandar tu PDF sigue siendo gratis: sin marca de agua, sin anuncios y sin límite de páginas.</string>
-    <string name="pro_statement">Estados de cuenta a Excel</string>
-    <string name="pro_statement_body">Escanea o importa el PDF del banco. Los movimientos salen en columnas, con totales y la revisión de que todo cuadre.</string>
-    <string name="pro_id_card">INE y pasaporte</string>
-    <string name="pro_id_card_body">Frente y vuelta en una hoja, a tamaño real, con la marca «Solo para trámite».</string>
-    <string name="pro_restore">Rescatar papeles viejos</string>
-    <string name="pro_restore_body">Recupera tickets y recibos desteñidos: elige color o B/N y la fuerza de la limpieza.</string>
-    <string name="pro_edit">Editar páginas</string>
-    <string name="pro_edit_body">Marcador, pluma, texto, tapar datos privados y limpiar manchas.</string>
-    <string name="pro_sign">Firmar</string>
-    <string name="pro_sign_body">Dibuja tu firma una vez y ponla donde haga falta.</string>
-    <string name="pro_text">Texto y datos</string>
-    <string name="pro_text_body">Copia el texto, la CURP, el RFC o la CLABE, y busca dentro de tus documentos.</string>
-    <string name="pro_convert">Word y JPG</string>
-    <string name="pro_convert_body">Convierte lo escaneado en un documento de Word o en imágenes.</string>
-    <string name="pro_light">PDF ligero para portales</string>
-    <string name="pro_light_body">Menos de 2 MB para el SAT o el IMSS, o menos de 1 MB para el correo.</string>
-    <string name="pro_import">Importar PDF y fotos</string>
-    <string name="pro_import_body">Trae archivos que ya tienes y trabájalos como si los hubieras escaneado.</string>
-    <string name="pro_merge">Unir documentos</string>
-    <string name="pro_merge_body">Junta INE, comprobante y contrato en un solo PDF.</string>
-    <string name="pro_split">Un documento por página</string>
-    <string name="pro_split_body">Escanea un montón de recibos de corrido y cada uno se guarda aparte.</string>
-    <string name="pro_lock">Candado</string>
-    <string name="pro_lock_body">Tus documentos se abren solo con tu huella, rostro o PIN.</string>
-    <string name="plan_year">Un año</string>
-    <string name="plan_month">Un mes</string>
-    <string name="plan_saving">Ahorras %1$d%%</string>
-    <string name="plan_cancel">Sin plazo forzoso</string>
-    <string name="price_year">%1$s al año</string>
-    <string name="price_month">%1$s al mes</string>
-    <string name="pro_subscribe">Suscribirme</string>
-    <string name="pro_try">Probar %1$d días gratis</string>
-    <string name="pro_terms">%1$s. Se renueva automáticamente hasta que canceles. Cancela cuando quieras en Google Play.</string>
-    <string name="pro_terms_trial">%1$d días gratis; después, %2$s. Se renueva automáticamente hasta que canceles. Cancela cuando quieras en Google Play.</string>
-    <string name="pro_restore_purchase">Ya soy Pro</string>
-    <string name="pro_unavailable">No pude ver los precios en Google Play. Revisa tu conexión y que hayas iniciado sesión en Play Store.</string>
-    <string name="pro_pending">Tu pago está en camino. EscaneaYA Pro se activa solo en cuanto Google Play lo confirme.</string>
-    <string name="pro_failed">Google Play no pudo completar la operación. Intenta de nuevo.</string>
-    <string name="pro_not_found">Esta cuenta de Google Play no tiene una suscripción activa.</string>
-    <string name="pro_active_now">Listo: ya tienes EscaneaYA Pro</string>
-    <string name="pro_thanks">Ya tienes todo</string>
-    <string name="pro_thanks_body">EscaneaYA Pro está activo en esta cuenta de Google Play.</string>
-    <string name="pro_manage">Administrar en Google Play</string>
+    <string name="pro_tag" translatable="false">PRO</string>
+    <string name="pro_name" translatable="false">EscaneaYA Pro</string>
+    <string name="get_pro" translatable="false">Pro</string>
+    <string name="see_pro">See EscaneaYA Pro</string>
+    <string name="pro_card_free">Statements to Excel, ID cards, signature, Word and more.</string>
+    <string name="pro_card_active">It’s active. Thank you for supporting the app.</string>
+    <string name="pro_headline">Everything your paperwork asks for, on your phone</string>
+    <string name="pro_also">Also included</string>
+    <string name="pro_free_note">Scanning and sending your PDF is still free: no watermark, no ads and no page limit.</string>
+    <string name="pro_statement">Bank statements to Excel</string>
+    <string name="pro_statement_body">Scan or import the bank’s PDF (statements in Spanish). Transactions come out in columns, with totals and a check that everything adds up.</string>
+    <string name="pro_id_card">ID card and passport</string>
+    <string name="pro_id_card_body">Front and back on one page, at real size, with a “For this procedure only” mark.</string>
+    <string name="pro_restore">Rescue old papers</string>
+    <string name="pro_restore_body">Bring back faded receipts: choose color or B&amp;W and how strong the cleaning is.</string>
+    <string name="pro_edit">Edit pages</string>
+    <string name="pro_edit_body">Marker, pen, text, hide private details and clean stains.</string>
+    <string name="pro_sign">Sign</string>
+    <string name="pro_sign_body">Draw your signature once and place it wherever it’s needed.</string>
+    <string name="pro_text">Text and details</string>
+    <string name="pro_text_body">Copy the text, the CURP, RFC or CLABE numbers, and search inside your documents.</string>
+    <string name="pro_convert">Word and JPG</string>
+    <string name="pro_convert_body">Turn what you scanned into a Word document or into pictures.</string>
+    <string name="pro_light">Light PDFs for portals</string>
+    <string name="pro_light_body">Under 2 MB for upload portals, or under 1 MB for email.</string>
+    <string name="pro_import">Import PDFs and photos</string>
+    <string name="pro_import_body">Bring files you already have and work on them as if you had scanned them.</string>
+    <string name="pro_merge">Merge documents</string>
+    <string name="pro_merge_body">Put your ID, proof of address and contract in one PDF.</string>
+    <string name="pro_split">One document per page</string>
+    <string name="pro_split_body">Scan a pile of receipts in one go and each is saved on its own.</string>
+    <string name="pro_lock">App lock</string>
+    <string name="pro_lock_body">Your documents open only with your fingerprint, face or PIN.</string>
+    <string name="plan_year">One year</string>
+    <string name="plan_month">One month</string>
+    <string name="plan_saving">Save %1$d%%</string>
+    <string name="plan_cancel">No commitment</string>
+    <string name="price_year">%1$s a year</string>
+    <string name="price_month">%1$s a month</string>
+    <string name="pro_subscribe">Subscribe</string>
+    <string name="pro_try">Try %1$d days free</string>
+    <string name="pro_terms">%1$s. Renews automatically until you cancel. Cancel any time in Google Play.</string>
+    <string name="pro_terms_trial">%1$d days free, then %2$s. Renews automatically until you cancel. Cancel any time in Google Play.</string>
+    <string name="pro_restore_purchase">I already have Pro</string>
+    <string name="pro_unavailable">I couldn’t get the prices from Google Play. Check your connection and that you are signed in to the Play Store.</string>
+    <string name="pro_pending">Your payment is on its way. EscaneaYA Pro turns on by itself as soon as Google Play confirms it.</string>
+    <string name="pro_failed">Google Play couldn’t complete the purchase. Try again.</string>
+    <string name="pro_not_found">This Google Play account has no active subscription.</string>
+    <string name="pro_active_now">Done: you have EscaneaYA Pro</string>
+    <string name="pro_thanks">You have everything</string>
+    <string name="pro_thanks_body">EscaneaYA Pro is active on this Google Play account.</string>
+    <string name="pro_manage">Manage in Google Play</string>
 </resources>

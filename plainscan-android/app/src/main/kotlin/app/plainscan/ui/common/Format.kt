@@ -3,19 +3,22 @@ package app.plainscan.ui.common
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import app.plainscan.APP_LOCALE
 import app.plainscan.R
+import app.plainscan.data.AppLanguage
 import app.plainscan.data.ScanDocument
 import app.plainscan.statement.Day
 import java.math.BigDecimal
-import java.text.DateFormat
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
-/** "15 dic 2026", in Spanish whatever the phone's language. */
-fun formatDate(millis: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM, APP_LOCALE).format(Date(millis))
+/** "15 dic 2026" or "Dec 15, 2026", as the app's language writes it. */
+fun formatDate(millis: Long): String =
+  Calendar.getInstance().run {
+    timeInMillis = millis
+    formatDay(Day(get(Calendar.YEAR), get(Calendar.MONTH) + 1, get(Calendar.DAY_OF_MONTH)))
+  }
 
 /** "850 KB", "1.4 MB": decimal units, as upload forms count them. */
 fun formatSize(bytes: Long): String =
@@ -24,13 +27,20 @@ fun formatSize(bytes: Long): String =
     else -> String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0)
   }
 
-private val MONTHS = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+private fun month(day: Day): String =
+  when (AppLanguage.current) {
+    AppLanguage.SPANISH -> listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+    AppLanguage.ENGLISH -> listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    AppLanguage.PORTUGUESE -> listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+  }[day.month - 1]
 
-/** "30 nov 2026". */
-fun formatDay(day: Day): String = "${day.day} ${MONTHS[day.month - 1]} ${day.year}"
+/** "30 nov 2026" or "Nov 30, 2026". */
+fun formatDay(day: Day): String =
+  if (AppLanguage.current == AppLanguage.ENGLISH) "${month(day)} ${day.day}, ${day.year}" else "${day.day} ${month(day)} ${day.year}"
 
-/** "30 nov". */
-fun formatDayShort(day: Day): String = "${day.day} ${MONTHS[day.month - 1]}"
+/** "30 nov" or "Nov 30". */
+fun formatDayShort(day: Day): String =
+  if (AppLanguage.current == AppLanguage.ENGLISH) "${month(day)} ${day.day}" else "${day.day} ${month(day)}"
 
 /** "$1,284.00", as amounts are written in Mexico. */
 fun formatMoney(amount: BigDecimal): String =

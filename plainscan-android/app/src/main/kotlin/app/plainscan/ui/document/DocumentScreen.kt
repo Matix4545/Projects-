@@ -60,7 +60,6 @@ import app.plainscan.R
 import app.plainscan.data.DocKind
 import app.plainscan.data.ExportSize
 import app.plainscan.data.IdCard
-import app.plainscan.data.IdCardSheet
 import app.plainscan.data.ScanDocument
 import app.plainscan.ui.common.BarIcon
 import app.plainscan.ui.common.BottomPanel
@@ -251,6 +250,7 @@ private fun WatermarkRow(card: IdCard, onChange: (String?) -> Unit) {
   // Laying the page out again takes a moment; show the new state straight away.
   var on by remember(card.watermark) { mutableStateOf(card.watermark != null) }
   var editing by rememberSaveable { mutableStateOf(false) }
+  val usual = stringResource(R.string.watermark_default)
   Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier =
@@ -258,7 +258,7 @@ private fun WatermarkRow(card: IdCard, onChange: (String?) -> Unit) {
         .padding(bottom = 10.dp)
         .toggleable(value = on, role = Role.Switch) {
           on = it
-          onChange(if (it) IdCardSheet.DEFAULT_WATERMARK else null)
+          onChange(if (it) usual else null)
         },
   ) {
     Icon(painterResource(R.drawable.ic_watermark), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -273,7 +273,7 @@ private fun WatermarkRow(card: IdCard, onChange: (String?) -> Unit) {
   }
   if (editing) {
     WatermarkTextDialog(
-      current = card.watermark ?: IdCardSheet.DEFAULT_WATERMARK,
+      current = card.watermark ?: usual,
       onDismiss = { editing = false },
       onSave = {
         editing = false
@@ -442,7 +442,7 @@ private fun DocumentPreview() {
 private fun IdCardDocumentPreview() {
   val doc = sampleDocuments()[2]
   PreviewScreen(
-    doc.copy(pages = listOf("sheet.jpg"), idCard = IdCard("f.jpg", "b.jpg", "sheet.jpg", IdCardSheet.DEFAULT_WATERMARK, a4 = false), size = 420_000),
+    doc.copy(pages = listOf("sheet.jpg"), idCard = IdCard("f.jpg", "b.jpg", "sheet.jpg", "SOLO PARA TRÁMITE", a4 = false), size = 420_000),
     ExportSize.ORIGINAL,
     hasWhatsApp = false,
     pro = false,

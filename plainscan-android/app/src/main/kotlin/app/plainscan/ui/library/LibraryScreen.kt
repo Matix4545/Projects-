@@ -105,9 +105,9 @@ import java.io.File
 /** The errands people open the app for, one tap away on the home screen. */
 enum class Errand(@param:DrawableRes val art: Int, @param:StringRes val title: Int, val feature: ProFeature, val tag: String) {
   ID_CARD(R.drawable.art_ine, R.string.errand_id_card, ProFeature.ID_CARD, "id_card"),
+  PORTAL(R.drawable.art_portal, R.string.errand_portal, ProFeature.LIGHT_PDF, "portal"),
   STATEMENT(R.drawable.art_bank, R.string.errand_statement, ProFeature.STATEMENT, "statement"),
   RESTORE(R.drawable.art_restore, R.string.errand_restore, ProFeature.RESTORE, "restore"),
-  IMPORT(R.drawable.art_import, R.string.errand_import, ProFeature.IMPORT, "import"),
 }
 
 @Composable
@@ -296,7 +296,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onClose: (
   LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
-/** "What paper is it today?": the errands that take more than a plain scan. */
+/** "What do you need to get done?": the errands that take more than a plain scan. */
 @Composable
 private fun Errands(pro: Boolean, busy: Boolean, onErrand: (Errand) -> Unit, onTools: () -> Unit, modifier: Modifier = Modifier) {
   InkSurface(modifier) {

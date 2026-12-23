@@ -25,6 +25,9 @@ import kotlinx.serialization.Serializable
  */
 @Serializable data class EnhanceKey(val id: String, val page: String, val restore: Boolean = false) : NavKey
 
+/** Placing the corners of [page] of document [id] on its photo. */
+@Serializable data class CropKey(val id: String, val page: String) : NavKey
+
 /** Marking up [page] of document [id]. */
 @Serializable data class EditKey(val id: String, val page: String) : NavKey
 

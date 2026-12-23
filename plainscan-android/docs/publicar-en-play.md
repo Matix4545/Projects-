@@ -7,17 +7,17 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 
 | Archivo | Para qué |
 | --- | --- |
-| `EscaneaYA-1.3.0.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.3.0, código 7). |
+| `EscaneaYA-1.4.0.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.0, código 8). |
 | `escaneaya-upload.jks` + `LEEME-llave.txt` | Tu **llave de subida** y su contraseña. Guárdalas; no las subas a GitHub ni las compartas. |
 | `docs/play-store-icon-512.png` | Ícono de alta resolución (512 × 512). |
 | `docs/play/grafico-destacado-1024x500.png` | Gráfico destacado (1024 × 500). |
-| `docs/play/captura-1.png` … `captura-7.png` | Capturas para teléfono (1080 × 1920). |
+| `docs/play/captura-1.png` … `captura-8.png` | Capturas para teléfono (1080 × 1920). |
 | `docs/privacidad.md` / `docs/privacidad.html` | Aviso de privacidad (Play exige un enlace público). |
 
 > El `.apk` con la misma firma sirve para instalarlo a mano en tu celular y probarlo. A Play se
 > sube el `.aab`.
 >
-> `EscaneaYA-1.3.0-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
+> `EscaneaYA-1.4.0-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
 > funciones antes de que exista la suscripción. **Es solo para ti: no la subas a Play ni la
 > compartas.**
 
@@ -39,7 +39,7 @@ La verificación de identidad tarda de unas horas a unos días.
 
 **Inicio → Crear app**:
 
-- Nombre: `EscaneaYA: Escáner INE y PDF`
+- Nombre: `EscaneaYA: Trámites, INE y PDF`
 - Idioma predeterminado: **Español (Latinoamérica) – es-419**
 - App o juego: **App** · Gratis o de pago: **Gratis**
 - Acepta las dos declaraciones (políticas del programa y leyes de exportación de EE. UU.).
@@ -107,7 +107,7 @@ app solo consulta en el celular si la suscripción está activa, sin mandarlo a 
 - **Nombre, descripción breve y descripción completa:** cópialos de `play-store-es.md`.
 - **Ícono:** `docs/play-store-icon-512.png`.
 - **Gráfico destacado:** `docs/play/grafico-destacado-1024x500.png`.
-- **Capturas de teléfono:** `docs/play/captura-1.png` a `captura-7.png`, en ese orden.
+- **Capturas de teléfono:** `docs/play/captura-1.png` a `captura-8.png`, en ese orden.
 - Tablets y Chromebook: no son obligatorias; déjalas vacías.
 
 **Configuración de la tienda**: categoría **Productividad**, etiquetas «Escáner de documentos» y
@@ -159,11 +159,11 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 3. **Crear versión**:
    - Cuando lo pida, acepta **Firma de apps de Google Play** (opción recomendada). Google guarda la
      llave final de la app; tú solo usas la de subida.
-   - Sube `EscaneaYA-1.3.0.aab`.
-   - Nombre de la versión: `1.3.0`.
+   - Sube `EscaneaYA-1.4.0.aab`.
+   - Nombre de la versión: `1.4.0`.
    - Notas de la versión (es-419):
      ```
-     Diseño nuevo. Escanear es gratis, sin anuncios ni marca de agua. Con EscaneaYA Pro: estados de cuenta a Excel, INE y pasaporte en una hoja, editar y firmar páginas, tapar datos, importar PDF y candado con huella.
+     Recorta y endereza cada hoja sola, y si quieres mueves las esquinas tú. Abre en la página principal con tus trámites: INE lista para entregar, PDF para portales y estado de cuenta a Excel. Ahora en español, inglés y portugués.
      ```
 4. **Países**: México y los de Latinoamérica que quieras.
 5. **Revisar versión → Iniciar lanzamiento en Alpha**. Google la revisa (de horas a unos días).
@@ -174,7 +174,7 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 **Mensaje para tus testers (WhatsApp):**
 
 ```
-¡Hola! Estoy por publicar mi app EscaneaYA (escáner de documentos, sin anuncios) y Google me pide 12 personas que la prueben 14 días. ¿Me ayudas? 🙏
+¡Hola! Estoy por publicar mi app EscaneaYA (deja listos los papeles de tus trámites, sin anuncios) y Google me pide 12 personas que la prueben 14 días. ¿Me ayudas? 🙏
 
 1. Pásame el correo de Gmail que usas en tu celular.
 2. Cuando te avise, abre este enlace y toca «Convertirse en verificador»: [ENLACE]
@@ -191,8 +191,9 @@ Al cumplir los 14 días aparece **Panel → Solicitar acceso a producción**. Go
 
 - cómo reclutaste a los testers y qué tan fácil fue;
 - qué comentarios te dieron y qué cambiaste por ellos;
-- para quién es la app y qué valor ofrece (por ejemplo: «Escanear y mandar documentos para
-  trámites en México, sin anuncios ni marca de agua, todo en el celular»);
+- para quién es la app y qué valor ofrece (por ejemplo: «Dejar listos los papeles de un
+  trámite en México: copia de la INE, PDF del tamaño que pide el portal y estado de cuenta en
+  Excel, sin anuncios y todo en el celular»);
 - cómo sabes que está lista para publicarse.
 
 Responde con detalle y honestidad; respuestas de una línea son la causa más común de rechazo. La
@@ -203,7 +204,7 @@ o sube uno más nuevo, elige países y lanza. La revisión tarda de horas a unos
 
 ## 9. Actualizaciones
 
-- Cada `.aab` nuevo debe tener un **código de versión mayor** (8, 9, …) y firmarse con la **misma
+- Cada `.aab` nuevo debe tener un **código de versión mayor** (9, 10, …) y firmarse con la **misma
   llave de subida**. Pídeme la versión y la armo.
 - Lo que digan las notas de la versión es lo que los usuarios ven en «Novedades».
 

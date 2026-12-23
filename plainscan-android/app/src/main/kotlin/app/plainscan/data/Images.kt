@@ -60,6 +60,20 @@ object Images {
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
   }
 
+  /**
+   * [bitmap] at [width] × [height], halving it on the way so that fine print turns to grey
+   * instead of to speckle. Returns [bitmap] itself when it is that size already.
+   */
+  fun shrink(bitmap: Bitmap, width: Int, height: Int): Bitmap {
+    var current = bitmap
+    while (current.width != width || current.height != height) {
+      val next = Bitmap.createScaledBitmap(current, max(width, current.width / 2), max(height, current.height / 2), true)
+      if (current !== bitmap) current.recycle()
+      current = next
+    }
+    return current
+  }
+
   fun rotate(bitmap: Bitmap, degrees: Float): Bitmap {
     val matrix = Matrix().apply { postRotate(degrees) }
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)

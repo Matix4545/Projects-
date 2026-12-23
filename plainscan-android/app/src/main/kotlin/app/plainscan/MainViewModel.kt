@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.plainscan.data.DocNames
+import app.plainscan.data.ExportSize
+import app.plainscan.data.Paper
 import app.plainscan.data.LockedPdfException
 import app.plainscan.data.ScanDocument
 import app.plainscan.pdf.PaperSize
@@ -26,6 +28,8 @@ enum class ScanPurpose {
   SHARE,
   /** A document per page, for a stack of receipts. */
   EACH_PAGE,
+  /** A PDF light enough for the portals of SAT, IMSS and the like. */
+  PORTAL,
   /** A bank statement, to be read into Excel. */
   STATEMENT,
   /** An old or faded paper, to be brought back by hand. */
@@ -63,13 +67,14 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     val now = System.currentTimeMillis()
     when (purpose) {
       ScanPurpose.EACH_PAGE -> if (pages.size > 1) saveEachPage(pages) else saveScan(pages, ScanPurpose.DOCUMENT)
-      ScanPurpose.ID_CARD -> save(purpose) { container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed("INE", now), a4) }
-      ScanPurpose.PASSPORT -> save(purpose) { container.store.createIdCard(pages[0], null, DocNames.typed("Pasaporte", now), a4) }
-      ScanPurpose.STATEMENT -> save(purpose) { container.store.create(pages, DocNames.typed("Estado_Cuenta", now), enhance = enhance) }
+      ScanPurpose.ID_CARD -> save(purpose) { container.store.createIdCard(pages[0], pages.getOrNull(1), DocNames.typed(Paper.ID_CARD, now), a4, crop) }
+      ScanPurpose.PASSPORT -> save(purpose) { container.store.createIdCard(pages[0], null, DocNames.typed(Paper.PASSPORT, now), a4, crop) }
+      ScanPurpose.STATEMENT -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.STATEMENT, now), enhance = enhance, crop = crop) }
       // Restoring starts from the photo itself, not from a page that was cleaned up already.
-      ScanPurpose.RESTORE -> save(purpose) { container.store.create(pages, DocNames.scan(now), enhance = false) }
+      ScanPurpose.RESTORE -> save(purpose) { container.store.create(pages, DocNames.scan(now), crop = crop) }
       ScanPurpose.DOCUMENT,
-      ScanPurpose.SHARE -> save(purpose) { container.store.create(pages, DocNames.scan(now), enhance = enhance) }
+      ScanPurpose.PORTAL,
+      ScanPurpose.SHARE -> save(purpose) { container.store.create(pages, DocNames.scan(now), enhance = enhance, crop = crop) }
     }
   }
 
@@ -83,24 +88,27 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
       container.store.create(
         imported.pages,
         when {
-          statement -> DocNames.typed("Estado_Cuenta", now)
+          statement -> DocNames.typed(Paper.STATEMENT, now)
           else -> imported.name ?: DocNames.scan(now)
         },
         autoNamed = statement || imported.name == null,
-        // Pages drawn from a PDF are clean already.
+        // Pages drawn from a PDF are clean and straight already.
         enhance = enhance && !imported.fromPdf,
+        crop = crop && !imported.fromPdf,
       )
     }
   }
 
   /** Joins [ids], in that order, into a new document. */
-  fun merge(ids: List<String>) = save(ScanPurpose.DOCUMENT) { container.store.merge(ids, DocNames.typed("Expediente", System.currentTimeMillis())) }
+  fun merge(ids: List<String>) = save(ScanPurpose.DOCUMENT) { container.store.merge(ids, DocNames.typed(Paper.FILE, System.currentTimeMillis())) }
 
   private fun save(purpose: ScanPurpose, failure: Int = R.string.error_save, create: suspend () -> ScanDocument) {
     viewModelScope.launch {
       _saving.value = true
       try {
         val doc = create()
+        // The document opens with the size portals take already picked.
+        if (purpose == ScanPurpose.PORTAL) container.settings.update { it.copy(exportSize = ExportSize.PORTAL) }
         // A statement is read straight away by its own screen.
         if (purpose != ScanPurpose.STATEMENT) container.indexText(doc.id)
         val pdf = if (purpose == ScanPurpose.SHARE) exportForSharing(doc) else null
@@ -126,7 +134,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         val base = DocNames.scan(System.currentTimeMillis())
         // Saved last page first, so the list (newest first) reads 1, 2, 3…
         for (i in pages.indices.reversed()) {
-          val doc = container.store.create(listOf(pages[i]), "${base}_${i + 1}", enhance = enhance)
+          val doc = container.store.create(listOf(pages[i]), "${base}_${i + 1}", enhance = enhance, crop = crop)
           container.indexText(doc.id)
           saved++
         }
@@ -144,6 +152,9 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
   private val enhance: Boolean
     get() = container.settings.current.autoEnhance
+
+  private val crop: Boolean
+    get() = container.settings.current.autoCrop
 
   private val a4: Boolean
     get() = container.settings.current.paperSize == PaperSize.A4

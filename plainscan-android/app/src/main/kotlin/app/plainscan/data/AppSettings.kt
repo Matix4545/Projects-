@@ -24,13 +24,17 @@ data class Settings(
   val galleryImport: Boolean = true,
   val shareAfterScan: Boolean = false,
   val recognizeText: Boolean = true,
-  /** Open the scanner as soon as the app starts: open, scan, send. */
-  val scanOnStart: Boolean = true,
+  /** Open the scanner as soon as the app starts, instead of the home page. */
+  val scanOnStart: Boolean = false,
   val exportSize: ExportSize = ExportSize.ORIGINAL,
-  /** Clean up new scans: white paper, dark ink, straight, no dark edges. */
+  /** Cut new scans along the edges of the sheet, and square them up. */
+  val autoCrop: Boolean = true,
+  /** Clean up new scans: white paper, dark ink, no dark edges. */
   val autoEnhance: Boolean = true,
   /** Ask for the phone's fingerprint, face or PIN before showing anything. */
   val lock: Boolean = false,
+  /** The app's language, or null for the phone's. */
+  val language: AppLanguage? = null,
 )
 
 /** User preferences, kept in a small private preferences file. */
@@ -51,8 +55,10 @@ class AppSettings(context: Context) {
       putBoolean(KEY_OCR, next.recognizeText)
       putBoolean(KEY_SCAN_ON_START, next.scanOnStart)
       putString(KEY_EXPORT_SIZE, next.exportSize.name)
+      putBoolean(KEY_AUTO_CROP, next.autoCrop)
       putBoolean(KEY_AUTO_ENHANCE, next.autoEnhance)
       putBoolean(KEY_LOCK, next.lock)
+      putString(KEY_LANGUAGE, next.language?.name)
     }
     _state.value = next
   }
@@ -67,8 +73,10 @@ class AppSettings(context: Context) {
       scanOnStart = prefs.getBoolean(KEY_SCAN_ON_START, defaults.scanOnStart),
       exportSize =
         prefs.getString(KEY_EXPORT_SIZE, null)?.let { runCatching { ExportSize.valueOf(it) }.getOrNull() } ?: defaults.exportSize,
+      autoCrop = prefs.getBoolean(KEY_AUTO_CROP, defaults.autoCrop),
       autoEnhance = prefs.getBoolean(KEY_AUTO_ENHANCE, defaults.autoEnhance),
       lock = prefs.getBoolean(KEY_LOCK, defaults.lock),
+      language = prefs.getString(KEY_LANGUAGE, null)?.let { runCatching { AppLanguage.valueOf(it) }.getOrNull() },
     )
   }
 
@@ -77,9 +85,12 @@ class AppSettings(context: Context) {
     const val KEY_GALLERY = "gallery_import"
     const val KEY_SHARE_AFTER = "share_after_scan"
     const val KEY_OCR = "recognize_text"
-    const val KEY_SCAN_ON_START = "scan_on_start"
+    /** Until 1.3 "scan_on_start" was on by default and saved as such, so that says nothing about what people want. */
+    const val KEY_SCAN_ON_START = "open_scanner_at_start"
     const val KEY_EXPORT_SIZE = "export_size"
+    const val KEY_AUTO_CROP = "auto_crop"
     const val KEY_AUTO_ENHANCE = "auto_enhance"
     const val KEY_LOCK = "lock"
+    const val KEY_LANGUAGE = "language"
   }
 }

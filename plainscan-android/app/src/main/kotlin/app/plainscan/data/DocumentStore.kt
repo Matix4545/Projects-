@@ -71,17 +71,24 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   /**
    * Copies freshly scanned pages into a new document. With [autoNamed], [name] is one the app
    * chose: it gets a _2, _3… suffix if taken, and may be improved once the text is read. With
-   * [enhance], pages that look like paper are cleaned up (see [PageEnhancer]); the untouched
-   * photos are kept so a page can be put back as it was.
+   * [crop], sheets are cut out of what is around them and laid flat; with [enhance], pages that
+   * look like paper are cleaned up (see [PageMaker]). The untouched photos are kept so a page
+   * can be put back as it was.
    */
-  suspend fun create(sources: List<Uri>, name: String, autoNamed: Boolean = true, enhance: Boolean = false): ScanDocument =
+  suspend fun create(
+    sources: List<Uri>,
+    name: String,
+    autoNamed: Boolean = true,
+    enhance: Boolean = false,
+    crop: Boolean = false,
+  ): ScanDocument =
     withContext(Dispatchers.IO) {
       require(sources.isNotEmpty()) { "No pages" }
       val id = UUID.randomUUID().toString()
       val dir = File(root, id).apply { mkdirs() }
       try {
-        val originals = mutableMapOf<String, String>()
-        val pages = sources.map { importPage(it, dir) }.map { page -> enhanceIfAsked(dir, page, enhance, originals) }
+        val originals = mutableMapOf<String, PageSource>()
+        val pages = sources.map { importPage(it, dir) }.map { page -> makePage(dir, page, crop, enhance, originals) }
         val now = System.currentTimeMillis()
         val doc =
           ScanDocument(
@@ -105,16 +112,26 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
 
   /**
    * Makes an ID card document: [front] and [back] laid out at real size on one letter-size
-   * page (A4 with [a4]), like a photocopier's ID-copy mode.
+   * page (A4 with [a4]), like a photocopier's ID-copy mode. With [crop], the card is cut out of
+   * whatever is around it in each photo.
    */
-  suspend fun createIdCard(front: Uri, back: Uri?, name: String, a4: Boolean): ScanDocument =
+  suspend fun createIdCard(front: Uri, back: Uri?, name: String, a4: Boolean, crop: Boolean = false): ScanDocument =
     withContext(Dispatchers.IO) {
       val id = UUID.randomUUID().toString()
       val dir = File(root, id).apply { mkdirs() }
       try {
         val frontPage = importPage(front, dir, prefix = "id-front")
         val backPage = back?.let { importPage(it, dir, prefix = "id-back") }
-        val card = IdCard(front = frontPage, back = backPage, sheet = "", watermark = null, a4 = a4)
+        val card =
+          IdCard(
+            front = frontPage,
+            back = backPage,
+            sheet = "",
+            watermark = null,
+            a4 = a4,
+            frontOutline = if (crop) findCard(dir, frontPage) else null,
+            backOutline = if (crop && backPage != null) findCard(dir, backPage) else null,
+          )
         val sheet = composeSheet(dir, card)
         val now = System.currentTimeMillis()
         val doc =
@@ -141,24 +158,31 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   /** Turns the "SOLO PARA TRÁMITE" mark on an ID card page on ([text]) or off (null). */
   suspend fun setWatermark(id: String, text: String?): ScanDocument? =
     withContext(Dispatchers.IO) {
-      val doc = get(id) ?: return@withContext null
-      val card = doc.activeIdCard ?: return@withContext null
-      val mark = text?.trim()?.takeIf { it.isNotEmpty() }
-      val sheet = composeSheet(doc.dir, card.copy(watermark = mark))
-      val updated =
-        edit(id) { d ->
-          val index = d.pages.indexOf(card.sheet)
-          if (index < 0) return@edit null
-          val oldText = d.pageText[card.sheet]
-          d.copy(
-            pages = d.pages.toMutableList().apply { set(index, sheet) },
-            pageText = (d.pageText - card.sheet).let { if (oldText != null) it + (sheet to oldText) else it },
-            idCard = card.copy(sheet = sheet, watermark = mark),
-          )
-        }
-      if (updated == null) File(doc.dir, sheet).delete() else File(doc.dir, card.sheet).delete()
-      updated
+      layOutCard(id, keepText = true) { it.copy(watermark = text?.trim()?.takeIf { mark -> mark.isNotEmpty() }) }
     }
+
+  /** Lays an ID card out again with its sides cut along [front] and [back] (null: the whole photo). */
+  suspend fun cropCard(id: String, front: PageOutline?, back: PageOutline?): ScanDocument? =
+    withContext(Dispatchers.IO) { layOutCard(id, keepText = false) { it.copy(frontOutline = front, backOutline = back) } }
+
+  private suspend fun layOutCard(id: String, keepText: Boolean, change: (IdCard) -> IdCard): ScanDocument? {
+    val doc = get(id) ?: return null
+    val card = doc.activeIdCard ?: return null
+    val next = change(card).let { it.copy(sheet = composeSheet(doc.dir, it)) }
+    val updated =
+      edit(id) { d ->
+        val index = d.pages.indexOf(card.sheet)
+        if (index < 0) return@edit null
+        val oldText = d.pageText[card.sheet].takeIf { keepText }
+        d.copy(
+          pages = d.pages.toMutableList().apply { set(index, next.sheet) },
+          pageText = (d.pageText - card.sheet).let { if (oldText != null) it + (next.sheet to oldText) else it },
+          idCard = next,
+        )
+      }
+    File(doc.dir, if (updated == null) next.sheet else card.sheet).delete()
+    return updated
+  }
 
   /**
    * Draws a signature onto a page. [box] is where it goes, as fractions of the page's width
@@ -209,17 +233,17 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       try {
         val pages = mutableListOf<String>()
         val text = mutableMapOf<String, String>()
-        val originals = mutableMapOf<String, String>()
+        val originals = mutableMapOf<String, PageSource>()
         for (doc in docs) {
           for (page in doc.pages) {
             val copy = newPageName()
             doc.pageFile(page).copyTo(File(dir, copy))
             pages += copy
             doc.pageText[page]?.let { text[copy] = it }
-            doc.originalFile(page)?.let { photo ->
+            doc.originals[page]?.let { source ->
               val kept = newPageName()
-              photo.copyTo(File(dir, kept))
-              originals[copy] = kept
+              doc.pageFile(source.photo).copyTo(File(dir, kept))
+              originals[copy] = source.copy(photo = kept)
             }
           }
         }
@@ -254,71 +278,87 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       if (d.autoNamed) d.copy(name = DocNames.unique(name, otherNames(d.id)), autoNamed = false) else null
     }
 
-  suspend fun addPages(id: String, sources: List<Uri>, enhance: Boolean = false): ScanDocument? =
+  suspend fun addPages(id: String, sources: List<Uri>, enhance: Boolean = false, crop: Boolean = false): ScanDocument? =
     withContext(Dispatchers.IO) {
       val dir = File(root, id)
-      val originals = mutableMapOf<String, String>()
-      val added = sources.map { importPage(it, dir) }.map { page -> enhanceIfAsked(dir, page, enhance, originals) }
+      val originals = mutableMapOf<String, PageSource>()
+      val added = sources.map { importPage(it, dir) }.map { page -> makePage(dir, page, crop, enhance, originals) }
       val result = edit(id) { it.copy(pages = it.pages + added, originals = it.originals + originals) }
-      if (result == null) (added + originals.values).forEach { File(dir, it).delete() } else sources.forEach(::discardScannerCopy)
+      if (result == null) (added + originals.values.map { it.photo }).forEach { File(dir, it).delete() } else sources.forEach(::discardScannerCopy)
       result
     }
 
   /**
-   * Cleans [page] up again from its untouched photo with [options], or puts the photo back
-   * when [options] is null. A page that was never cleaned up becomes its own "original". The
-   * page's text is dropped, to be read again from the new image.
+   * Cleans [page] up again from its untouched photo with [options], or gives it back the photo's
+   * own colours when [options] is null. How it was cut and straightened stays.
    */
   suspend fun restorePage(id: String, page: String, options: PageEnhancer.Options?): ScanDocument? =
+    remakePage(id, page) { it.copy(look = options) }
+
+  /** Cuts [page] out of its untouched photo again along [outline]; null brings back the whole photo. */
+  suspend fun cropPage(id: String, page: String, outline: PageOutline?): ScanDocument? =
+    remakePage(id, page) { it.copy(outline = outline, straighten = outline != null) }
+
+  /**
+   * Makes [page] again from its untouched photo. A page nothing had been done to becomes its own
+   * "original"; one that nothing is to be done to any more is the photo again. The page's text
+   * is dropped, to be read again from the new image.
+   */
+  private suspend fun remakePage(id: String, page: String, change: (PageSource) -> PageSource): ScanDocument? =
     withContext(Dispatchers.IO) {
       val doc = get(id) ?: return@withContext null
+      if (page !in doc.pages) return@withContext null
       val dir = File(root, id)
-      val original = doc.originals[page]
-      if (options == null) {
-        if (original == null) return@withContext doc
-        val updated =
-          edit(id) { d ->
-            val index = d.pages.indexOf(page)
-            if (index < 0 || d.originals[page] != original) return@edit null
-            d.copy(
-              pages = d.pages.toMutableList().apply { set(index, original) },
-              pageText = d.pageText - page,
-              originals = d.originals - page,
-            )
-          }
-        if (updated != null) File(dir, page).delete()
-        return@withContext updated
-      }
-      val source = original ?: page
-      val bitmap = Images.decodeSampled(File(dir, source), MAX_SIDE) ?: return@withContext null
-      val clean =
-        try {
-          PageEnhancer.enhance(bitmap, options)
-        } finally {
-          bitmap.recycle()
-        } ?: return@withContext null
-      val name = newPageName()
-      try {
-        File(dir, name).outputStream().use { clean.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-      } finally {
-        clean.recycle()
+      val old = doc.source(page)
+      val source = change(old)
+      if (source == old) return@withContext doc
+      val name = if (source.untouched) source.photo else newPageName()
+      if (!source.untouched) {
+        val photo = Images.decodeSampled(File(dir, source.photo), MAX_SIDE) ?: return@withContext null
+        val made = PageMaker.make(photo, source, MAX_SIDE)
+        writePage(File(dir, name), made)
+        made.recycle()
+        photo.recycle()
       }
       val updated =
         edit(id) { d ->
           val index = d.pages.indexOf(page)
-          if (index < 0 || d.originals[page] != original) return@edit null
+          if (index < 0 || d.source(page) != old) return@edit null
           d.copy(
             pages = d.pages.toMutableList().apply { set(index, name) },
             pageText = d.pageText - page,
-            originals = d.originals - page + (name to source),
+            originals = (d.originals - page).let { if (source.untouched) it else it + (name to source) },
           )
         }
       when {
-        updated == null -> File(dir, name).delete()
-        // The previous clean-up is replaced; without one, the old page is now the original.
-        original != null -> File(dir, page).delete()
+        updated == null -> if (!source.untouched) File(dir, name).delete()
+        // What the page was is replaced; if it was the photo itself, that is now the original.
+        page != source.photo -> File(dir, page).delete()
       }
       updated
+    }
+
+  /**
+   * The photo behind [page] at about [maxSide] pixels. With [asSheet], what the page would be if
+   * it weren't cleaned up: cut out and straight, in the photo's own colours.
+   */
+  suspend fun photo(id: String, page: String, maxSide: Int, asSheet: Boolean = false): Bitmap? =
+    withContext(Dispatchers.IO) {
+      val doc = get(id) ?: return@withContext null
+      val source = doc.source(page)
+      val file = doc.pageFile(source.photo)
+      if (!asSheet || source.outline == null && !source.straighten) return@withContext Images.decodeSampled(file, maxSide)
+      // A small sheet in a big photo needs all of the photo's detail.
+      val photo = Images.decodeSampled(file, if (source.outline == null) maxSide else MAX_SIDE) ?: return@withContext null
+      PageMaker.sheet(photo, source, maxSide).also { if (it !== photo) photo.recycle() }
+    }
+
+  /** The photo of one side of an ID card at about [maxSide] pixels. */
+  suspend fun cardPhoto(id: String, back: Boolean, maxSide: Int): Bitmap? =
+    withContext(Dispatchers.IO) {
+      val doc = get(id) ?: return@withContext null
+      val card = doc.activeIdCard ?: return@withContext null
+      (if (back) card.back else card.front)?.let { Images.decodeSampled(doc.pageFile(it), maxSide) }
     }
 
   suspend fun rename(id: String, name: String): ScanDocument? {
@@ -346,7 +386,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
     val updated = edit(id) { it.copy(pages = it.pages - page, pageText = it.pageText - page, originals = it.originals - page) }
     withContext(Dispatchers.IO) {
       File(File(root, id), page).delete()
-      current.originals[page]?.let { File(File(root, id), it).delete() }
+      current.originalFile(page)?.delete()
     }
     return updated
   }
@@ -370,13 +410,13 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       // The untouched photo turns with the page, so it can still be put back.
       val original =
         get(id)?.originals?.get(page)?.let { old ->
-          val photo = Images.decodeSampled(File(dir, old), MAX_SIDE) ?: return@let null
+          val photo = Images.decodeSampled(File(dir, old.photo), MAX_SIDE) ?: return@let null
           val name = newPageName()
-          File(dir, name).outputStream().use { Images.rotate(photo, 90f).compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-          name
+          writePage(File(dir, name), Images.rotate(photo, 90f))
+          old.copy(photo = name, outline = old.outline?.turned())
         }
       replacePage(id, page, original) { out -> rotated.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out) }
-        .also { if (it == null && original != null) File(dir, original).delete() }
+        .also { if (it == null && original != null) File(dir, original.photo).delete() }
     }
 
   /** Saves recognised text for pages that still exist. */
@@ -491,14 +531,14 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
   private suspend fun replacePage(
     id: String,
     page: String,
-    original: String? = null,
+    original: PageSource? = null,
     keepText: Boolean = true,
     write: (OutputStream) -> Unit,
   ): ScanDocument? {
     val dir = File(root, id)
     val newName = newPageName()
     File(dir, newName).outputStream().use(write)
-    var oldOriginal: String? = null
+    var oldOriginal: PageSource? = null
     val updated =
       edit(id) { doc ->
         val index = doc.pages.indexOf(page)
@@ -515,42 +555,54 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
       File(dir, newName).delete()
     } else {
       File(dir, page).delete()
-      oldOriginal?.takeIf { it != original }?.let { File(dir, it).delete() }
+      oldOriginal?.takeIf { it.photo != original?.photo }?.let { File(dir, it.photo).delete() }
     }
     return updated
   }
 
-  /** Cleans up [page] when asked and it looks like paper; returns the page to keep. */
-  private fun enhanceIfAsked(dir: File, page: String, enhance: Boolean, originals: MutableMap<String, String>): String {
-    if (!enhance) return page
-    val bitmap = Images.decodeSampled(File(dir, page), MAX_SIDE) ?: return page
-    val clean =
+  /** Cuts out, straightens and cleans up [page] as asked, if that suits it; returns the page to keep. */
+  private fun makePage(dir: File, page: String, crop: Boolean, enhance: Boolean, originals: MutableMap<String, PageSource>): String {
+    if (!crop && !enhance) return page
+    val photo = Images.decodeSampled(File(dir, page), MAX_SIDE) ?: return page
+    val (made, source) =
       try {
-        PageEnhancer.enhance(bitmap, onlyDocuments = true)
+        PageMaker.auto(photo, page, crop, enhance, MAX_SIDE)
       } catch (e: OutOfMemoryError) {
         // A huge photo on a small phone: keep it as it is rather than fail the scan.
         null
-      } finally {
-        bitmap.recycle()
-      } ?: return page
+      } ?: return page.also { photo.recycle() }
     val name = newPageName()
-    try {
-      File(dir, name).outputStream().use { clean.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-    } finally {
-      clean.recycle()
-    }
-    originals[name] = page
+    writePage(File(dir, name), made)
+    made.recycle()
+    photo.recycle()
+    originals[name] = source
     return name
+  }
+
+  private fun writePage(file: File, page: Bitmap) {
+    file.outputStream().use { page.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+  }
+
+  /** The outline of the card in a photo, if what is found there has the shape of one. */
+  private fun findCard(dir: File, photo: String): PageOutline? {
+    val bitmap = Images.decodeSampled(File(dir, photo), ID_SIDE) ?: return null
+    val outline = PageFinder.find(bitmap)?.takeIf { it.looksLikeCard(bitmap.width, bitmap.height) }
+    bitmap.recycle()
+    return outline
   }
 
   /** Lays out an ID card's sides on a page image and returns the page's file name. */
   private fun composeSheet(dir: File, card: IdCard): String {
-    val front = Images.decodeSampled(File(dir, card.front), ID_SIDE) ?: throw IOException("Can't read the front")
-    val back = card.back?.let { Images.decodeSampled(File(dir, it), ID_SIDE) ?: throw IOException("Can't read the back") }
+    fun side(photo: String, outline: PageOutline?): Bitmap {
+      val whole = Images.decodeSampled(File(dir, photo), if (outline == null) ID_SIDE else MAX_SIDE) ?: throw IOException("Can't read the card")
+      return if (outline == null) whole else PageCutter.cut(whole, outline, ID_SIDE).also { whole.recycle() }
+    }
+    val front = side(card.front, card.frontOutline)
+    val back = card.back?.let { side(it, card.backOutline) }
     val date = SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).format(Date())
     val sheet = IdCardSheet.compose(front, back, card.a4, card.watermark, date)
     val name = newPageName()
-    File(dir, name).outputStream().use { sheet.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+    writePage(File(dir, name), sheet)
     sheet.recycle()
     return name
   }
@@ -631,6 +683,8 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
               sheet = it.getString("sheet"),
               watermark = it.optString("watermark").takeIf(String::isNotEmpty),
               a4 = it.optBoolean("a4"),
+              frontOutline = it.optJSONObject("frontOutline")?.let(::readOutline),
+              backOutline = it.optJSONObject("backOutline")?.let(::readOutline),
             )
           }
         val kept = pages.filter { File(dir, it).exists() }
@@ -638,8 +692,8 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
           json.optJSONObject("originals")?.let { o ->
             buildMap {
               for (key in o.keys()) {
-                val photo = o.getString(key)
-                if (key in kept && File(dir, photo).exists()) put(key, photo)
+                val source = readSource(o.get(key))
+                if (key in kept && File(dir, source.photo).exists()) put(key, source)
               }
             }
           } ?: emptyMap()
@@ -672,7 +726,7 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
         .put("pages", JSONArray(doc.pages))
         .put("text", JSONObject().apply { doc.pageText.forEach { (k, v) -> put(k, v) } })
         .put("autoNamed", doc.autoNamed)
-        .put("originals", JSONObject().apply { doc.originals.forEach { (k, v) -> put(k, v) } })
+        .put("originals", JSONObject().apply { doc.originals.forEach { (k, v) -> put(k, writeSource(v)) } })
     doc.idCard?.let { card ->
       json.put(
         "idCard",
@@ -681,13 +735,43 @@ class DocumentStore(private val context: Context, scope: CoroutineScope) {
           .put("back", card.back ?: "")
           .put("sheet", card.sheet)
           .put("watermark", card.watermark ?: "")
-          .put("a4", card.a4),
+          .put("a4", card.a4)
+          .put("frontOutline", card.frontOutline?.let(::writeOutline))
+          .put("backOutline", card.backOutline?.let(::writeOutline)),
       )
     }
     doc.dir.mkdirs()
     val tmp = File(doc.dir, "$META.tmp")
     tmp.writeText(json.toString())
     if (!tmp.renameTo(File(doc.dir, META))) throw IOException("Couldn't save ${doc.id}")
+  }
+
+  /** Until 1.3 only the photo's name was written, and every page with one had been cleaned up. */
+  private fun readSource(json: Any): PageSource {
+    if (json !is JSONObject) return PageSource(json.toString(), look = PageEnhancer.Options())
+    val look =
+      json.optString("look").takeIf(String::isNotEmpty)?.let {
+        PageEnhancer.Options(PageEnhancer.Look.valueOf(it), PageEnhancer.Strength.valueOf(json.getString("strength")))
+      }
+    return PageSource(json.getString("photo"), json.optJSONObject("outline")?.let(::readOutline), json.optBoolean("straighten"), look)
+  }
+
+  private fun writeSource(source: PageSource) =
+    JSONObject()
+      .put("photo", source.photo)
+      .put("outline", source.outline?.let(::writeOutline))
+      .put("straighten", source.straighten)
+      .put("look", source.look?.look?.name)
+      .put("strength", source.look?.strength?.name)
+
+  private fun readOutline(json: JSONObject): PageOutline {
+    fun numbers(key: String) = json.getJSONArray(key).let { a -> FloatArray(a.length()) { a.getDouble(it).toFloat() } }
+    return PageOutline(numbers("corners"), numbers("bends"))
+  }
+
+  private fun writeOutline(outline: PageOutline): JSONObject {
+    fun numbers(of: FloatArray) = JSONArray().apply { of.forEach { put(it.toDouble()) } }
+    return JSONObject().put("corners", numbers(outline.corners)).put("bends", numbers(outline.bends))
   }
 
   private companion object {

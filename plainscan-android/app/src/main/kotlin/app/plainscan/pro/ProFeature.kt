@@ -8,14 +8,14 @@ import app.plainscan.R
  * free, stop asking for it in Navigation.kt and remove it from this list.
  */
 enum class ProFeature(val icon: Int, val title: Int, val body: Int) {
-  STATEMENT(R.drawable.ic_bank, R.string.pro_statement, R.string.pro_statement_body),
   ID_CARD(R.drawable.ic_id_card, R.string.pro_id_card, R.string.pro_id_card_body),
+  LIGHT_PDF(R.drawable.ic_compress, R.string.pro_light, R.string.pro_light_body),
+  STATEMENT(R.drawable.ic_bank, R.string.pro_statement, R.string.pro_statement_body),
   RESTORE(R.drawable.ic_enhance, R.string.pro_restore, R.string.pro_restore_body),
   EDIT(R.drawable.ic_marker, R.string.pro_edit, R.string.pro_edit_body),
   SIGN(R.drawable.ic_signature, R.string.pro_sign, R.string.pro_sign_body),
   TEXT(R.drawable.ic_text, R.string.pro_text, R.string.pro_text_body),
   CONVERT(R.drawable.ic_word, R.string.pro_convert, R.string.pro_convert_body),
-  LIGHT_PDF(R.drawable.ic_compress, R.string.pro_light, R.string.pro_light_body),
   IMPORT(R.drawable.ic_import, R.string.pro_import, R.string.pro_import_body),
   MERGE(R.drawable.ic_merge, R.string.pro_merge, R.string.pro_merge_body),
   SPLIT(R.drawable.ic_split, R.string.pro_split, R.string.pro_split_body),

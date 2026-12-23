@@ -1,8 +1,9 @@
 # EscaneaYA
 
-An ad-free document scanner for Android, built for Mexican and Latin American paperwork. Open
-the app, scan, and send: no ads, no account, no watermark. The app is in Spanish. Scanning is
-free; everything else is EscaneaYA Pro, a Google Play subscription.
+Gets paperwork ready on the phone, for Mexico and Latin America: an ID copy ready to hand in, a
+PDF of the size upload portals ask for, a bank statement in Excel. Under it is an ad-free
+document scanner: no ads, no account, no watermark. The app is in Spanish, English and Brazilian
+Portuguese. Scanning is free; everything else is EscaneaYA Pro, a Google Play subscription.
 
 The app id on Google Play is `com.escaneaya.app`. The code still uses the working name
 `plainscan` (Kotlin package `app.plainscan`). Builds up to 1.2.0 used the id `app.plainscan`,
@@ -12,9 +13,17 @@ so 1.2.1 and later install as a separate app next to them.
 
 ### Free
 
-- **Open and scan**: the app opens straight into the scanner (can be turned off in Ajustes).
-  Live edge detection, automatic capture, crop, straighten and clean-up come from Google's
-  on-device ML Kit document scanner, which runs inside Google Play services.
+- **Home page**: the app opens on "¿Qué trámite traes hoy?" with the errands people come for, their
+  documents and the scan button. It can open straight into the scanner instead (in Ajustes).
+- **Scan**: live edge detection and automatic capture come from Google's on-device ML Kit document
+  scanner, which runs inside Google Play services.
+- **Automatic crop**: whatever the page came from (the scanner, the camera, a photo from the
+  gallery), the app then finds the sheet's edges itself, cuts away the table, undoes the
+  perspective in the sheet's true proportions, straightens curved sides and levels lines of print
+  bent by folds. A page that already fills its picture is left alone. White paper on a white table
+  and chequered cloths are the hard cases; there it leaves the photo whole.
+- **Recortar**: on any page, drag the four corners by hand with a magnifier. The untouched photo is
+  kept, so a page can be cut again at any time.
 - **Automatic clean-up**: every new scan comes out like a clean copy: white, even paper
   (no shadows, yellowing or stains), darker and sharper ink, a crooked page turned straight,
   and dark slivers of table along the edges wiped. It all runs on the phone and only lightens or
@@ -27,6 +36,9 @@ so 1.2.1 and later install as a separate app next to them.
   the app shows them with spaces). The rename dialog offers one-tap names.
 - **Batch scanning** into one ordered PDF, reorder, rotate and delete pages, search by name,
   filter by kind (identity, bills, bank, tax, work).
+- **Languages**: follows the phone's (Spanish, English or Portuguese; English for any other) or the
+  one picked in Ajustes. Papers from Mexico, Brazil and English-speaking countries are recognised
+  by name; bank statements are read in Spanish only.
 - **Private by design**: the app has **no internet permission**, so it can't show ads or
   upload anything. Documents live in the app's private storage.
 
@@ -45,7 +57,7 @@ so 1.2.1 and later install as a separate app next to them.
   photocopier's ID-copy mode. Prints true to size at 100%.
 - **«Solo para trámite» mark**: one switch stamps a see-through mark with today's date across
   the card, so a copy can't be reused. The text can be changed.
-- **Portal-size PDFs**: pick *SAT / IMSS* (under 2 MB) or *Correo* (under 1 MB)
+- **Portal-size PDFs**: from the home page, scan or pick a PDF that is too heavy; or pick *SAT / IMSS* (under 2 MB) or *Correo* (under 1 MB)
   and the PDF is shrunk just enough: the best-looking resolution and quality step that fits,
   stopping where printed text is still readable.
 - **Copy CURP, RFC, CLABE**: the text screen lists CURP, RFC, CLABE, NSS and clave de elector
@@ -102,6 +114,11 @@ keyPassword=…
 | `app/src/main/kotlin/app/plainscan/pdf/` | Plain-Kotlin PDF writer that embeds JPEGs as-is |
 | `…/data/DocumentStore.kt` | Documents on disk (`files/docs/<id>/meta.json` + page JPEGs), exports, signatures, ID pages |
 | `…/data/PageEnhancer.kt` | On-device clean-up: paper flattening, faint-ink recovery, straightening, edge wiping |
+| `…/data/PageFinder.kt`, `PageOutline.kt` | Finds the sheet in a photo: four corners and how its sides bend |
+| `…/data/PageCutter.kt`, `PageFlattener.kt` | Lays the sheet flat, and levels lines of print bent by folds |
+| `…/data/PageMaker.kt` | Photo → page: cut, flatten, clean up; and `PageSource`, how each page was made |
+| `…/data/AppLanguage.kt`, `Paper.kt` | The app's languages, and the paperwork it knows by name in each |
+| `…/ui/crop/` | The *Recortar página* screen |
 | `…/ui/enhance/` | The *Mejorar página* screen |
 | `…/statement/` | Reads bank statement movements from the OCR word layout, checks that they add up, builds the workbook |
 | `…/data/Importer.kt` | Turns PDFs and photos into pages |
@@ -120,13 +137,13 @@ keyPassword=…
 | `…/ocr/TextExtractor.kt` | On-device text recognition |
 | `…/share/Sharing.kt` | WhatsApp, share sheet, clipboard and printing |
 | `…/ui/` | Compose screens: home, document, page viewer, editor, signing, text, statement, tools, Pro, settings |
-| `app/src/test/` | PDF, Excel, statement, storage, naming and data-finder tests, and Robolectric app flows (free and Pro) |
+| `app/src/test/` | PDF, Excel, statement, crop, storage, naming and data-finder tests, and Robolectric app flows (free and Pro) |
 | `app/src/test/…/StoreScreenshots.kt` | Saves the Play Store screens with made-up documents (`-PscreenshotsDir=…`) |
 | `tools/frame_listing.py` | Frames those screens into 1080×1920 listing images and the 1024×500 feature graphic |
 | `docs/play-store-es.md` | Spanish Play Store listing, screenshots, data safety answers, free/Pro table |
 | `docs/publicar-en-play.md` | Step-by-step guide (Spanish) to publish on Google Play, including the subscription and the closed test |
 | `docs/privacidad.md`, `docs/privacidad.html` | Privacy policy (Spanish) |
-| `docs/play/` | Listing images: seven phone screenshots and the feature graphic |
+| `docs/play/` | Listing images: eight phone screenshots and the feature graphic |
 
 ## Third-party
 

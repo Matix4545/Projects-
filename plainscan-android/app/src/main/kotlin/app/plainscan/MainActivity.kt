@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import app.plainscan.data.AppLanguage
 import app.plainscan.ui.common.LockScreen
 import app.plainscan.ui.theme.PlainScanTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,9 +35,12 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
   private val launchRequest = mutableStateOf<LaunchRequest?>(null)
+  /** The language this screen was opened in. */
+  private lateinit var language: AppLanguage
 
   override fun attachBaseContext(newBase: Context) {
-    super.attachBaseContext(inAppLocale(newBase))
+    super.attachBaseContext(newBase.container.localized(newBase))
+    language = AppLanguage.current
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,9 +49,14 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
     if (savedInstanceState == null) {
       handleShortcut(intent)
-      // Open, scan, send: starting from the home screen goes straight to the scanner.
+      // For those who asked for it in Settings: the app opens with the scanner, not the home page.
       if (launchRequest.value == null && intent?.action == Intent.ACTION_MAIN && container.settings.current.scanOnStart) {
         launchRequest.value = LaunchRequest(shareAfter = false)
+      }
+    }
+    lifecycleScope.launch {
+      container.settings.state.map { it.language }.distinctUntilChanged().collect { chosen ->
+        if ((chosen ?: AppLanguage.ofPhone(applicationContext)) != language) recreate()
       }
     }
     lifecycleScope.launch { container.settings.state.map { it.lock }.distinctUntilChanged().collect(::hideFromRecents) }

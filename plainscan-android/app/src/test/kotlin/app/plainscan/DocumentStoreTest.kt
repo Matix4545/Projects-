@@ -6,9 +6,15 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.RectF
+import app.plainscan.data.AppLanguage
 import app.plainscan.data.DocNames
+import app.plainscan.data.Paper
 import app.plainscan.data.DocumentStore
 import app.plainscan.data.ExportSize
+import app.plainscan.data.PageEnhancer
+import app.plainscan.data.PageOutline
+import app.plainscan.data.PageSource
+import app.plainscan.data.ScanDocument
 import app.plainscan.pdf.JpegInfo
 import app.plainscan.pdf.PaperSize
 import java.io.File
@@ -183,7 +189,7 @@ class DocumentStoreTest {
     assertTrue(first.autoNamed)
     store.setPageText(first.id, mapOf(first.pages[0] to bill))
     val renamed = store.applyDetectedName(first.id)!!
-    assertEquals(DocNames.typed("Recibo_Luz", first.createdAt), renamed.name)
+    assertEquals(DocNames.typed(Paper.POWER_BILL, first.createdAt), renamed.name)
 
     // A second bill the same month gets its own name.
     val second = store.create(listOf(fakeScanPage(context, "cfe2")), DocNames.scan(System.currentTimeMillis()))
@@ -278,7 +284,8 @@ class DocumentStoreTest {
     assertTrue(lumAt(photo!!, 30, 1150) < 170)
 
     // Kept across restarts, and turned along with the page.
-    assertEquals(photo.name, newStore().get(doc.id)!!.originals[page])
+    assertEquals(doc.source(page), newStore().get(doc.id)!!.source(page))
+    assertEquals(photo.name, doc.source(page).photo)
     val rotated = store.rotatePage(doc.id, page)!!
     val turned = rotated.pages[0]
     val turnedPhoto = rotated.originalFile(turned)!!
@@ -287,23 +294,115 @@ class DocumentStoreTest {
 
     // Black and white, then back to the photo as taken.
     store.setPageText(doc.id, mapOf(turned to "Comprobante"))
-    val gray = store.restorePage(doc.id, turned, app.plainscan.data.PageEnhancer.Options(app.plainscan.data.PageEnhancer.Look.GRAY))!!
+    val gray = store.restorePage(doc.id, turned, PageEnhancer.Options(PageEnhancer.Look.GRAY))!!
     val grayPage = gray.pages[0]
     assertNotEquals(turned, grayPage)
     assertNull("text is read again", gray.pageText[grayPage])
-    assertEquals(turnedPhoto.name, gray.originals[grayPage])
+    assertEquals(turnedPhoto.name, gray.source(grayPage).photo)
     val back = store.restorePage(doc.id, grayPage, null)!!
     assertEquals(turnedPhoto.name, back.pages[0])
     assertNull(back.originals[back.pages[0]])
     assertFalse(File(doc.dir, grayPage).exists())
 
     // A page that was never cleaned up becomes its own original when cleaned up by hand.
-    val manual = store.restorePage(doc.id, back.pages[0], app.plainscan.data.PageEnhancer.Options())!!
-    assertEquals(back.pages[0], manual.originals[manual.pages[0]])
+    val manual = store.restorePage(doc.id, back.pages[0], PageEnhancer.Options())!!
+    assertEquals(back.pages[0], manual.source(manual.pages[0]).photo)
 
     // Deleting a page takes its photo with it.
     val deleted = store.deletePage(doc.id, manual.pages[0])!!
     assertFalse(File(doc.dir, back.pages[0]).exists())
     assertEquals(1, deleted.pageCount)
+  }
+
+  /** The picture on [page] of [doc], as width and height. */
+  private fun sizeOf(doc: ScanDocument, page: String) = BitmapFactory.decodeFile(doc.pageFile(page).path).let { it.width to it.height }
+
+  @Test
+  fun cutsTheSheetOutOfNewPhotos() = runBlocking {
+    val store = newStore()
+    val doc = store.create(listOf(savedPhoto(context, photoOfSheet())), "Contrato", enhance = true, crop = true)
+    val page = doc.pages.single()
+    keep(doc.pageFile(page), "recortada.jpg")
+    // Letter shape, with no table left around it: white to the corners.
+    val (w, h) = sizeOf(doc, page)
+    assertEquals(11 / 8.5, h.toDouble() / w, 0.02)
+    for (x in listOf(6, w - 7)) for (y in listOf(6, h - 7)) assertTrue("$x $y", lumAt(doc.pageFile(page), x, y) > 225)
+    val source = doc.source(page)
+    assertEquals(1200 to 1600, sizeOf(doc, source.photo))
+    assertEquals(source, newStore().get(doc.id)!!.source(page))
+
+    // Other colours, same cut; turning the page turns the cut with it.
+    val plain = store.restorePage(doc.id, page, null)!!
+    assertEquals(source.copy(look = null), plain.source(plain.pages[0]))
+    assertEquals(w to h, sizeOf(plain, plain.pages[0]))
+    val turned = store.rotatePage(doc.id, plain.pages[0])!!
+    assertEquals(h to w, sizeOf(turned, turned.pages[0]))
+    val again = store.restorePage(doc.id, turned.pages[0], PageEnhancer.Options())!!
+    assertEquals(h to w, sizeOf(again, again.pages[0]))
+    assertTrue(lumAt(again.pageFile(again.pages[0]), 6, 6) > 225)
+
+    // Another document made with it can still be cut differently.
+    val merged = store.merge(listOf(doc.id), "Expediente")
+    assertEquals(source.outline!!.turned(), merged.source(merged.pages[0]).outline)
+    assertTrue(merged.originalFile(merged.pages[0])!!.exists())
+
+    // Back to the whole photo, and to nothing done at all.
+    store.setPageText(doc.id, mapOf(again.pages[0] to "Contrato"))
+    val whole = store.cropPage(doc.id, again.pages[0], null)!!
+    assertEquals(1600 to 1200, sizeOf(whole, whole.pages[0]))
+    assertNull("text is read again", whole.pageText[whole.pages[0]])
+    val photo = store.restorePage(doc.id, whole.pages[0], null)!!
+    assertTrue(photo.originals.isEmpty())
+    assertEquals(listOf("meta.json", photo.pages[0]), doc.dir.list()!!.sorted())
+  }
+
+  @Test
+  fun aPageIsCutWhereItsCornersArePut() = runBlocking {
+    val store = newStore()
+    val doc = store.create(listOf(fakeScanPage(context, "hoja", 1000, 1200)), "Hoja", crop = true, enhance = true)
+    val half = PageOutline(floatArrayOf(0f, 0f, 1f, 0f, 1f, 0.5f, 0f, 0.5f))
+    val cut = store.cropPage(doc.id, doc.pages[0], half)!!
+    assertEquals(1000 to 600, sizeOf(cut, cut.pages[0]))
+    assertEquals(half, cut.source(cut.pages[0]).outline)
+    // Nothing chosen differently, nothing done.
+    assertEquals(cut.pages, store.cropPage(doc.id, cut.pages[0], half)!!.pages)
+  }
+
+  @Test
+  fun openDocumentsFromVersionsBeforeCropping() = runBlocking {
+    val store = newStore()
+    val doc = store.create(listOf(photographedPage()), "Recibo", enhance = true)
+    val page = doc.pages[0]
+    val photo = doc.source(page).photo
+    // Until 1.3 there was only the photo's name.
+    val meta = File(doc.dir, "meta.json")
+    meta.writeText(org.json.JSONObject(meta.readText()).put("originals", org.json.JSONObject().put(page, photo)).toString())
+    val old = newStore()
+    val source = old.get(doc.id)!!.source(page)
+    assertEquals(PageSource(photo, look = PageEnhancer.Options()), source)
+    // Cropping it keeps it cleaned up.
+    val cut = old.cropPage(doc.id, page, PageOutline(floatArrayOf(0f, 0f, 1f, 0f, 1f, 0.5f, 0f, 0.5f)))!!
+    assertEquals(PageEnhancer.Options(), cut.source(cut.pages[0]).look)
+  }
+
+  @Test
+  fun aCardIsCutOutOfEachPhoto() = runBlocking {
+    val store = newStore()
+    // A card on a table, and a sheet, which isn't one: that photo is used whole.
+    val table = Bitmap.createBitmap(1400, 1000, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(70, 52, 40)) }
+    val card = RectF(270f, 230f, 270f + 856f, 230f + 540f)
+    android.graphics.Canvas(table).drawRect(card, android.graphics.Paint().apply { color = Color.rgb(214, 226, 218) })
+    val doc = store.createIdCard(savedPhoto(context, table), savedPhoto(context, photoOfSheet()), "INE", a4 = false, crop = true)
+    val made = doc.idCard!!
+    assertNull(made.backOutline)
+    val front = made.frontOutline!!
+    assertEquals(card.left / 1400, front.x(0), 0.006f)
+    assertEquals(card.bottom / 1000, front.y(2), 0.006f)
+    assertEquals(made, newStore().get(doc.id)!!.idCard)
+    // Laid out again with other corners, and with the mark on: the corners stay.
+    val moved = store.cropCard(doc.id, front.withCorner(0, 0.2f, 0.24f), null)!!
+    assertNotEquals(doc.pages, moved.pages)
+    val marked = store.setWatermark(doc.id, "SOLO PARA TRÁMITE")!!
+    assertEquals(moved.idCard!!.frontOutline, marked.idCard!!.frontOutline)
   }
 }

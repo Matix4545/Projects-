@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,9 @@ import app.plainscan.ui.common.formatSize
 import app.plainscan.ui.document.DocState
 import app.plainscan.ui.document.DocumentScreen
 import app.plainscan.ui.document.DocumentViewModel
+import app.plainscan.ui.crop.CropScreen
+import app.plainscan.ui.crop.CropSubject
+import app.plainscan.ui.crop.CropViewModel
 import app.plainscan.ui.edit.EditScreen
 import app.plainscan.ui.edit.EditViewModel
 import app.plainscan.ui.enhance.EnhanceScreen
@@ -125,8 +129,8 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
       scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_files_app)) }
     }
   }
-  // "Scan it or pick the PDF?", asked when a bank statement is about to be read.
-  var choosingStatement by rememberSaveable { mutableStateOf(false) }
+  // What is about to be scanned or picked from the phone's files, while asking which of the two.
+  var choosing by rememberSaveable { mutableStateOf<ScanPurpose?>(null) }
 
   LaunchedEffect(launchRequest) {
     val request = launchRequest ?: return@LaunchedEffect
@@ -178,9 +182,9 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
               withPro(errand.feature) {
                 when (errand) {
                   Errand.ID_CARD -> scan(ScanPurpose.ID_CARD)
-                  Errand.STATEMENT -> choosingStatement = true
+                  Errand.PORTAL -> choosing = ScanPurpose.PORTAL
+                  Errand.STATEMENT -> choosing = ScanPurpose.STATEMENT
                   Errand.RESTORE -> scan(ScanPurpose.RESTORE)
-                  Errand.IMPORT -> import(ScanPurpose.DOCUMENT)
                 }
               }
             },
@@ -242,6 +246,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
               onRotate = vm::rotate,
               onMove = vm::move,
               onDelete = vm::deletePage,
+              onCrop = { page -> backStack.add(CropKey(key.id, page)) },
               onSign = { page -> withPro(ProFeature.SIGN) { backStack.add(SignKey(key.id, page)) } },
               onEnhance = { page -> withPro(ProFeature.RESTORE) { backStack.add(EnhanceKey(key.id, page)) } },
               onEdit = { page -> withPro(ProFeature.EDIT) { backStack.add(EditKey(key.id, page)) } },
@@ -269,6 +274,30 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
               }
             },
             restoring = key.restore,
+          )
+        }
+        entry<CropKey> { key ->
+          val vm: CropViewModel = viewModel { CropViewModel(container, key.id, key.page) }
+          val state by vm.state.collectAsStateWithLifecycle()
+          BackHandler(enabled = state.subject == CropSubject.CARD_BACK) { vm.previous() }
+          CropScreen(
+            state = state,
+            snackbarHostState = snackbar,
+            onMoveCorner = vm::moveCorner,
+            onAuto = vm::findSheet,
+            onWhole = vm::wholePhoto,
+            onNext = vm::next,
+            onSave = {
+              scope.launch {
+                if (vm.save()) {
+                  backStack.remove(key)
+                  snackbar.showSnackbar(resources.getString(R.string.enhanced))
+                } else {
+                  snackbar.showSnackbar(resources.getString(R.string.error_generic))
+                }
+              }
+            },
+            onBack = { if (!vm.previous()) back() },
           )
         }
         entry<EditKey> { key ->
@@ -331,7 +360,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                       scan(ScanPurpose.PASSPORT)
                     },
                     tool(R.drawable.ic_bank, R.string.statement_tool, R.string.statement_tool_body, ProFeature.STATEMENT) {
-                      choosingStatement = true
+                      choosing = ScanPurpose.STATEMENT
                     },
                     tool(R.drawable.ic_enhance, R.string.restore_tool, R.string.restore_tool_body, ProFeature.RESTORE) {
                       scan(ScanPurpose.RESTORE)
@@ -376,16 +405,17 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
         }
       },
   )
-  if (choosingStatement) {
-    StatementSource(
-      onDismiss = { choosingStatement = false },
+  choosing?.let { next ->
+    SourceSheet(
+      statement = next == ScanPurpose.STATEMENT,
+      onDismiss = { choosing = null },
       onScan = {
-        choosingStatement = false
-        scan(ScanPurpose.STATEMENT)
+        choosing = null
+        scan(next)
       },
       onPick = {
-        choosingStatement = false
-        import(ScanPurpose.STATEMENT)
+        choosing = null
+        import(next)
       },
     )
   }
@@ -405,22 +435,23 @@ private fun pickExportSize(size: ExportSize, container: AppContainer, withPro: (
   if (size == ExportSize.ORIGINAL) pick() else withPro(ProFeature.LIGHT_PDF, pick)
 }
 
+/** "Scan it or pick the file?" A PDF from the bank reads better than its photo; a heavy PDF only needs shrinking. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StatementSource(onDismiss: () -> Unit, onScan: () -> Unit, onPick: () -> Unit) {
+private fun SourceSheet(statement: Boolean, onDismiss: () -> Unit, onScan: () -> Unit, onPick: () -> Unit) {
   ModalBottomSheet(onDismissRequest = onDismiss) {
     Column(
       Modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Text(stringResource(R.string.statement_source), style = MaterialTheme.typography.headlineSmall)
+      Text(stringResource(if (statement) R.string.statement_source else R.string.portal_source), style = MaterialTheme.typography.headlineSmall)
       Text(
-        stringResource(R.string.statement_source_body),
+        stringResource(if (statement) R.string.statement_source_body else R.string.portal_source_body),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      MainButton(stringResource(R.string.statement_pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_import)
-      MainButton(stringResource(R.string.statement_scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
+      MainButton(stringResource(if (statement) R.string.statement_pick else R.string.portal_pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_import)
+      MainButton(stringResource(if (statement) R.string.statement_scan else R.string.portal_scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
     }
   }
 }

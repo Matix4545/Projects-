@@ -41,8 +41,8 @@ android {
     applicationId = "com.escaneaya.app"
     minSdk = 24
     targetSdk = 37
-    versionCode = 7
-    versionName = "1.3.0"
+    versionCode = 8
+    versionName = "1.4.0"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     // `-PproUnlocked=true` makes a copy with EscaneaYA Pro open, for trying it by hand before
     // the subscription exists in Play Console. Bundles for Google Play refuse it (see below).
@@ -87,6 +87,11 @@ android {
       test.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 3)
       (project.findProperty("screenshotsDir") as String?)?.let { test.systemProperty("screenshots.dir", it) }
     }
+  }
+
+  bundle {
+    // The language is chosen inside the app, so Google Play must deliver all of them.
+    language { enableSplit = false }
   }
 
   packaging {

@@ -69,6 +69,9 @@ object PageEnhancer {
     return straighten(cleaned, analysis.angle).also { cleaned.recycle() }
   }
 
+  /** Whether [page] looks like a sheet of paper, rather than a photo of a person or a dark room. */
+  fun looksLikePaper(page: Bitmap): Boolean = analyze(page, Options()).document
+
   /** What [analyze] learned from a small copy of the page. */
   internal class Analysis(
     /** Size of the small copy the analysis ran on. */

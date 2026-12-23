@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.plainscan.AppContainer
 import app.plainscan.R
 import app.plainscan.data.DocNames
+import app.plainscan.data.Paper
 import app.plainscan.ocr.TextModelNotReadyException
 import app.plainscan.statement.Day
 import app.plainscan.statement.Statement
@@ -70,7 +71,7 @@ class StatementViewModel(private val container: AppContainer, private val id: St
     val bank = statement.bank?.let { DocNames.fileWord(it) }
     val month = end?.let { DocNames.monthYear(it.year, it.month) }
     if (bank == null && month == null) return
-    container.store.nameIfAuto(id, listOfNotNull("Estado_Cuenta", bank, month).joinToString("_"))
+    container.store.nameIfAuto(id, listOfNotNull(Paper.STATEMENT.fileName, bank, month).joinToString("_"))
   }
 
   /** The workbook, in the cache, ready to share; null if it couldn't be written. */

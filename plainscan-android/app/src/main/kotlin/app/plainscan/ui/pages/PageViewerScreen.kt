@@ -48,6 +48,7 @@ fun PageViewerScreen(
   onRotate: (String) -> Unit,
   onMove: (String, Int) -> Unit,
   onDelete: (String) -> Unit,
+  onCrop: (String) -> Unit,
   onSign: (String) -> Unit,
   onEnhance: (String) -> Unit,
   onEdit: (String) -> Unit,
@@ -98,6 +99,7 @@ fun PageViewerScreen(
               enabled = current < doc.pageCount - 1,
             )
           }
+          BarIcon(R.drawable.ic_delete, stringResource(R.string.delete), { deleting = currentPage }, enabled = currentPage != null)
         }
       },
       bottomBar = {
@@ -105,11 +107,11 @@ fun PageViewerScreen(
           Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val page = currentPage
             val tool = Modifier.weight(1f)
+            TableTool(R.drawable.ic_crop, stringResource(R.string.crop), { page?.let(onCrop) }, tool, enabled = page != null)
             TableTool(R.drawable.ic_enhance, stringResource(R.string.enhance), { page?.let(onEnhance) }, tool, enabled = page != null, pro = !pro)
             TableTool(R.drawable.ic_marker, stringResource(R.string.edit), { page?.let(onEdit) }, tool, enabled = page != null, pro = !pro)
             TableTool(R.drawable.ic_signature, stringResource(R.string.sign), { page?.let(onSign) }, tool, enabled = page != null, pro = !pro)
             TableTool(R.drawable.ic_rotate, stringResource(R.string.rotate), { page?.let(onRotate) }, tool, enabled = page != null)
-            TableTool(R.drawable.ic_delete, stringResource(R.string.delete), { deleting = page }, tool, enabled = page != null)
           }
         }
       },

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
+import app.plainscan.data.AppLanguage
 import app.plainscan.data.ExportSize
 import app.plainscan.data.Settings
 import app.plainscan.pdf.PaperSize
@@ -71,10 +73,10 @@ fun SettingsScreen(
     ) {
       ProCard(pro, onPro)
 
+      LanguageGroup(settings.language) { language -> onChange { it.copy(language = language) } }
+
       Group(R.string.settings_scanning) {
-        SwitchRow(R.string.setting_scan_on_start, R.string.setting_scan_on_start_body, settings.scanOnStart) { v ->
-          onChange { it.copy(scanOnStart = v) }
-        }
+        SwitchRow(R.string.setting_auto_crop, R.string.setting_auto_crop_body, settings.autoCrop) { v -> onChange { it.copy(autoCrop = v) } }
         Line()
         SwitchRow(R.string.setting_auto_enhance, R.string.setting_auto_enhance_body, settings.autoEnhance) { v ->
           onChange { it.copy(autoEnhance = v) }
@@ -89,6 +91,10 @@ fun SettingsScreen(
           pro = !pro,
           onChange = onGalleryChange,
         )
+        Line()
+        SwitchRow(R.string.setting_scan_on_start, R.string.setting_scan_on_start_body, settings.scanOnStart) { v ->
+          onChange { it.copy(scanOnStart = v) }
+        }
       }
 
       Group(R.string.settings_security) {
@@ -189,6 +195,40 @@ private fun ProCard(pro: Boolean, onClick: () -> Unit) {
   }
 }
 
+/**
+ * Each language goes by its own name, and the title has the globe that means languages
+ * everywhere: someone who can't read the current one still has to find this.
+ */
+@Composable
+private fun LanguageGroup(chosen: AppLanguage?, onChoose: (AppLanguage?) -> Unit) {
+  Column {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+      Icon(painterResource(R.drawable.ic_language), contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp))
+      SectionTitle(stringResource(R.string.settings_language))
+    }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+      Column(Modifier.padding(vertical = 6.dp).selectableGroup()) {
+        for (language in listOf(null) + AppLanguage.entries) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+              Modifier.fillMaxWidth()
+                .selectable(selected = chosen == language, role = Role.RadioButton) { onChoose(language) }
+                .padding(horizontal = 16.dp, vertical = 11.dp),
+          ) {
+            RadioButton(selected = chosen == language, onClick = null)
+            Text(
+              language?.label ?: stringResource(R.string.language_phone),
+              style = MaterialTheme.typography.titleSmall,
+              modifier = Modifier.padding(start = 12.dp),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
 @Composable
 private fun Group(title: Int, content: @Composable () -> Unit) {
   Column {
@@ -235,7 +275,7 @@ private fun SettingsPreview() {
   PlainScanTheme {
     SettingsScreen(
       Settings(),
-      "1.3.0",
+      "1.4.0",
       pro = false,
       snackbarHostState = remember { SnackbarHostState() },
       onChange = {},

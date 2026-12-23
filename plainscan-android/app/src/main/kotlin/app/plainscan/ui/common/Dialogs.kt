@@ -32,7 +32,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.plainscan.R
+import app.plainscan.data.AppLanguage
 import app.plainscan.data.DocNames
+import app.plainscan.data.Paper
 import app.plainscan.data.ScanDocument
 
 /** Asks for a new name. [suggestions] are one-tap names, as (label, name) pairs. */
@@ -117,8 +119,8 @@ fun ConfirmDeleteDialog(title: String, body: String?, onDismiss: () -> Unit, onC
  */
 fun nameSuggestions(doc: ScanDocument): List<Pair<String, String>> {
   val detected = DocNames.detect(doc.fullText)
-  return (listOfNotNull(detected) + DocNames.SUGGESTIONS)
+  return (listOfNotNull(detected) + Paper.suggestions(AppLanguage.current))
     .distinct()
-    .map { it.replace('_', ' ') to DocNames.typed(it, doc.createdAt) }
+    .map { it.fileName.replace('_', ' ') to DocNames.typed(it, doc.createdAt) }
     .filter { it.second != doc.name }
 }

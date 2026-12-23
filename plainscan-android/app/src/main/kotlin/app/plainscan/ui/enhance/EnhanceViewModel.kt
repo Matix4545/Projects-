@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.plainscan.AppContainer
-import app.plainscan.data.Images
 import app.plainscan.data.PageEnhancer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,9 +55,7 @@ class EnhanceViewModel(
 
   init {
     viewModelScope.launch {
-      val doc = container.store.get(id)
-      val source = doc?.originalFile(page) ?: doc?.pageFile(page)
-      val photo = source?.let { withContext(Dispatchers.IO) { runCatching { Images.decodeSampled(it, PREVIEW_SIDE) }.getOrNull() } }
+      val photo = runCatching { container.store.photo(id, page, PREVIEW_SIDE, asSheet = true) }.getOrNull()
       if (photo == null) {
         _state.update { it.copy(working = false, readable = false) }
         return@launch

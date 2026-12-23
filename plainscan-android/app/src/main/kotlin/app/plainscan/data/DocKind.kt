@@ -12,27 +12,34 @@ enum class DocKind(val label: Int) {
   OTHER(R.string.kind_other);
 
   companion object {
-    // Most specific first: a "Recibo Nomina" is about work, any other "Recibo" is a bill.
-    private val STARTS =
-      listOf(
-        "RECIBO NOMINA" to WORK,
-        "SEMANAS" to WORK,
-        "IMSS" to WORK,
-        "INE" to IDENTITY,
-        "PASAPORTE" to IDENTITY,
-        "LICENCIA" to IDENTITY,
-        "CEDULA" to IDENTITY,
-        "CURP" to IDENTITY,
-        "ACTA" to IDENTITY,
-        "RECIBO" to BILL,
-        "COMPROBANTE" to BILL,
-        "TICKET" to BILL,
-        "ESTADO CUENTA" to BANK,
-        "ESTADO DE CUENTA" to BANK,
-        "CONSTANCIA SAT" to TAX,
-        "CONSTANCIA FISCAL" to TAX,
-        "FACTURA" to TAX,
-      )
+    /**
+     * What names start with, longest first ("Recibo Nomina" is about work, any other "Recibo" is
+     * a bill), in every language: the documents stay when the app's language changes.
+     */
+    private val STARTS: List<Pair<String, DocKind>> by lazy {
+      val papers = Paper.entries.flatMap { p -> AppLanguage.entries.map { p.nameIn(it).replace('_', ' ').uppercase() to p.kind } }
+      val others =
+        listOf(
+          "SEMANAS" to WORK,
+          "LICENCIA" to IDENTITY,
+          "LICENSE" to IDENTITY,
+          "ID" to IDENTITY,
+          "RG" to IDENTITY,
+          "CEDULA" to IDENTITY,
+          "ACTA" to IDENTITY,
+          "CERTIDAO" to IDENTITY,
+          "COMPROBANTE" to BILL,
+          "COMPROVANTE" to BILL,
+          "CONTA" to BILL,
+          "BILL" to BILL,
+          "TICKET" to BILL,
+          "ESTADO DE CUENTA" to BANK,
+          "EXTRATO" to BANK,
+          "STATEMENT" to BANK,
+          "CONSTANCIA FISCAL" to TAX,
+        )
+      (papers + others).filter { it.second != OTHER }.distinct().sortedByDescending { it.first.length }
+    }
 
     private fun byName(name: String): DocKind? {
       val plain = DocNames.plain(name.replace('_', ' ').replace('-', ' ')).trim()
@@ -41,6 +48,6 @@ enum class DocKind(val label: Int) {
 
     /** By the document's name, or failing that by what its text says it is. */
     fun of(doc: ScanDocument): DocKind =
-      byName(doc.name) ?: DocNames.detect(doc.fullText)?.let(::byName) ?: if (doc.idCard != null) IDENTITY else OTHER
+      byName(doc.name) ?: DocNames.detect(doc.fullText)?.kind?.takeIf { it != OTHER } ?: if (doc.idCard != null) IDENTITY else OTHER
   }
 }

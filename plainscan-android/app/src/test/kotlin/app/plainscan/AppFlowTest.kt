@@ -203,7 +203,7 @@ class AppFlowTest {
     val saved = app.plainscan.data.AppSettings(rule.activity).current
     assertEquals(app.plainscan.pdf.PaperSize.LETTER, saved.paperSize)
     assertTrue(saved.shareAfterScan)
-    // It was turned off for these tests, so the tap turned it back on.
+    // Off unless asked for: the app opens on its home page.
     assertTrue(saved.scanOnStart)
     assertEquals(ExportSize.PORTAL, saved.exportSize)
     assertNotNull(saved)
@@ -380,5 +380,70 @@ class AppFlowTest {
     val doc = container.store.documents.value!!.single()
     assertTrue(doc.name, doc.name.startsWith("Pasaporte_"))
     assertEquals(1, doc.pageCount)
+  }
+
+  @Test
+  fun cropsAPageByItsCorners() {
+    val id = addDocument("Contrato")
+    val before = container.store.get(id)!!.pages.single()
+    waitForText("Contrato")
+    rule.onNodeWithText("Contrato").performClick()
+    flow.waitForDescription("Página 1")
+    rule.onNodeWithContentDescription("Página 1").performClick()
+    waitForText("Recortar")
+    rule.onNodeWithText("Recortar").performClick()
+    flow.waitForDescription("Esquina inferior derecha")
+    // This page fills its photo, so there is nothing to find.
+    rule.onNodeWithText("Automático").performClick()
+    waitForText("Aquí no encontré las orillas", substring = true)
+    // The bottom corners go up to the middle of the page.
+    for (corner in listOf("Esquina inferior derecha", "Esquina inferior izquierda")) {
+      val from = rule.onNodeWithContentDescription(corner).fetchSemanticsNode().boundsInRoot.center
+      val top = rule.onNodeWithContentDescription("Esquina superior izquierda").fetchSemanticsNode().boundsInRoot.center
+      val origin = rule.onNodeWithTag("crop_photo").fetchSemanticsNode().boundsInRoot.topLeft
+      rule.onNodeWithTag("crop_photo").performTouchInput {
+        swipe(from - origin, Offset(from.x, (from.y + top.y) / 2) - origin, 400)
+      }
+    }
+    rule.onNodeWithText("Guardar página").performClick()
+    rule.waitUntil(10_000) { container.store.get(id)!!.pages.single() != before }
+    waitForText("Página guardada")
+    val doc = container.store.get(id)!!
+    val page = android.graphics.BitmapFactory.decodeFile(doc.pageFile(doc.pages.single()).path)
+    // 600 × 800 before; now half as tall, give or take what a finger needs to start a drag.
+    assertEquals(600.0, page.width.toDouble(), 6.0)
+    assertEquals(400.0, page.height.toDouble(), 40.0)
+    assertTrue("the photo is kept", doc.pageFile(before).exists())
+  }
+
+  @Test
+  fun aPdfForPortalsOpensWithTheirSizePicked() {
+    waitForText("¿Qué trámite traes hoy?")
+    rule.onNodeWithTag("portal").performClick()
+    waitForText("Elegir PDF o fotos")
+    rule.onNodeWithText("Escanear hojas").assertExists()
+    val page = fakeScanPage(rule.activity, "constancia")
+    rule.runOnUiThread { flow.main.saveScan(listOf(page), ScanPurpose.PORTAL) }
+    waitForText("Menos de 2 MB, con el texto legible")
+    assertEquals(ExportSize.PORTAL, container.settings.current.exportSize)
+  }
+
+  @Test
+  fun changesLanguageOnTheSpot() {
+    waitForText("¿Qué trámite traes hoy?")
+    rule.onNodeWithContentDescription("Ajustes").performClick()
+    waitForText("English")
+    rule.onNodeWithText("English").performScrollTo().performClick()
+    waitForText("Settings")
+    rule.onNodeWithText("Português").performScrollTo().performClick()
+    waitForText("Configurações")
+    rule.onNodeWithContentDescription("Voltar").performClick()
+    waitForText("O que você precisa resolver?")
+    assertEquals(app.plainscan.data.AppLanguage.PORTUGUESE, app.plainscan.data.AppSettings(rule.activity).current.language)
+    // New documents are named in the language chosen.
+    val page = fakeScanPage(rule.activity, "folha")
+    rule.runOnUiThread { flow.main.saveScan(listOf(page), ScanPurpose.DOCUMENT) }
+    rule.waitUntil(5_000) { container.store.documents.value.orEmpty().isNotEmpty() }
+    assertTrue(container.store.documents.value!!.single().name.startsWith("Digitaliza"))
   }
 }

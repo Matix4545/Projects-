@@ -3,54 +3,63 @@
 Texto listo para copiar en Play Console → Presencia en la tienda → Ficha principal.
 Idioma de la ficha: **Español (Latinoamérica) – es-419**. Puedes añadir también **es-MX** con el mismo texto.
 
+La idea de la ficha: se vende como **«resuelve tu trámite»**, no como otro escáner. El celular ya
+escanea gratis; la copia de la INE lista para entregar, el PDF del tamaño que piden los portales y
+el estado de cuenta en Excel no los hace, y es lo que la gente paga.
+
 ## Nombre de la app (máx. 30 caracteres)
 
 ```
-EscaneaYA: Escáner INE y PDF
+EscaneaYA: Trámites, INE y PDF
 ```
 
-(28 caracteres. Debajo del ícono del celular aparece solo «EscaneaYA».)
+(30 caracteres. Debajo del ícono del celular aparece solo «EscaneaYA».)
 
 ## Descripción breve (máx. 80 caracteres)
 
 ```
-Escanea y manda PDF por WhatsApp. Sin anuncios ni marca de agua. INE y banco.
+Resuelve tu trámite: INE lista, PDF para portales y banco a Excel. Escáner PDF.
 ```
 
 ## Descripción completa (máx. 4000 caracteres)
 
 ```
-Escanea tus documentos y mándalos por WhatsApp en segundos. Sin anuncios, sin marca de agua y sin crear cuenta.
+Resuelve tu trámite desde el celular. EscaneaYA no solo escanea: deja tus papeles como te los piden.
 
-EscaneaYA es el escáner hecho para el papeleo de México y Latinoamérica. Todo se procesa en tu celular: tus documentos no se suben a ninguna nube.
+★ TU INE LISTA PARA ENTREGAR: frente y vuelta en una sola hoja, al tamaño real de la credencial, como la copia de una papelería. Con la marca «Solo para trámite» y la fecha, para que la copia no sirva para otra cosa.
+★ EL PDF DEL TAMAÑO QUE PIDEN LOS PORTALES: menos de 2 MB, con el texto legible. Escanea la hoja o elige un PDF que pesa de más.
+★ TU ESTADO DE CUENTA EN EXCEL: escanéalo o importa el PDF del banco. Los movimientos salen en columnas (fecha, descripción, referencia, cargo, abono y saldo) con totales. La app comprueba que todo cuadre con el saldo final y marca los renglones que conviene revisar.
+
+Estas tres son parte de EscaneaYA Pro, la suscripción opcional. Escanear y mandar tu PDF es gratis.
 
 GRATIS, SIN LÍMITE DE PÁGINAS
-★ Escanea con detección automática de bordes, una hoja o veinte seguidas en un solo PDF.
-★ Cada escaneo sale limpio: fondo blanco parejo, sin sombras ni papel amarillento, texto nítido, la hoja derecha y sin orillas de la mesa.
+★ Recorte automático: encuentra las orillas de la hoja, quita la mesa y la deja derecha, aunque la foto esté chueca o el papel doblado. Si quieres, mueves las esquinas tú.
+★ Fondo blanco parejo, sin sombras ni papel amarillento, y texto nítido.
+★ Una hoja o veinte seguidas en un solo PDF.
 ★ Nombres claros: Recibo_Luz_Dic2026.pdf en lugar de Scan_20261215_001. Reconoce recibos, constancias, actas, estados de cuenta y más.
 ★ Manda el PDF directo por WhatsApp, compártelo, guárdalo o imprímelo.
-★ Ordena, gira y borra páginas. Busca por nombre y filtra por identidad, recibos, banco, fiscal o trabajo.
+★ Sin anuncios, sin marca de agua y sin crear cuenta.
 
-CON ESCANEAYA PRO (SUSCRIPCIÓN)
-★ ESTADOS DE CUENTA A EXCEL: escanea el estado de cuenta o importa el PDF del banco. Los movimientos salen en columnas: fecha, descripción, referencia, cargo, abono y saldo, con totales. La app comprueba que saldo inicial, cargos y abonos cuadren con el saldo final y te marca los renglones que conviene revisar. Pensado para contadores y negocios.
-★ INE Y PASAPORTE: frente y vuelta en una sola hoja, al tamaño real de la credencial, como la copia de una papelería.
-★ MARCA «SOLO PARA TRÁMITE»: cruza tu identificación con una marca y la fecha para que la copia no sirva para otra cosa.
+MÁS CON ESCANEAYA PRO
+★ PASAPORTE a tamaño real en una hoja.
 ★ RESCATA RECIBOS VIEJOS: oscurece la tinta desteñida de tickets y copias borrosas. Solo aclara y oscurece lo que ya está en la foto; nunca inventa letras ni números.
 ★ EDITA PÁGINAS: marcador, pluma, texto, tapa datos privados para siempre y limpia manchas.
 ★ FIRMA con el dedo y ponla donde haga falta.
 ★ COPIA TU CURP, RFC Y CLABE con un toque. Solo muestra datos que pasan la validación del dígito verificador.
-★ PDF LIGERO: menos de 2 MB para portales o menos de 1 MB para correo, sin que el texto deje de leerse.
-★ IMPORTA PDF Y FOTOS, une documentos y sepáralos por página.
+★ IMPORTA PDF Y FOTOS, une documentos en un expediente y sepáralos por página.
 ★ CONVIERTE a Word o a imágenes JPG, y busca dentro del texto de tus documentos.
 ★ CANDADO: abre la app con tu huella, tu rostro o el PIN del celular.
 
+EN ESPAÑOL, INGLÉS Y PORTUGUÉS
+La app sigue el idioma de tu celular, o eliges otro en Ajustes. Los estados de cuenta se leen en español.
+
 PRIVACIDAD DE VERDAD
-EscaneaYA ni siquiera tiene permiso para usar internet. Sin cuenta, sin anuncios y sin rastreadores de publicidad. Tus documentos solo salen de tu celular cuando tú los compartes.
+Todo se procesa en tu celular. EscaneaYA ni siquiera tiene permiso para usar internet: sin cuenta, sin anuncios y sin rastreadores de publicidad. Tus documentos solo salen de tu celular cuando tú los compartes.
 
 SOBRE LA SUSCRIPCIÓN
 EscaneaYA Pro es opcional, mensual o anual. El precio de tu país aparece en la app antes de pagar. Google Play hace el cobro y la suscripción se renueva sola hasta que la canceles en Google Play → Pagos y suscripciones. Si la cancelas, tus documentos se quedan en tu celular.
 
-EscaneaYA es una app independiente: no está afiliada al INE, al SAT, al IMSS, a ningún banco ni a ninguna dependencia de gobierno. Los trámites se hacen en el portal oficial de cada dependencia.
+EscaneaYA es una app independiente: no está afiliada al INE, al SAT, al IMSS, a ningún banco ni a ninguna dependencia de gobierno. Prepara tus documentos; los trámites se hacen en el portal oficial u oficina de cada dependencia.
 
 Requiere Android 7.0 o superior con Google Play Services.
 ```
@@ -68,7 +77,7 @@ comprobante de domicilio · recibo de luz · firma · escáner PDF · enviar por
 estado de cuenta a Excel · PDF a Excel · escáner para contadores
 
 Google Play no tiene un campo de palabras clave: las toma del nombre, la descripción breve y la completa.
-Por eso las más importantes («escáner», «INE», «PDF», «sin marca de agua», «WhatsApp») están en
+Por eso las más importantes («trámites», «INE», «PDF», «escáner», «portales», «Excel») están en
 las dos primeras.
 
 ## Capturas de pantalla (teléfono, 1080 × 1920)
@@ -77,20 +86,21 @@ Listas en `docs/play/`, en este orden. Se generan con documentos inventados:
 `./gradlew :app:testDebugUnitTest --tests '*StoreScreenshots*' -PscreenshotsDir=<carpeta>` y luego
 `python3 tools/frame_listing.py <carpeta> docs/play-store-icon-512.png docs/play`.
 
-1. `captura-1.png`: «Escanea tu papeleo y mándalo ya» (inicio)
-2. `captura-2.png`: «Fotos chuecas, copias limpias» (antes y después de un recibo con sombra)
-3. `captura-3.png`: «Tu estado de cuenta en Excel» (movimientos y «Cuadra al centavo»)
-4. `captura-4.png`: «Tu INE completa en una sola hoja» (con la marca «Solo para trámite»)
-5. `captura-5.png`: «Recibos viejos, otra vez legibles» (Mejorar página en B/N Fuerte)
-6. `captura-6.png`: «Tapa tus datos antes de mandar» (editor de páginas)
-7. `captura-7.png`: «Copia tu CURP, RFC y CLABE» (datos encontrados)
+1. `captura-1.png`: «Resuelve tu trámite desde el celular» (inicio)
+2. `captura-2.png`: «Tu INE lista para entregar» (con la marca «Solo para trámite»)
+3. `captura-3.png`: «El PDF que sí acepta el portal» (tamaño «SAT / IMSS», menos de 2 MB)
+4. `captura-4.png`: «Tu estado de cuenta en Excel» (movimientos y «Cuadra al centavo»)
+5. `captura-5.png`: «Recorta y endereza sola» (antes y después de un recibo sobre la mesa)
+6. `captura-6.png`: «Recibos viejos, otra vez legibles» (Mejorar página en B/N Fuerte)
+7. `captura-7.png`: «Tapa tus datos antes de mandar» (editor de páginas)
+8. `captura-8.png`: «Copia tu CURP, RFC y CLABE» (datos encontrados)
 
 Las que muestran funciones de pago llevan la etiqueta «Con EscaneaYA Pro», como pide Google.
 
 ## Gráfico destacado
 
-`docs/play/grafico-destacado-1024x500.png` (1024 × 500): ícono, nombre, «Tu papeleo, limpio y
-enviado por WhatsApp en segundos» y el antes y después.
+`docs/play/grafico-destacado-1024x500.png` (1024 × 500): ícono, nombre, «Resuelve tu
+trámite desde el celular» y el antes y después.
 
 ## Ícono de alta resolución
 
@@ -128,8 +138,8 @@ Paso a paso completo en [`publicar-en-play.md`](publicar-en-play.md).
 | Gratis | EscaneaYA Pro |
 | --- | --- |
 | Escanear sin límite de páginas, tomar una foto | Estados de cuenta a Excel |
-| Limpieza automática y nombres automáticos | INE y pasaporte en una hoja, marca «Solo para trámite» |
-| Sin marca de agua ni anuncios | Rescatar recibos, editar páginas, firmar |
+| Recorte, enderezado y limpieza automáticos, y Recortar a mano | INE y pasaporte en una hoja, marca «Solo para trámite» |
+| Nombres automáticos, sin marca de agua ni anuncios | Rescatar recibos, editar páginas, firmar |
 | Mandar por WhatsApp, compartir, guardar, imprimir | Texto, CURP/RFC/CLABE, Word y JPG |
 | Ordenar, girar y borrar páginas | PDF ligero, importar PDF y fotos, unir y separar |
 | Buscar por nombre | Buscar dentro del texto, candado |

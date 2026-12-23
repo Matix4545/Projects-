@@ -24,6 +24,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,7 +33,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.plainscan.data.PageEnhancer
+import app.plainscan.data.AppLanguage
+import app.plainscan.data.PageMaker
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
@@ -127,6 +129,7 @@ class StoreScreenshots {
       store.create(listOf(save(statementPaper())), "Estado_Cuenta_Nov2026", autoNamed = false)
       val card = store.createIdCard(save(idCard(front = true)), save(idCard(front = false)), "INE_Dic2026", a4 = false)
       store.setWatermark(card.id, "SOLO PARA TRÁMITE")
+      store.create(listOf(save(onTable(paper("RECIBO DE SERVICIO", 4)))), "Comprobante_Domicilio", autoNamed = false, enhance = true, crop = true)
     }
     flow.container.text.useReader(ScriptedReader(listOf(STORE_STATEMENT)))
 
@@ -142,6 +145,29 @@ class StoreScreenshots {
 
     open("INE Dic 2026")
     shoot("3-ine")
+    back()
+
+    open("Constancia Fiscal Dic 2026")
+    rule.onNodeWithText("SAT / IMSS").performClick()
+    waitForText("Menos de 2 MB, con el texto legible")
+    shoot("7-portales")
+    back()
+
+    open("Comprobante Domicilio")
+    rule.onNodeWithContentDescription("Página 1").performClick()
+    waitForText("Recortar")
+    rule.onNodeWithText("Recortar").performClick()
+    rule.waitUntil(10_000) { rule.onAllNodes(hasContentDescription("Esquina superior derecha")).fetchSemanticsNodes().isNotEmpty() }
+    shoot("8-recortar")
+    // With a finger on a corner, the lens shows what is under it.
+    rule.onNodeWithTag("crop_photo").performTouchInput {
+      down(Offset(width * 0.2f, height * 0.2f))
+      moveBy(Offset(-12f, 14f))
+    }
+    shoot("x-recortar-lupa")
+    rule.onNodeWithTag("crop_photo").performTouchInput { up() }
+    back()
+    back()
     back()
 
     open("Ticket Mar 2024")
@@ -208,30 +234,77 @@ class StoreScreenshots {
     waitForText("Ya soy Pro")
     shoot("x-pro")
 
-    // A before/after pair for the listing: a page photographed on a desk, and what the app saves.
-    val photo = photographed(paper("RECIBO DE SERVICIO", 4))
-    val clean = PageEnhancer.enhance(photo)!!
+    // The same screens in the other languages, to look at.
+    flow.app.pro.active = true
+    for ((language, texts) in
+      listOf(
+        AppLanguage.ENGLISH to listOf("What do you need to get done?", "Settings", "Page 1", "Crop"),
+        AppLanguage.PORTUGUESE to listOf("O que você precisa resolver?", "Configurações", "Página 1", "Recortar"),
+      )) {
+      back()
+      flow.container.settings.update { it.copy(language = language) }
+      waitForText(texts[0])
+      val name = language.name.take(2).lowercase()
+      shoot("$name-inicio")
+      rule.onNodeWithContentDescription(texts[1]).performClick()
+      waitForText("Português")
+      shoot("$name-ajustes")
+      back()
+      waitForText(texts[0])
+      open("Comprobante Domicilio")
+      shoot("$name-documento")
+      rule.onNodeWithContentDescription(texts[2]).performClick()
+      waitForText(texts[3])
+      shoot("$name-pagina")
+      rule.onNodeWithText(texts[3]).performClick()
+      Thread.sleep(1_500)
+      shoot("$name-recortar")
+      back()
+      back()
+      back()
+      flow.app.pro.active = false
+      waitForText(texts[0])
+      rule.onNodeWithText("Pro").performClick()
+      rule.waitForIdle()
+      shoot("$name-pro")
+      flow.app.pro.active = true
+    }
+
+    // A before/after pair for the listing: a page photographed on a table, and what the app saves.
+    val photo = onTable(paper("RECIBO DE SERVICIO", 4))
+    val clean = PageMaker.auto(photo, "", crop = true, clean = true, maxSide = 2400)!!.first
     File(dir, "antes.png").outputStream().use { photo.compress(Bitmap.CompressFormat.PNG, 100, it) }
     File(dir, "despues.png").outputStream().use { clean.compress(Bitmap.CompressFormat.PNG, 100, it) }
   }
 
-  /** The page as a phone photo: a little crooked, warm light and a shadow over one corner. */
-  private fun photographed(page: Bitmap): Bitmap {
-    val out = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+  /** The page lying askew on a wooden table, as a phone photo: seen at an angle, with a shadow. */
+  private fun onTable(page: Bitmap): Bitmap {
+    val w = 1500f
+    val h = 2000f
+    val out = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
     val c = Canvas(out)
-    c.drawColor(Color.rgb(236, 230, 214))
-    val turn = Matrix().apply { postRotate(2.2f, page.width / 2f, page.height / 2f) }
-    c.drawBitmap(page, turn, Paint(Paint.FILTER_BITMAP_FLAG))
-    val w = page.width.toFloat()
-    val h = page.height.toFloat()
-    val warm = Paint().apply { color = Color.argb(46, 255, 170, 60) }
-    c.drawRect(0f, 0f, w, h, warm)
-    val shade = Paint().apply {
-      shader = RadialGradient(w * 1.05f, h * 1.02f, h * 0.75f, Color.argb(150, 40, 30, 20), Color.argb(0, 40, 30, 20), Shader.TileMode.CLAMP)
+    c.drawColor(Color.rgb(126, 84, 52))
+    val random = java.util.Random(5)
+    for (i in 0 until 420) {
+      val y = random.nextFloat() * h
+      val grain = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(18 + random.nextInt(26), 60, 32, 14); strokeWidth = 1f + random.nextInt(5) }
+      c.drawLine(-20f, y, w + 20f, y + 30f - random.nextInt(60), grain)
     }
+    for (y in listOf(640f, 1310f)) c.drawLine(0f, y, w, y - 24f, Paint().apply { color = Color.rgb(70, 42, 24); strokeWidth = 7f })
+    val pw = page.width.toFloat()
+    val ph = page.height.toFloat()
+    val to = floatArrayOf(300f, 330f, 1195f, 375f, 1330f, 1760f, 150f, 1690f)
+    val lay = Matrix().apply { setPolyToPoly(floatArrayOf(0f, 0f, pw, 0f, pw, ph, 0f, ph), 0, to, 0, 4) }
+    val edge = android.graphics.Path().apply {
+      moveTo(to[0], to[1])
+      for (i in 1 until 4) lineTo(to[i * 2], to[i * 2 + 1])
+      close()
+    }
+    c.drawPath(edge, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(26f, 10f, 16f, Color.argb(150, 20, 10, 0)) })
+    c.drawBitmap(page, lay, Paint(Paint.FILTER_BITMAP_FLAG))
+    c.drawRect(0f, 0f, w, h, Paint().apply { color = Color.argb(34, 255, 176, 80) })
+    val shade = Paint().apply { shader = RadialGradient(w * 1.05f, h * 1.02f, h * 0.8f, Color.argb(140, 40, 30, 20), Color.argb(0, 40, 30, 20), Shader.TileMode.CLAMP) }
     c.drawRect(0f, 0f, w, h, shade)
-    val dim = Paint().apply { shader = LinearGradient(0f, 0f, w, 0f, Color.argb(0, 0, 0, 0), Color.argb(40, 0, 0, 0), Shader.TileMode.CLAMP) }
-    c.drawRect(0f, 0f, w, h, dim)
     return out
   }
 

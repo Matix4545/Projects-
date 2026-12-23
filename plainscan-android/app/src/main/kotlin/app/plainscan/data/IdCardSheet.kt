@@ -38,7 +38,6 @@ object IdCardSheet {
   private const val FRONT_CENTER = 0.28f
   private const val BACK_CENTER = 0.62f
 
-  const val DEFAULT_WATERMARK = "SOLO PARA TRÁMITE"
 
   fun mmToPx(mm: Float): Float = mm / MM_PER_INCH * DPI
 

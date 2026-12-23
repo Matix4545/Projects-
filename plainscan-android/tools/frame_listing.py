@@ -216,13 +216,14 @@ def before_after_frame(color, title, subtitle):
 
 
 FRAMES = [
-    ("1-inicio", INK, "Escanea tu papeleo\ny mándalo ya", "Sin anuncios, sin marca de agua y sin crear cuenta", False),
-    (None, LIGHT, "Fotos chuecas,\ncopias limpias", "Endereza, quita sombras y deja el papel blanco", False),
+    ("1-inicio", INK, "Resuelve tu trámite\ndesde el celular", "INE, portales y banco: tus papeles como te los piden", False),
+    ("3-ine", PINK, "Tu INE lista\npara entregar", "Los dos lados a tamaño real, con «Solo para trámite»", True),
+    ("7-portales", MARIGOLD, "El PDF que sí\nacepta el portal", "Menos de 2 MB, con el texto legible", True),
     ("2-excel", GREEN, "Tu estado de\ncuenta en Excel", "Del PDF del banco a columnas, y revisa que cuadre", True),
-    ("3-ine", PINK, "Tu INE completa\nen una sola hoja", "A tamaño real y con la marca «Solo para trámite»", True),
-    ("4-rescatar", MARIGOLD, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
+    (None, LIGHT, "Recorta y\nendereza sola", "Quita la mesa y las sombras. Gratis, sin marca de agua", False),
+    ("4-rescatar", LILAC, "Recibos viejos,\notra vez legibles", "Oscurece lo desteñido sin inventar nada", True),
     ("5-editar", VIOLET, "Tapa tus datos\nantes de mandar", "También marcador, pluma, texto y firma", True),
-    ("6-datos", LILAC, "Copia tu CURP,\nRFC y CLABE", "Los encuentra solos en tus documentos", True),
+    ("6-datos", PINK, "Copia tu CURP,\nRFC y CLABE", "Los encuentra solos en tus documentos", True),
 ]
 
 
@@ -235,10 +236,10 @@ def feature_graphic():
     font = ImageFont.truetype(TITLE, 82)
     d.text((60, 262), "Escanea", font=font, fill=WHITE, anchor="ls")
     d.text((60 + d.textlength("Escanea", font=font), 262), "YA", font=font, fill=LIGHT, anchor="ls")
-    d.text((62, 318), "Tu papeleo, limpio y enviado", font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
-    d.text((62, 360), "por WhatsApp en segundos", font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
+    d.text((62, 318), "Resuelve tu trámite", font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
+    d.text((62, 360), "desde el celular", font=ImageFont.truetype(BOLD, 34), fill=WHITE, anchor="ls")
     x = 62
-    for text, color in (("INE", PINK), ("Recibos", MARIGOLD), ("Banco", GREEN), ("Firma", VIOLET)):
+    for text, color in (("INE", PINK), ("Portales", MARIGOLD), ("Excel", GREEN), ("Firma", VIOLET)):
         pill(canvas, (x, 400), text, color, INK, size=24)
         x += d.textlength(text, font=ImageFont.truetype(BOLD, 24)) + 36 + 14
     before = paper_card(os.path.join(SHOTS, "antes.png"), 250, 6)

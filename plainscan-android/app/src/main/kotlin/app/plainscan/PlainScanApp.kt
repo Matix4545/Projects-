@@ -3,6 +3,7 @@ package app.plainscan
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
+import app.plainscan.data.AppLanguage
 import app.plainscan.data.AppSettings
 import app.plainscan.data.DocumentStore
 import app.plainscan.data.ExportSize
@@ -18,7 +19,6 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.api.OptionalModuleApi
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
-import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +56,20 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
   val exportSize: ExportSize
     get() = if (pro.state.value.active) settings.current.exportSize else ExportSize.ORIGINAL
 
-  fun getString(id: Int, vararg args: Any): String = appContext.getString(id, *args)
+  init {
+    localized(appContext)
+  }
+
+  fun getString(id: Int, vararg args: Any): String = localized(appContext).getString(id, *args)
+
+  /** [base] with its texts, dates and Material's built-in labels in the app's language. */
+  fun localized(base: Context): Context {
+    val language = settings.current.language ?: AppLanguage.ofPhone(base)
+    AppLanguage.current = language
+    val config = Configuration(base.resources.configuration)
+    config.setLocale(language.locale)
+    return base.createConfigurationContext(config)
+  }
 
   /** Reads the text of a document in the background, if the user wants searchable text. */
   fun indexText(id: String, force: Boolean = false) {
@@ -79,16 +92,6 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
       }
     }
   }
-}
-
-/** The app speaks Mexican Spanish whatever language the phone is set to. */
-val APP_LOCALE: Locale = Locale.forLanguageTag("es-MX")
-
-/** [base] with its resources, dates and Material's built-in labels in [APP_LOCALE]. */
-fun inAppLocale(base: Context): Context {
-  val config = Configuration(base.resources.configuration)
-  config.setLocale(APP_LOCALE)
-  return base.createConfigurationContext(config)
 }
 
 val Context.container: AppContainer

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import app.plainscan.data.AppLanguage
 import kotlinx.coroutines.runBlocking
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
@@ -16,8 +17,8 @@ import org.junit.runners.model.Statement
 
 /**
  * Starts the real app for a test that walks through its screens, with settings that suit
- * Robolectric: opening the app normally goes straight to the scanner, and text recognition
- * needs Google Play services, which Robolectric doesn't have.
+ * Robolectric: the app in Spanish, whatever the machine speaks, and no text recognition, which
+ * needs Google Play services.
  */
 // The v2 rule (StandardTestDispatcher) never goes idle under Robolectric while a text field is
 // focused; the v1 rule drives these flows reliably.
@@ -42,7 +43,7 @@ class FlowRule(
         object : ExternalResource() {
           override fun before() {
             app.pro.active = pro
-            container.settings.update { it.copy(scanOnStart = false, recognizeText = false) }
+            container.settings.update { it.copy(recognizeText = false, language = AppLanguage.SPANISH) }
             // FileProvider caches folder paths in a static map, but Robolectric gives every test
             // new folders. A real phone has one set of folders, so this only matters here.
             androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let {
