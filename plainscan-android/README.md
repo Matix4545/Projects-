@@ -180,6 +180,7 @@ plain ones for Android 7 and Google Play's. Then run `tools/frame_listing.py` an
 | `…/export/DocxWriter.kt` | Writes the recognised text as a Word document |
 | `…/scan/DocumentScanner.kt` | Opens the ML Kit document scanner |
 | `…/ocr/TextExtractor.kt` | On-device text recognition |
+| `…/ocr/Recognizer.kt` | Tells what was scanned (receipt, card, ID, statement…) and what the app can go on to do with it |
 | `…/share/Sharing.kt` | WhatsApp, share sheet, clipboard and printing |
 | `…/ui/` | Compose screens: home, document, page viewer, editor, signing, text, statement, tools, Pro, settings |
 | `app/src/test/` | PDF, Excel, statement, crop, storage, naming and data-finder tests, and Robolectric app flows (free and Pro) |
