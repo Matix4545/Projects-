@@ -100,6 +100,9 @@ copy you sent is covered by the privacy policy of the app or service that receiv
   camera only when you tap Scan.
 - **Internet:** the app does **not** have this permission.
 - **Google Play purchases:** used to offer the subscription and know whether it is active.
+- **Notifications:** asked for only if you start a free trial, to let you know before you are charged. Your
+  own phone sets the notice (which is why the app may also wake up when the phone restarts); there are no
+  promotions or other notices. If you say no, everything else works the same.
 - The app doesn't ask for access to your contacts, location, microphone or all your files. When you
   import a photo or a PDF, it only gets the file you pick.
 

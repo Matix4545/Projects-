@@ -101,6 +101,9 @@ servicio que la recibe.
   solo cuando tú tocas «Escanear».
 - **Internet:** la app **no** tiene este permiso.
 - **Compras de Google Play:** sirve para ofrecer la suscripción y saber si está activa.
+- **Notificaciones:** se pide solo si empiezas una prueba gratis, para avisarte antes del cobro. El aviso
+  lo pone tu propio celular (por eso la app también puede despertar cuando lo reinicias); no hay publicidad
+  ni otros avisos. Si dices que no, todo lo demás funciona igual.
 - La app no pide acceso a tus contactos, ubicación, micrófono ni a todos tus archivos. Cuando
   importas una foto o un PDF, solo recibe el archivo que tú eliges.
 

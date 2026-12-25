@@ -38,6 +38,8 @@ so 1.2.1 and later install as a separate app next to them.
   whose they are: `Recibo_Oxxo_Dic2026`, `Tarjeta_Ana_Lopez`. The rename dialog offers one-tap names.
 - **Batch scanning** into one ordered PDF, reorder, rotate and delete pages, search by name,
   filter by kind (identity, bills, bank, tax, work, contacts).
+- **Widget** for the phone's home screen: the scan button and, with Pro and no lock, what has been spent
+  this month. It can be placed from Ajustes. See `widget/ScanWidget.kt`.
 - **Languages**: follows the phone's (Spanish, English or Portuguese; English for any other) or the
   one picked in Ajustes.
 - **Made for each country**, not just translated. The phone's country decides what an ID is called
@@ -55,7 +57,8 @@ so 1.2.1 and later install as a separate app next to them.
   its table, and an ID or passport is put at real size on one page. Going back leaves just the
   document, one tap undoes it, and it can be turned off in Ajustes. It goes by the text, read on the
   phone, plus the shape of the page and the size of its print (so the photocopy of an ID stays a
-  sheet). When it isn't sure (no clear total, two people's cards in one scan) it only offers it; see
+  sheet). While it reads, a line of light goes down the person's own page and stops on what it finds
+  (`ui/look/`); it never takes longer than the reading does. When it isn't sure (no clear total, two people's cards in one scan) it only offers it; see
   `ocr/Recognizer.kt`.
 - **Bank statements to Excel**: scan a statement or import the bank's PDF. Movements come out as
   Fecha, Descripción, Referencia, Cargo, Abono, Saldo, Página and Revisar, with real dates and
@@ -99,6 +102,10 @@ so 1.2.1 and later install as a separate app next to them.
 - **Also**: search inside the text, export to Word (.docx), share as JPG.
 
 Needs Android 7.0 or newer with Google Play services (the scanner runs there).
+
+**The free trial** is laid out day by day where Pro is offered: today, the notice, the charge. The phone
+itself gives that notice two days before the charge, if it is allowed to and the trial hasn't been
+cancelled (`pro/Trial.kt`). Pro is shown without being asked for once in a lifetime, after the first scan.
 
 ## Install
 
@@ -169,6 +176,9 @@ plain ones for Android 7 and Google Play's. Then run `tools/frame_listing.py` an
 | `…/data/PageMark.kt`, `…/ui/edit/` | What can be drawn on a page, and the page editor |
 | `…/pro/ProFeature.kt` | The list of what needs Pro; the gates are the `withPro(…)` calls in `Navigation.kt` |
 | `…/pro/PlayProStore.kt` | Google Play subscription `escaneaya_pro`: weekly, monthly and yearly plans and the free trial (prices always come from Play) |
+| `…/pro/Trial.kt` | Remembers the free trial and gives the notice before it is charged |
+| `…/widget/` | The home screen widget, in three shapes |
+| `…/ui/look/`, `…/ocr/Sighting.kt` | The light over the page while it is read, and what it stops on |
 | `…/ads/` | When the version with ads may show one |
 | `…/AppLock.kt` | The lock, with Android's own unlock screen |
 | `…/ui/common/Brand.kt`, `…/ui/theme/` | EscaneaYA's look: ink header with the scan line, folded-corner documents, Archivo type |
@@ -186,6 +196,7 @@ plain ones for Android 7 and Google Play's. Then run `tools/frame_listing.py` an
 | `app/src/test/` | PDF, Excel, statement, crop, storage, naming and data-finder tests, and Robolectric app flows (free and Pro) |
 | `app/src/test/…/StoreScreenshots.kt` | Saves the Play Store screens with made-up documents (`-PscreenshotsDir=…`) |
 | `tools/frame_listing.py` | Frames those screens into 1080×1920 listing images and the 1024×500 feature graphic |
+| `docs/diseno.md` | The rules for how the app looks, speaks and charges; read it before adding a screen |
 | `docs/play-store-es.md` | Spanish Play Store listing (Mexico, and a variant for the rest of Latin America), screenshots, data safety answers, free/Pro table |
 | `docs/play-store-pt-BR.md`, `docs/play-store-en-US.md` | Listings for Brazil and the United States |
 | `docs/publicar-en-play.md` | Step-by-step guide (Spanish) to publish on Google Play, including the subscription and the closed test |

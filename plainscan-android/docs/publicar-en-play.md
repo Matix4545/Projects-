@@ -9,7 +9,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 
 | Archivo | Para qué |
 | --- | --- |
-| `EscaneaYA-1.4.7.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.7, código 15). Sin anuncios. |
+| `EscaneaYA-1.4.8.aab` | El paquete que se sube a Play (ID `com.escaneaya.app`, versión 1.4.8, código 16). Sin anuncios. |
 | `escaneaya-upload.jks` + `LEEME-llave.txt` | Tu **llave de subida** y su contraseña. Guárdalas; no las subas a GitHub ni las compartas. |
 | `docs/play-store-icon-512.png` | Ícono de alta resolución (512 × 512). |
 | `docs/play/es-419/`, `latam/`, `pt-BR/`, `en-US/` | Imágenes de cada ficha: `captura-1.png` … `captura-8.png` (1080 × 1920) y `grafico-destacado-1024x500.png`. |
@@ -18,7 +18,7 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 > El `.apk` con la misma firma sirve para instalarlo a mano en tu celular y probarlo. A Play se
 > sube el `.aab`.
 >
-> `EscaneaYA-1.4.7-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
+> `EscaneaYA-1.4.8-PRUEBA-Pro-abierto.apk` tiene todo Pro abierto sin pagar, para que pruebes las
 > funciones antes de que exista la suscripción. **Es solo para ti: no la subas a Play ni la
 > compartas.**
 
@@ -160,6 +160,8 @@ versión nueva.
    - La app la muestra sola: el botón dice «Probar 7 días gratis» y abajo sale la fecha del primer
      cobro, cuánto es y cómo cancelar, como lo exige Google. A quien ya la usó le dice «Suscribirme».
    - Si solo la activas en un plan, la app la ofrece solo en ese.
+   - La pantalla de Pro enseña la prueba día por día (hoy, el aviso y el cobro). Dos días antes del cobro el
+     celular avisa, si la persona dio permiso de notificaciones; si ya canceló, no avisa.
 6. **Probar sin que te cobren:** busca **Pruebas de licencias** en la configuración de Play Console
    y agrega tu Gmail y los de tus testers. Con esas cuentas la compra usa una «tarjeta de prueba» y
    se renueva en minutos en lugar de meses. Instala la app desde el enlace de la prueba, compra Pro
@@ -180,18 +182,18 @@ Las cuentas personales nuevas no pueden publicar en producción hasta hacer una 
 3. **Crear versión**:
    - Cuando lo pida, acepta **Firma de apps de Google Play** (opción recomendada). Google guarda la
      llave final de la app; tú solo usas la de subida.
-   - Sube `EscaneaYA-1.4.7.aab`.
-   - Nombre de la versión: `1.4.7`.
+   - Sube `EscaneaYA-1.4.8.aab`.
+   - Nombre de la versión: `1.4.8`.
    - Notas de la versión, con las etiquetas de idioma como las pide Play:
      ```
      <es-419>
-     Recorta y endereza cada hoja sola, y si quieres mueves las esquinas tú. Abre en la página principal con tus trámites: INE lista para entregar, PDF para portales y estado de cuenta a Excel. Nuevo: toca Escanear y la app reconoce qué es; un recibo abre el gasto, una tarjeta abre el contacto y tu INE queda a tamaño real. Protege tus documentos, encriptados en tu celular, y saca una copia de todo a tu Drive. En español, inglés y portugués.
+     Toca Escanear y la app reconoce qué es: un recibo abre el gasto, una tarjeta abre el contacto y tu INE queda a tamaño real. Nuevo: ves cómo lee tu hoja, un widget para escanear desde tu pantalla de inicio y, en tus gastos, si llevas más o menos que el mes pasado. Protege tus documentos, encriptados en tu celular, y saca una copia de todo a tu Drive. En español, inglés y portugués.
      </es-419>
      <pt-BR>
-     Recorta e endireita cada folha sozinho, e você pode mover os cantos. Abre na página inicial com o que você precisa resolver: RG ou CNH para entregar, PDF para portais e extrato no Excel. Novo: toque em Escanear e o app reconhece o que é; um recibo abre o gasto, um cartão abre o contato e o RG fica em tamanho real. Proteja seus documentos, criptografados no celular, e guarde uma cópia de tudo no Drive. Em português, com CPF, CNPJ e boleto.
+     Toque em Escanear e o app reconhece o que é: um recibo abre o gasto, um cartão abre o contato e o RG fica em tamanho real. Novo: veja o app ler sua folha, um widget para escanear na tela inicial e, nos gastos, se você gasta mais ou menos que no mês passado. Proteja seus documentos, criptografados no celular, e guarde uma cópia de tudo no Drive. Em português, com CPF, CNPJ e boleto.
      </pt-BR>
      <en-US>
-     Crops and straightens every page by itself, and you can move the corners too. Opens on a home page with what you need to get done: bank statements to Excel, small PDFs for uploads and ID copies. New: tap Scan and the app knows what it is; a receipt opens the expense, a business card opens the contact and an ID goes to real size. Protect your documents, encrypted on your phone, and keep a copy of everything in your Drive. In English, for US paperwork.
+     Tap Scan and the app knows what it is: a receipt opens the expense, a business card opens the contact and an ID goes to real size. New: watch it read your page, a widget to scan from your home screen and, in expenses, whether you’re spending more or less than last month. Protect your documents, encrypted on your phone, and keep a copy of everything in your Drive. In English, for US paperwork.
      </en-US>
      ```
 4. **Países**: México, los de Latinoamérica que quieras, Brasil y Estados Unidos.
@@ -259,7 +261,7 @@ documentos que quieras conservar; después desinstálala.
 | --- | --- |
 | Mencionar INE, SAT o IMSS sin aclarar que no eres gobierno | La descripción completa dice que la app no está afiliada a ninguna dependencia. |
 | Aviso de privacidad que no coincide con «Seguridad de los datos» | Ambos declaran lo mismo: diagnóstico de Google Play Services, nada más. |
-| Pedir permisos sensibles | Solo pide el de cobros de Google Play (`BILLING`) y uno interno de Android; ni cámara, ni internet, ni contactos, ni archivos. |
+| Pedir permisos sensibles | Solo pide el de cobros de Google Play (`BILLING`), el de notificaciones (al empezar una prueba gratis, para avisar antes del cobro), saber cuándo se reinicia el celular y uno interno de Android; ni cámara, ni internet, ni contactos, ni archivos. |
 | Capturas que no muestran la app real | Son pantallas reales de la app con documentos de ejemplo. |
 | Suscripción poco clara | La pantalla de Pro muestra precio, periodo, días gratis, que se renueva sola y cómo cancelarla antes de cobrar, y tiene «Ya soy Pro» para recuperar la compra. |
 | Anunciar como gratis algo que se paga | La descripción separa lo gratis de lo que es Pro, y las capturas de funciones de pago dicen «Con EscaneaYA Pro». |

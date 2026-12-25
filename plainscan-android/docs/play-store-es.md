@@ -30,19 +30,20 @@ Resuelve tu trámite: INE lista, PDF para portales y banco a Excel. Escáner PDF
 Resuelve tu trámite desde el celular. EscaneaYA no solo escanea: deja tus papeles como te los piden.
 
 ★ TU INE LISTA PARA ENTREGAR: frente y vuelta en una sola hoja, al tamaño real de la credencial, como la copia de una papelería. Con la marca «Solo para trámite» y la fecha.
-★ EL PDF DEL TAMAÑO QUE PIDEN LOS PORTALES: menos de 2 MB, con el texto legible. Escanea la hoja o elige un PDF que pesa de más.
+★ EL PDF DEL TAMAÑO QUE PIDEN LOS PORTALES: menos de 2 MB, con el texto legible. Escanea la hoja o elige un PDF pesado.
 ★ TU ESTADO DE CUENTA EN EXCEL: escanéalo o importa el PDF del banco. Los movimientos salen en columnas (fecha, descripción, referencia, cargo, abono y saldo) con totales. La app comprueba que todo cuadre con el saldo final y marca los renglones que conviene revisar.
 ★ DOCUMENTOS ENCRIPTADOS: protege tus documentos y fotos. Al escanear algo delicado, como tu INE, tu pasaporte o un estado de cuenta, la app te pregunta si quieres protegerlo. Se guarda encriptado en tu celular, sin foto en la página principal, y se abre solo con tu huella, tu rostro o tu PIN.
 
 Estas cuatro son parte de EscaneaYA Pro, la suscripción opcional. Escanear y mandar tu PDF es gratis.
 
 PLAN GRATIS, SIN LÍMITE DE PÁGINAS
-★ Recorte automático: encuentra las orillas de la hoja, quita la mesa y la deja derecha, aunque la foto esté chueca o el papel doblado. Si quieres, mueves las esquinas tú.
+★ Recorte automático: encuentra las orillas de la hoja, quita la mesa y la deja derecha, aunque la foto esté chueca o el papel doblado. O mueves las esquinas tú.
 ★ Fondo blanco parejo, sin sombras ni papel amarillento, y texto nítido.
 ★ Una hoja o veinte seguidas en un solo PDF.
-★ Nombres claros: Recibo_Luz_Dic2026.pdf en lugar de Scan_20261215_001. Reconoce recibos, tarjetas, constancias, actas, estados de cuenta y más.
+★ Nombres claros: Recibo_Luz_Dic2026.pdf en lugar de Scan_20261215_001. Reconoce recibos, constancias, actas y más.
 ★ Manda el PDF directo por WhatsApp, compártelo, guárdalo o imprímelo.
 ★ Copia de seguridad: guarda todo en un archivo, en tu Drive o donde quieras, y recupéralo en tu celular nuevo. Si quieres, con contraseña.
+★ Widget: un botón para escanear desde tu pantalla de inicio.
 ★ Sin anuncios, sin marca de agua y sin crear cuenta.
 
 MÁS CON ESCANEAYA PRO
@@ -50,7 +51,7 @@ MÁS CON ESCANEAYA PRO
 ★ RESCATA RECIBOS VIEJOS: oscurece la tinta desteñida. Nunca inventa letras ni números.
 ★ EDITA PÁGINAS: marcador, pluma, texto, tapa datos privados para siempre y limpia manchas.
 ★ TARJETAS DE PRESENTACIÓN: guarda en tus contactos el nombre, la empresa, los teléfonos y el correo.
-★ CONTROL DE GASTOS: escanea tus recibos y la app anota dónde, cuándo y cuánto; tú lo confirmas. Ve cada mes por categoría y mándalo en Excel.
+★ CONTROL DE GASTOS: escanea tus recibos y la app anota dónde, cuándo y cuánto; tú lo confirmas. Ve si llevas más o menos que el mes pasado y mándalo en Excel.
 ★ FIRMA con el dedo y ponla donde haga falta.
 ★ COPIA TU CURP, RFC Y CLABE con un toque. Solo muestra datos que pasan la validación del dígito verificador.
 ★ IMPORTA PDF Y FOTOS, une documentos en un expediente y sepáralos por página.
@@ -64,7 +65,7 @@ PRIVACIDAD DE VERDAD
 Todo se procesa en tu celular. EscaneaYA ni siquiera tiene permiso para usar internet: sin cuenta, sin anuncios y sin rastreadores de publicidad. Tus documentos solo salen de tu celular cuando tú los compartes o guardas una copia.
 
 SOBRE LA SUSCRIPCIÓN
-EscaneaYA Pro es opcional: semanal, mensual o anual. Si nunca la has tenido, la pruebas 7 días gratis: al terminar se cobra el plan que elegiste, y si cancelas antes no pagas nada. El precio de tu país y la fecha del primer cobro aparecen en la app antes de aceptar. Google Play hace el cobro y la suscripción se renueva sola hasta que la canceles en Google Play → Pagos y suscripciones. Si la cancelas, tus documentos se quedan en tu celular.
+EscaneaYA Pro es opcional: semanal, mensual o anual. Si nunca la has tenido, la pruebas 7 días gratis: la app te puede avisar dos días antes del cobro, y si cancelas no pagas nada. El precio y la fecha del primer cobro aparecen antes de aceptar. Google Play hace el cobro, y se renueva sola hasta que la canceles en Google Play → Pagos y suscripciones. Si la cancelas, tus documentos se quedan en tu celular.
 
 EscaneaYA es una app independiente: no está afiliada al INE, al SAT, al IMSS, a ningún banco ni a ninguna dependencia de gobierno. Prepara tus documentos; los trámites se hacen en el portal oficial u oficina de cada dependencia.
 
