@@ -3,12 +3,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, message, putChunk, save } from "@/lib/client";
 import { clock } from "@/lib/transcript";
-import type { Style } from "@/lib/types";
+import { Icon } from "./Icon";
 
 type Phase = "idle" | "starting" | "recording" | "paused" | "saving" | "stuck";
 const BARS = 48;
 
-export function Recorder({ style, onBusy }: { style: Style; onBusy: (busy: boolean) => void }) {
+export function Recorder({ onError, autoStart }: { onError: (e: unknown) => void; autoStart: boolean }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [seconds, setSeconds] = useState(0);
@@ -22,7 +22,8 @@ export function Recorder({ style, onBusy }: { style: Style; onBusy: (busy: boole
   const pieces = useRef<Blob[]>([]); // everything recorded, so it can be saved by hand if the server can't be reached
   const sent = useRef(0);
   const sending = useRef<Promise<void> | null>(null);
-  const active = phase !== "idle";
+  const panel = useCallback((el: HTMLDivElement | null) => el?.focus(), []);
+  const active = phase !== "idle" && phase !== "starting";
 
   // Sends pieces in order, one at a time, while the recording is still running.
   const flush = useCallback((): Promise<void> => {
@@ -46,12 +47,11 @@ export function Recorder({ style, onBusy }: { style: Style; onBusy: (busy: boole
   useEffect(() => () => { rec.current?.state !== "inactive" && rec.current?.stop(); cleanup.current(); }, []);
 
   useEffect(() => {
-    onBusy(active);
     if (!active) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     addEventListener("beforeunload", warn);
     return () => removeEventListener("beforeunload", warn);
-  }, [active, onBusy]);
+  }, [active]);
 
   async function finish() {
     setPhase("saving");
@@ -67,10 +67,29 @@ export function Recorder({ style, onBusy }: { style: Style; onBusy: (busy: boole
     }
   }
 
+  // Opened from the "Record" shortcut on the app icon.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoStart || started.current) return;
+    started.current = true;
+    history.replaceState(null, "", "/");
+    start();
+  });
+
+  function stop() {
+    if (seconds < 3) {
+      rec.current?.pause();
+      setPhase("paused");
+      return setError("That's only a couple of seconds, too short for notes. Resume and say a bit more, or discard it.");
+    }
+    rec.current?.stop();
+  }
+
   async function start() {
+    onError(null);
     setError("");
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      return setError("This browser can't record here. Recording needs a secure (https) address and an up-to-date browser.");
+      return onError(new Error("This browser can't record here. Recording needs a secure (https) address and an up-to-date browser. Uploading a file still works."));
     }
     setPhase("starting");
     let stream: MediaStream | undefined;
@@ -79,7 +98,7 @@ export function Recorder({ style, onBusy }: { style: Style; onBusy: (busy: boole
       const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported(t));
       const recorder = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 48000 });
       const title = `Recording, ${new Date().toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
-      const made = await api<{ id: string }>("/api/notes", "POST", { source: "recording", title, mime: recorder.mimeType || mime || "audio/webm", style });
+      const made = await api<{ id: string }>("/api/notes", "POST", { source: "recording", title, mime: recorder.mimeType || mime || "audio/webm" });
       noteId.current = made.id;
       pieces.current = [];
       sent.current = 0;
@@ -131,11 +150,11 @@ export function Recorder({ style, onBusy }: { style: Style; onBusy: (busy: boole
     } catch (e) {
       stream?.getTracks().forEach((t) => t.stop());
       const name = e instanceof DOMException ? e.name : "";
-      setError(
-        name === "NotAllowedError" ? "Microphone access is blocked. Allow it for this site in your browser settings, then try again."
-        : name === "NotFoundError" ? "No microphone was found."
-        : name ? "The microphone couldn't be started. Another app may be using it."
-        : message(e),
+      onError(
+        name === "NotAllowedError" ? new Error("The microphone is blocked for this site. Allow it in your browser's site settings, then press Record again.")
+        : name === "NotFoundError" ? new Error("No microphone was found. Plug one in, or upload a file instead.")
+        : name ? new Error("The microphone couldn't be started. Another app may be using it: close that and try again.")
+        : e,
       );
       setPhase("idle");
     }
@@ -147,7 +166,7 @@ export function Recorder({ style, onBusy }: { style: Style; onBusy: (busy: boole
     if (r && r.state !== "inactive") { r.onstop = null; r.ondataavailable = null; r.stop(); }
     cleanup.current();
     await sending.current?.catch(() => {});
-    api(`/api/notes/${noteId.current}`, "DELETE").catch(() => {});
+    api(`/api/notes/${noteId.current}?now`, "DELETE").catch(() => {});
     pieces.current = [];
     setBehind(false);
     setError("");
@@ -156,34 +175,35 @@ export function Recorder({ style, onBusy }: { style: Style; onBusy: (busy: boole
   }
 
   const live = phase === "recording" || phase === "paused";
+  if (phase === "idle" || phase === "starting") {
+    return (
+      <button className="record" onClick={start} disabled={phase === "starting"}>
+        <Icon name="mic" />{phase === "starting" ? "Allow the microphone" : "Record"}
+      </button>
+    );
+  }
   return (
-    <div className="recorder">
-      {phase === "idle" || phase === "starting" ? (
-        <button className="record" onClick={start} disabled={phase === "starting"}>
-          <i aria-hidden /> {phase === "starting" ? "Waiting for the microphone…" : "Start recording"}
-        </button>
-      ) : (
-        <>
-          <div className={`tape ${phase}`}>
-            <output aria-label="Recorded time">{clock(seconds)}</output>
-            <div className="meter" aria-hidden>{levels.map((l, i) => <i key={i} style={{ height: `${6 + l * 94}%` }} />)}</div>
-          </div>
-          <div className="row">
-            {live && <button className="primary" onClick={() => rec.current?.stop()}>Finish and make notes</button>}
-            {phase === "recording" && <button onClick={() => { rec.current?.pause(); setPhase("paused"); }}>Pause</button>}
-            {phase === "paused" && <button onClick={() => { rec.current?.resume(); setPhase("recording"); }}>Resume</button>}
-            {phase === "stuck" && <button className="primary" onClick={finish}>Retry</button>}
-            {phase === "stuck" && pieces.current.length > 0 && (
-              <button onClick={() => save(new Blob(pieces.current, { type: rec.current?.mimeType }), `recording.${rec.current?.mimeType.includes("mp4") ? "m4a" : "webm"}`)}>Save audio to this device</button>
-            )}
-            {(live || phase === "stuck") && <button className="link danger" onClick={discard}>Discard</button>}
-            {phase === "saving" && <p>Saving the last few seconds…</p>}
-          </div>
-        </>
-      )}
-      {behind && live && <p className="notice">The connection dropped. Recording continues on this device and will upload when you&apos;re back online. Keep this page open.</p>}
-      {phase === "idle" && !error && <p className="hint">Ask the people you record for permission first. Keep this page open while recording.</p>}
-      {error && <p className="error" role="alert">{error}</p>}
+    <div className={`tape ${phase}`} role="dialog" aria-modal="true" aria-label="Recording" tabIndex={-1} ref={panel}>
+      <p className="tape-state" role="status">
+        {phase === "recording" ? "Recording" : phase === "paused" ? "Paused" : phase === "saving" ? "Saving the last few seconds…" : "Your recording is safe on this device"}
+      </p>
+      <output aria-label="Recorded time">{clock(seconds)}</output>
+      <div className="meter" aria-hidden>{levels.map((l, i) => <i key={i} style={{ height: `${6 + l * 94}%` }} />)}</div>
+      <div className="tape-note" role="status">
+        {error ? <p className="error" role="alert">{error}</p>
+          : behind && live ? <p>The connection dropped. Recording continues here and uploads when you&apos;re back online.</p>
+          : live && <p>Saved as you speak. Keep this page open, and make sure everyone knows they&apos;re being recorded.</p>}
+      </div>
+      <div className="row">
+        {live && <button className="primary" onClick={stop}>Finish and make notes</button>}
+        {phase === "recording" && <button onClick={() => { rec.current?.pause(); setPhase("paused"); }}>Pause</button>}
+        {phase === "paused" && <button onClick={() => { rec.current?.resume(); setError(""); setPhase("recording"); }}>Resume</button>}
+        {phase === "stuck" && <button className="primary" onClick={finish}>Try again</button>}
+        {phase === "stuck" && pieces.current.length > 0 && (
+          <button onClick={() => save(new Blob(pieces.current, { type: rec.current?.mimeType }), `recording.${rec.current?.mimeType.includes("mp4") ? "m4a" : "webm"}`)}>Save audio to this device</button>
+        )}
+        {(live || phase === "stuck") && <button className="link danger" onClick={discard}>Discard</button>}
+      </div>
     </div>
   );
 }

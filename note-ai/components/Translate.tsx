@@ -29,7 +29,7 @@ export function Translate({ note, onChange }: { note: Note; onChange: (p: Partia
 
   return (
     <div className="stack">
-      <form className="panel stack" onSubmit={submit}>
+      <form className="stack" onSubmit={submit}>
         <div className="row fields">
           <label>Translate<select name="target" defaultValue={note.body ? "notes" : "transcript"}>{note.body && <option value="notes">The notes</option>}<option value="transcript">The transcript</option></select></label>
           <label>Into<select name="language" defaultValue="Spanish">{LANGUAGES.map((l) => <option key={l}>{l}</option>)}</select></label>

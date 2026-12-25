@@ -4,13 +4,23 @@ import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { one, query } from "./db";
 import { HttpError } from "./http";
+import type { Style, Use } from "./types";
 
 const COOKIE = "sidenote_session";
 const DAYS = 60;
 const derive = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export type User = { id: string; email: string };
+export type User = {
+  id: string;
+  email: string;
+  prefs: { use?: Use; style?: Style };
+  stripe_customer: string | null;
+  stripe_subscription: string | null;
+  plan_status: string | null;
+  trial_end: Date | null;
+  plan_ends: Date | null;
+};
 
 export async function hashPassword(password: string) {
   const salt = randomBytes(16);
@@ -51,7 +61,7 @@ export async function currentUser(): Promise<User | undefined> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return undefined;
   return one<User>(
-    `select u.id, u.email from sidenote.sessions s join sidenote.users u on u.id = s.user_id
+    `select u.id, u.email, u.prefs, u.stripe_customer, u.stripe_subscription, u.plan_status, u.trial_end, u.plan_ends from sidenote.sessions s join sidenote.users u on u.id = s.user_id
      where s.token_hash = $1 and s.expires_at > now()`,
     [sha(token)],
   );

@@ -30,7 +30,7 @@ export async function transcribe(file: Blob, filename: string) {
   }
   const data = (await res.json()) as { language_code: string; words: Word[]; audio_duration_secs?: number | null };
   const segments = toSegments(data.words);
-  if (!segments.length) throw new HttpError(422, "No speech was found in this audio.");
+  if (!segments.length) throw new HttpError(422, "There were no words to pick up in this one. The microphone may have been muted, covered or too far away.");
   const lastEnd = data.words.findLast((w) => w.end != null)?.end ?? null;
   return { segments, language: data.language_code, duration: data.audio_duration_secs ?? lastEnd };
 }

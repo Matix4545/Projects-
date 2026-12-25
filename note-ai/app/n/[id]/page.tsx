@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Header } from "@/components/Header";
 import { NoteView } from "@/components/NoteView";
+import { Shell } from "@/components/Shell";
 import { currentUser } from "@/lib/auth";
 import { HttpError } from "@/lib/http";
 import { getNote } from "@/lib/notes";
+import { pushKey } from "@/lib/push";
 
 export const metadata: Metadata = { title: "Note" };
 
@@ -17,9 +17,8 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
     throw e;
   });
   return (
-    <>
-      <Header><Link href="/">All notes</Link></Header>
-      <NoteView initial={JSON.parse(JSON.stringify(note))} />
-    </>
+    <Shell user={user}>
+      <NoteView initial={JSON.parse(JSON.stringify(note))} publicKey={pushKey()} />
+    </Shell>
   );
 }

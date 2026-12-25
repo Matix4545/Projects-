@@ -3,7 +3,12 @@ export type Style = "outline" | "detailed" | "cornell" | "simple";
 export type Status = "uploading" | "processing" | "ready" | "failed";
 export type Source = "recording" | "audio" | "video" | "text";
 
-export type Flashcard = { front: string; back: string };
+export type Flashcard = { id: string; front: string; back: string };
+export type NewCard = Omit<Flashcard, "id">;
+/** A note in the margin, tied to the words in one transcript paragraph that it came from. */
+export type MarginNote = { segment: number; quote: string | null; note: string };
+export type Use = "lectures" | "meetings" | "ideas";
+export type Plan = { id: "yearly" | "monthly"; total: string; perMonth: string };
 export type QuizQuestion = { question: string; options: string[]; answer: number; explanation: string };
 export type Translation = { language: string; target: "notes" | "transcript"; text: string };
 
@@ -24,6 +29,8 @@ export type Note = NoteListItem & {
   transcript: Segment[] | null;
   body: string | null;
   action_items: string[] | null;
+  margin: MarginNote[] | null;
+  has_previous: boolean;
   style: Style;
   share_token: string | null;
   has_media: boolean;

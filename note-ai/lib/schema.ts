@@ -71,5 +71,45 @@ create table if not exists sidenote.artifacts (
   created_at timestamptz not null default now(),
   primary key (note_id, kind, variant)
 );
+
+alter table sidenote.users
+  add column if not exists prefs jsonb not null default '{}',
+  add column if not exists tz text,
+  add column if not exists reminded_on date,
+  add column if not exists stripe_customer text unique,
+  add column if not exists stripe_subscription text,
+  add column if not exists plan_status text,
+  add column if not exists trial_end timestamptz,
+  add column if not exists plan_ends timestamptz,
+  add column if not exists trial_reminded boolean not null default false;
+alter table sidenote.ai_usage add column if not exists notes int not null default 0;
+alter table sidenote.notes
+  add column if not exists margin jsonb,
+  add column if not exists previous jsonb,
+  add column if not exists deleted_at timestamptz;
+
+create table if not exists sidenote.cards (
+  id uuid primary key default gen_random_uuid(),
+  note_id uuid not null references sidenote.notes(id) on delete cascade,
+  pos int not null,
+  front text not null,
+  back text not null,
+  interval_days int not null default 0,
+  due_at timestamptz not null default now()
+);
+create index if not exists cards_note on sidenote.cards(note_id, pos);
+
+create table if not exists sidenote.review_days (
+  user_id uuid not null references sidenote.users(id) on delete cascade,
+  day date not null,
+  count int not null,
+  primary key (user_id, day)
+);
+
+create table if not exists sidenote.push_subscriptions (
+  endpoint text primary key,
+  user_id uuid not null references sidenote.users(id) on delete cascade,
+  keys jsonb not null
+);
 commit;
 `;

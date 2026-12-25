@@ -1,6 +1,17 @@
 import type { Note } from "./types";
 import { transcriptText } from "./transcript";
 
+export class ApiError extends Error {
+  status: number;
+  constructor(text: string, status: number) {
+    super(text);
+    this.status = status;
+  }
+}
+
+/** The date where the person is, as YYYY-MM-DD. */
+export const today = () => new Date().toLocaleDateString("en-CA");
+
 export async function api<T = unknown>(path: string, method = "GET", json?: unknown): Promise<T> {
   let res: Response;
   try {
@@ -14,7 +25,7 @@ export async function api<T = unknown>(path: string, method = "GET", json?: unkn
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !path.startsWith("/api/auth")) location.href = "/login";
-  if (!res.ok) throw new Error(data.error ?? `The server didn't answer as expected (${res.status}). Try again.`);
+  if (!res.ok) throw new ApiError(data.error ?? `The server didn't answer as expected (${res.status}). Try again.`, res.status);
   return data as T;
 }
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { writeFlashcards, writeQuiz } from "@/lib/ai";
 import { requireUser, spendAi } from "@/lib/auth";
 import { body, handle, HttpError } from "@/lib/http";
-import { getNote, saveArtifact } from "@/lib/notes";
+import { getNote, saveArtifact, saveCards } from "@/lib/notes";
 
 export const maxDuration = 300;
 
@@ -19,7 +19,10 @@ export const POST = handle<{ params: Promise<{ id: string }> }>(async (req, { pa
   const note = await getNote((await params).id, user.id);
   if (!note.transcript) throw new HttpError(409, "This note doesn't have a transcript yet.");
   await spendAi(user.id);
-  const data = kind === "quiz" ? await writeQuiz(note.transcript, options) : await writeFlashcards(note.transcript, options);
-  await saveArtifact(note.id, kind, "", data);
-  return Response.json({ [kind]: data });
+  if (kind === "flashcards") {
+    return Response.json({ flashcards: await saveCards(note.id, await writeFlashcards(note.transcript, options)) });
+  }
+  const quiz = await writeQuiz(note.transcript, options);
+  await saveArtifact(note.id, "quiz", "", quiz);
+  return Response.json({ quiz });
 });

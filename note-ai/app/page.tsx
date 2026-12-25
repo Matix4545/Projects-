@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { Header } from "@/components/Header";
 import { Library } from "@/components/Library";
-import { currentUser } from "@/lib/auth";
-import { listNotes } from "@/lib/notes";
+import { MarginTranscript } from "@/components/MarginTranscript";
+import { Brand, Shell } from "@/components/Shell";
+import { currentUser, type User } from "@/lib/auth";
+import { countDue, listNotes } from "@/lib/notes";
+import { SAMPLES } from "@/lib/samples";
 
 export default async function Home() {
   const user = await currentUser();
@@ -11,50 +13,41 @@ export default async function Home() {
     !process.env.ELEVENLABS_API_KEY && "ELEVENLABS_API_KEY",
     !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && "ANTHROPIC_API_KEY",
   ].filter((k) => typeof k === "string");
-  // Dates and other values go through JSON, as they do from the API.
-  const notes = JSON.parse(JSON.stringify(await listNotes(user.id)));
+  const [notes, due] = await Promise.all([listNotes(user.id), countDue(user.id)]);
   return (
-    <>
-      <Header><Link href="/account">Account</Link></Header>
-      <main className="page">
-        {missing.length > 0 && (
-          <p className="notice">Setup isn&apos;t finished: add {missing.join(" and ")} on the server. Until then, new notes will fail.</p>
-        )}
-        <Library initial={notes} maxMb={Number(process.env.MAX_UPLOAD_MB) || 200} />
+    <Shell user={user}>
+      <main className="page home">
+        {missing.length > 0 && <p className="notice">Setup isn&apos;t finished: add {missing.join(" and ")} on the server. Until then, new notes will fail.</p>}
+        <PlanNotice user={user} />
+        <Library initial={JSON.parse(JSON.stringify(notes))} due={due} maxMb={Number(process.env.MAX_UPLOAD_MB) || 200} />
       </main>
-    </>
+    </Shell>
   );
 }
 
+function PlanNotice({ user }: { user: User }) {
+  if (user.plan_status === "past_due") {
+    return <p className="notice">Your last payment didn&apos;t go through. Plus still works for now. <Link href="/account">Update your card</Link></p>;
+  }
+  const left = user.plan_status === "trialing" && !user.plan_ends && user.trial_end ? Math.ceil((user.trial_end.getTime() - Date.now()) / 86400_000) : 99;
+  if (left > 2) return null;
+  return <p className="notice">Your trial ends {left <= 1 ? "within a day" : "in 2 days"}, and then the plan you chose begins. <Link href="/account">Keep or cancel</Link></p>;
+}
+
 function Landing() {
+  const { segments, margin } = SAMPLES.lectures;
   return (
     <>
-      <Header><Link href="/login">Sign in</Link></Header>
+      <header className="top"><Brand /><Link href="/login">Sign in</Link></header>
       <main className="landing">
         <div className="pitch">
           <h1>Listen now. The notes write themselves.</h1>
-          <p>
-            Record a lecture, a meeting or a passing thought. Sidenote turns it into a transcript, clean notes, flashcards and a
-            quiz, and translates them into more than 50 languages.
-          </p>
-          <Link className="button primary big" href="/login?new=1">Create an account</Link>
+          <p>Sidenote records your lecture or meeting, marks the words that matter and writes a note beside each one. Then it helps you remember them.</p>
+          <Link className="button primary" href="/start">Get started</Link>
         </div>
-        <figure className="sample" aria-label="Example of a transcript with its notes in the margin">
-          <div className="sample-row">
-            <time>12:04</time>
-            <p>So the membrane isn&apos;t a wall, it&apos;s more of a doorman. <mark>Small, uncharged molecules walk straight through.</mark> Ions need a channel.</p>
-            <aside>Passive diffusion: no energy, no protein</aside>
-          </div>
-          <div className="sample-row">
-            <time>12:41</time>
-            <p>And if the cell wants to push sodium out, against the gradient, <mark>it has to pay for that in ATP.</mark></p>
-            <aside>Active transport costs ATP</aside>
-          </div>
-          <div className="sample-row">
-            <time>13:20</time>
-            <p>That one will be on the exam, so <mark>read chapter 7 before Thursday.</mark></p>
-            <aside>To do: chapter 7 by Thursday</aside>
-          </div>
+        <figure>
+          <MarginTranscript segments={segments} margin={margin} />
+          <figcaption>A sample lecture. Every note points at the exact words it came from.</figcaption>
         </figure>
       </main>
     </>

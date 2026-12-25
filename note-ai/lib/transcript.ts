@@ -1,4 +1,4 @@
-import type { Segment } from "./types.ts";
+import type { MarginNote, Segment } from "./types.ts";
 
 export type Word = { text: string; start?: number | null; end?: number | null; type: string; speaker_id?: string | null };
 
@@ -63,6 +63,40 @@ export function transcriptText(segments: Segment[], timestamps = true) {
   return segments
     .map((s) => `${timestamps && s.start !== null ? `[${clock(s.start)}] ` : ""}${s.speaker ? `${s.speaker}: ` : ""}${s.text}`)
     .join("\n\n");
+}
+
+/** Paragraphs numbered from 1, so an answer can point at them. */
+export function numberedTranscript(segments: Segment[]) {
+  return segments.map((s, i) => `#${i + 1} ${transcriptText([s])}`).join("\n\n");
+}
+
+/** Keeps margin notes that point at a real paragraph, and only quotes that are really in it. */
+export function checkMargin(raw: { paragraph: number; quote: string; note: string }[], segments: Segment[]): MarginNote[] {
+  return raw
+    .filter((m) => segments[m.paragraph - 1] && m.note.trim())
+    .map((m) => {
+      const text = segments[m.paragraph - 1].text;
+      const at = m.quote.trim() ? text.toLowerCase().indexOf(m.quote.trim().toLowerCase()) : -1;
+      return { segment: m.paragraph - 1, quote: at < 0 ? null : text.slice(at, at + m.quote.trim().length), note: m.note.trim() };
+    })
+    .sort((a, b) => a.segment - b.segment);
+}
+
+/** Splits a paragraph into plain and highlighted pieces. Overlapping quotes are merged. */
+export function highlight(text: string, quotes: (string | null)[]) {
+  const spans = quotes
+    .flatMap((q) => (q && text.includes(q) ? [[text.indexOf(q), text.indexOf(q) + q.length]] : []))
+    .sort((a, b) => a[0] - b[0]);
+  const out: { text: string; marked: boolean }[] = [];
+  let pos = 0;
+  for (const [from, to] of spans) {
+    if (to <= pos) continue;
+    if (from > pos) out.push({ text: text.slice(pos, from), marked: false });
+    out.push({ text: text.slice(Math.max(from, pos), to), marked: true });
+    pos = to;
+  }
+  if (pos < text.length) out.push({ text: text.slice(pos), marked: false });
+  return out;
 }
 
 /** Parses a single-range header. null: no usable range. "invalid": answer 416. */

@@ -3,8 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { HttpError } from "./http";
-import { transcriptText } from "./transcript";
-import type { Flashcard, QuizQuestion, Segment, Style } from "./types";
+import { checkMargin, numberedTranscript } from "./transcript";
+import type { NewCard, QuizQuestion, Segment, Style } from "./types";
 
 const MODEL = "claude-opus-5-6";
 type Effort = "low" | "medium" | "high";
@@ -91,15 +91,28 @@ export async function writeNotes(segments: Segment[], style: Style) {
     summary: z.string().describe("2 to 4 sentences with the main points and conclusions"),
     notes: z.string().describe("The notes, in Markdown"),
     action_items: z.array(z.string()).describe("Tasks, deadlines or homework that were actually stated, with the owner if named. Empty if none."),
+    margin: z
+      .array(
+        z.object({
+          paragraph: z.number().int().describe("The # number of the transcript paragraph"),
+          quote: z.string().describe("The words to highlight, copied exactly from that paragraph, at most 20 words"),
+          note: z.string().describe("What to remember from it, at most 10 words"),
+        }),
+      )
+      .describe("Notes for the margin of the transcript"),
+    cards: z.array(z.object({ front: z.string(), back: z.string() })).describe("Flashcards, plain text"),
   });
-  return structured(
+  const { margin, ...written } = await structured(
     schema,
-    transcriptText(segments),
+    numberedTranscript(segments),
     `Write notes on this transcript, in the language it is spoken in.
 ${STYLE_PROMPTS[style]}
-Bold the key terms. Keep names, numbers, dates and definitions exact. Leave out small talk and repetition. Don't repeat the title, the summary or the action items inside the notes. If the transcript is very short, keep the notes equally short.`,
+Bold the key terms. Keep names, numbers, dates and definitions exact. Leave out small talk and repetition. Don't repeat the title, the summary or the action items inside the notes. If the transcript is very short, keep the notes equally short. Never mention the # paragraph numbers in the notes.
+For the margin, pick the moments worth finding again: key ideas, definitions, decisions, dates, tasks. Roughly one for every two or three paragraphs, at most one per paragraph, at most 40 in all.
+Write up to 8 flashcards on the ideas most worth remembering in a month, one idea each: a question on the front, an answer of at most two sentences on the back. For a meeting or memo, ask about decisions, reasons and commitments. Write none if nothing is worth remembering.`,
     "medium",
   );
+  return { ...written, margin: checkMargin(margin, segments) };
 }
 
 export type StudyOptions = { count: number; difficulty: "easy" | "medium" | "hard"; focus: string };
@@ -117,11 +130,11 @@ Cover the whole transcript, most important ideas first. Everything must be answe
   }`;
 }
 
-export async function writeFlashcards(segments: Segment[], options: StudyOptions): Promise<Flashcard[]> {
+export async function writeFlashcards(segments: Segment[], options: StudyOptions): Promise<NewCard[]> {
   const schema = z.object({ cards: z.array(z.object({ front: z.string(), back: z.string() })) });
   const { cards } = await structured(
     schema,
-    transcriptText(segments),
+    numberedTranscript(segments),
     `Make flashcards from this transcript. One idea per card. The front is a question or term, the back is an answer of at most two sentences. Plain text, no Markdown.\n${studyRules(options)}`,
     "medium",
   );
@@ -142,7 +155,7 @@ export async function writeQuiz(segments: Segment[], options: StudyOptions): Pro
   });
   const { questions } = await structured(
     schema,
-    transcriptText(segments),
+    numberedTranscript(segments),
     `Make a multiple-choice quiz from this transcript. Plain text, no Markdown.\n${studyRules(options)}`,
     "medium",
   );

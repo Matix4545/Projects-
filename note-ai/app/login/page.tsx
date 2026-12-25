@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Header } from "@/components/Header";
 import { LoginForm } from "@/components/LoginForm";
+import { Brand } from "@/components/Shell";
 import { currentUser } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
+export default async function Login() {
   if (await currentUser()) redirect("/");
-  return (
-    <>
-      <Header />
-      <main className="page narrow">
-        <LoginForm startNew={(await searchParams).new === "1"} needsCode={Boolean(process.env.SIGNUP_CODE)} />
-      </main>
-    </>
-  );
+  return <><header className="top"><Brand /></header><main className="page narrow"><LoginForm /></main></>;
 }
