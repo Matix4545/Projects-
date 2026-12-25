@@ -1,0 +1,4 @@
+# Compiled when the app is installed, so the first scan is as quick as the tenth: finding the
+# sheet and cleaning a page go over every point of the photo.
+HSPLapp/plainscan/**;->**(**)**
+Lapp/plainscan/**;

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Files handed to apps the user shares with. -->
+    <cache-path name="share" path="share/" />
+    <!-- Where the camera app writes a photo when the user takes one instead of scanning. -->
+    <cache-path name="capture" path="capture/" />
+</paths>

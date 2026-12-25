@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's scan button, viewfinder and all. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#331B0F57">
+    <item>
+        <shape>
+            <solid android:color="#3FE3FF" />
+            <corners android:radius="@android:dimen/system_app_widget_inner_radius" />
+        </shape>
+    </item>
+    <item
+        android:width="12dp"
+        android:height="12dp"
+        android:start="8dp"
+        android:top="8dp"
+        android:drawable="@drawable/widget_corner_ts"
+        android:gravity="top|start" />
+    <item
+        android:width="12dp"
+        android:height="12dp"
+        android:end="8dp"
+        android:top="8dp"
+        android:drawable="@drawable/widget_corner_te"
+        android:gravity="top|end" />
+    <item
+        android:width="12dp"
+        android:height="12dp"
+        android:start="8dp"
+        android:bottom="8dp"
+        android:drawable="@drawable/widget_corner_bs"
+        android:gravity="bottom|start" />
+    <item
+        android:width="12dp"
+        android:height="12dp"
+        android:end="8dp"
+        android:bottom="8dp"
+        android:drawable="@drawable/widget_corner_be"
+        android:gravity="bottom|end" />
+</ripple>

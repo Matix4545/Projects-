@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only makes sense in Mexico. Everything else comes from values-es. -->
+<resources>
+    <string name="errand_id_card">INE lista para entregar</string>
+    <string name="id_card_tool">INE o identificación</string>
+    <string name="id_card_tool_body">Frente y vuelta en una hoja, a tamaño real.</string>
+    <string name="size_portal">Portal SAT / IMSS</string>
+    <string name="size_portal_short">SAT / IMSS</string>
+    <string name="portal_source_body">Queda en menos de 2 MB, el límite de muchos portales, como los del SAT y el IMSS.</string>
+    <string name="kind_tax">SAT</string>
+    <string name="pro_card_free">Estados de cuenta a Excel, INE, firma, Word y más.</string>
+    <string name="pro_recognize_body">Solo escanea: un recibo abre el gasto; una tarjeta, el contacto; y tu INE queda a tamaño real.</string>
+    <string name="pro_id_card">INE y pasaporte</string>
+    <string name="pro_id_card_body">Frente y vuelta en una hoja, a tamaño real, con la marca «Solo para trámite».</string>
+    <string name="pro_text_body">Copia el texto, la CURP, el RFC o la CLABE, y busca dentro de tus documentos.</string>
+    <string name="pro_light_body">Menos de 2 MB para el SAT o el IMSS, o menos de 1 MB para el correo.</string>
+    <string name="pro_merge_body">Junta INE, comprobante y contrato en un solo PDF.</string>
+    <string name="home_question">¿Qué trámite traes hoy?</string>
+    <string name="crop_card_back">Recortar la vuelta</string>
+    <string name="crop_next_side">Seguir con la vuelta</string>
+    <string name="contact_job">Puesto</string>
+    <string name="tool_pen">Pluma</string>
+    <string name="pro_edit_body">Marcador, pluma, texto, tapar datos privados y limpiar manchas.</string>
+    <string name="balance_ok">Cuadra al centavo</string>
+    <string name="category_groceries">Súper</string>
+    <string name="category_transport">Gasolina y transporte</string>
+</resources>
