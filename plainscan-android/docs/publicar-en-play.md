@@ -29,10 +29,17 @@ Guía paso a paso para la primera publicación. Los textos de la ficha están en
 1. Entra a **play.google.com/console/signup** con la cuenta de Google que quieras usar para tus apps.
 2. Elige **«Para ti» (cuenta personal)**. La cuenta de organización pide número D-U-N-S.
 3. Paga la cuota única de **25 USD** con tarjeta.
-4. Verifica tu identidad (INE o pasaporte), tu correo y tu teléfono. Google puede pedirte también
-   que confirmes que tienes un celular Android con la app **Google Play Console**.
-5. El **correo de contacto del desarrollador** que pongas será público en la ficha. Usa uno que no
+4. Verifica tu identidad (INE o pasaporte), tu correo y tu teléfono. Los datos que escribas deben ser
+   iguales a los del documento. Google da pocos intentos: foto completa, con las cuatro esquinas,
+   nítida y sin reflejos.
+5. Confirma que tienes un celular Android: en el inicio de Play Console sale un código QR para
+   instalar la app **Google Play Console**. Sirve un celular con Android 10 o más, sin root, y se
+   entra con la misma cuenta de Google.
+6. El **correo de contacto del desarrollador** que pongas será público en la ficha. Usa uno que no
    te importe mostrar (puedes crear un Gmail solo para la app).
+7. **Tu nombre legal y tu país** también pueden salir, y **tu dirección completa si cobras** (y Pro es
+   un cobro). Antes de lanzar, revisa lo que verá la gente en **Cuenta de desarrollador → Detalles de
+   la cuenta → Perfil de desarrollador**.
 
 La verificación de identidad tarda de unas horas a unos días.
 
@@ -235,7 +242,7 @@ o sube uno más nuevo, elige países y lanza. La revisión tarda de horas a unos
 
 ## 9. Actualizaciones
 
-- Cada `.aab` nuevo debe tener un **código de versión mayor** (14, 15, …) y firmarse con la **misma
+- Cada `.aab` nuevo debe tener un **código de versión mayor** (17, 18, …; el 20 está apartado para la versión con anuncios) y firmarse con la **misma
   llave de subida**. Pídeme la versión y la armo.
 - Lo que digan las notas de la versión es lo que los usuarios ven en «Novedades».
 - La versión **con anuncios** (1.5.0, código 20) lleva otros textos y otras respuestas en Play Console:

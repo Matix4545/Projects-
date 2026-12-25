@@ -166,12 +166,13 @@ Descripción breve:
 Resuelve tu trámite: cédula o DNI, PDF para portales y banco a Excel. Escáner.
 ```
 
-Descripción completa: la misma de México con estos tres cambios.
+Descripción completa: la misma de México con estos cinco cambios.
 
 | En la de México | Aquí |
 | --- | --- |
 | El punto «TU INE LISTA PARA ENTREGAR» | `★ TU CÉDULA O DNI PARA ENTREGAR: los dos lados en una sola hoja, al tamaño real, como una fotocopia. Con la marca «Solo para trámite» y la fecha, para que quede claro para qué es la copia.` |
 | El punto «RECONOCE LO QUE ESCANEAS» | Cambia «tu INE o pasaporte» por `tu cédula, DNI o pasaporte`. |
+| El punto «DOCUMENTOS ENCRIPTADOS» | Cambia «tu INE, tu pasaporte» por `tu cédula, tu pasaporte`. |
 | El punto «COPIA TU CURP, RFC Y CLABE» | `★ COPIA TU RUT, NIT, RUC O CUIT con un toque. Solo muestra números que pasan la validación del dígito verificador.` |
 | «no está afiliada al INE, al SAT, al IMSS, a ningún banco…» | `no está afiliada a ningún registro civil, autoridad tributaria, banco ni dependencia de gobierno.` |
 
