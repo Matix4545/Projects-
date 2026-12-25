@@ -111,7 +111,7 @@ class ScanWidget : AppWidgetProvider() {
         views.setImageViewBitmap(R.id.widget_amount, words(context, amount, R.font.archivo_display, 25f, Tint.OnInk))
         views.setContentDescription(R.id.widget_told, "${face.title}: $amount")
       } else {
-        views.setImageViewBitmap(R.id.widget_title, words(context, face.title, R.font.archivo_display, 17f, Tint.OnInk, wrap = 160f))
+        views.setImageViewBitmap(R.id.widget_title, words(context, face.title, R.font.archivo_display, 17f, Tint.OnInk, size.wrap, size.lines))
         views.setContentDescription(R.id.widget_told, face.title)
       }
       views.setViewVisibility(R.id.widget_amount, if (amount != null) View.VISIBLE else View.GONE)
@@ -125,8 +125,11 @@ class ScanWidget : AppWidgetProvider() {
       return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    /** [text] drawn in one of the app's fonts, [size] sp tall, in lines no longer than [wrap] dp. */
-    private fun words(context: Context, text: String, @FontRes font: Int, size: Float, color: Color, wrap: Float? = null): Bitmap {
+    /**
+     * [text] drawn in one of the app's fonts, [size] sp tall or, if it takes that to fit, less: at
+     * most [lines] lines no longer than [wrap] dp.
+     */
+    private fun words(context: Context, text: String, @FontRes font: Int, size: Float, color: Color, wrap: Float? = null, lines: Int = 1): Bitmap {
       val metrics = context.resources.displayMetrics
       val paint =
         TextPaint(TextPaint.ANTI_ALIAS_FLAG or TextPaint.SUBPIXEL_TEXT_FLAG).apply {
@@ -136,11 +139,18 @@ class ScanWidget : AppWidgetProvider() {
           fontFeatureSettings = "tnum"
           this.color = color.toArgb()
         }
-      val oneLine = ceil(paint.measureText(text)).toInt().coerceAtLeast(1)
-      val most = if (wrap == null) oneLine else min(oneLine, (wrap * metrics.density).toInt())
-      val layout =
-        StaticLayout.Builder.obtain(text, 0, text.length, paint, most).setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build()
-      val width = (0 until layout.lineCount).maxOf { ceil(layout.getLineWidth(it)).toInt() }.coerceIn(1, most)
+      fun lay(): StaticLayout {
+        val oneLine = ceil(paint.measureText(text)).toInt().coerceAtLeast(1)
+        val most = if (wrap == null) oneLine else min(oneLine, (wrap * metrics.density).toInt())
+        return StaticLayout.Builder.obtain(text, 0, text.length, paint, most).setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build()
+      }
+      var layout = lay()
+      val smallest = paint.textSize * 0.6f
+      while (layout.lineCount > lines && paint.textSize > smallest) {
+        paint.textSize *= 0.95f
+        layout = lay()
+      }
+      val width = (0 until layout.lineCount).maxOf { ceil(layout.getLineWidth(it)).toInt() }.coerceIn(1, layout.width)
       return createBitmap(width, layout.height).also { bitmap ->
         bitmap.density = metrics.densityDpi
         Canvas(bitmap).withTranslation { layout.draw(this) }
@@ -149,11 +159,15 @@ class ScanWidget : AppWidgetProvider() {
   }
 }
 
-/** The shapes it takes, by the least room each needs in dp. */
-internal enum class WidgetSize(val width: Float, val height: Float, val layout: Int) {
+/**
+ * The shapes it takes, by the least room each needs in dp. A question goes in at most [lines] lines
+ * of [wrap] dp.
+ */
+internal enum class WidgetSize(val width: Float, val height: Float, val layout: Int, val wrap: Float = 0f, val lines: Int = 0) {
   BUTTON(110f, 40f, R.layout.widget_button),
-  ROW(230f, 56f, R.layout.widget_row),
-  TALL(140f, 130f, R.layout.widget_tall);
+  ROW(230f, 56f, R.layout.widget_row, wrap = 160f, lines = 2),
+  TALL(140f, 130f, R.layout.widget_tall, wrap = 108f, lines = 2),
+  LARGE(230f, 130f, R.layout.widget_tall, wrap = 174f, lines = 2);
 
   companion object {
     /** For a widget of [width] by [height] dp; both are 0 where the home screen doesn't say. */

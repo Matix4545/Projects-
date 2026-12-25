@@ -134,7 +134,23 @@ class ScanWidgetTest {
     assertEquals(WidgetSize.BUTTON, WidgetSize.of(80, 40))
     assertEquals(WidgetSize.ROW, WidgetSize.of(320, 90))
     assertEquals(WidgetSize.TALL, WidgetSize.of(160, 190))
+    // One row of a home screen with tall cells.
+    assertEquals(WidgetSize.LARGE, WidgetSize.of(297, 130))
     assertEquals(WidgetSize.ROW, WidgetSize.of(0, 0))
+  }
+
+  @Test
+  fun theQuestionLeavesRoomAroundIt() {
+    val density = app.resources.displayMetrics.density
+    for (language in listOf(AppLanguage.SPANISH, AppLanguage.ENGLISH, AppLanguage.PORTUGUESE)) {
+      container.settings.update { it.copy(language = language) }
+      val ask = WidgetFace(container.localized(app).getString(R.string.home_question), null, "Scan")
+      for ((size, width, height) in listOf(Triple(WidgetSize.LARGE, 297, 130), Triple(WidgetSize.TALL, 140, 130), Triple(WidgetSize.ROW, 320, 70))) {
+        val picture = shown(ask, size, width, height).findViewById<ImageView>(R.id.widget_title)
+        val around = (picture.parent as View).height - picture.height
+        assertTrue("$language $size: $around", around >= 12 * density)
+      }
+    }
   }
 
   @Test
@@ -179,6 +195,7 @@ class ScanWidgetTest {
     shoot("fila-larga", shown(face.copy(amount = "\$1,234,567.89"), WidgetSize.ROW, 250, 74))
     shoot("alto", shown(face, WidgetSize.TALL, 165, 180))
     shoot("alto-pregunta", shown(ask, WidgetSize.TALL, 165, 180))
+    shoot("grande", shown(face, WidgetSize.LARGE, 297, 130))
     shoot("boton", shown(face, WidgetSize.BUTTON, 150, 74))
     shoot("boton-chico", shown(face, WidgetSize.BUTTON, 110, 48))
     for ((language, month) in listOf(AppLanguage.ENGLISH to "December", AppLanguage.SPANISH to "diciembre", AppLanguage.PORTUGUESE to "dezembro")) {
@@ -186,6 +203,10 @@ class ScanWidgetTest {
       val texts = container.localized(app)
       val sample = if (language == AppLanguage.PORTUGUESE) "R\$ 2.235,80" else "\$2,235.80"
       shoot("preview-$language", shown(WidgetFace(texts.getString(R.string.widget_spent, month), sample, texts.getString(R.string.scan)), WidgetSize.ROW))
+      val asks = WidgetFace(texts.getString(R.string.home_question), null, texts.getString(R.string.scan))
+      shoot("pregunta-fila-$language", shown(asks, WidgetSize.ROW))
+      shoot("pregunta-alto-$language", shown(asks, WidgetSize.TALL, 140, 130))
+      shoot("pregunta-grande-$language", shown(asks, WidgetSize.LARGE, 297, 130))
     }
   }
 
