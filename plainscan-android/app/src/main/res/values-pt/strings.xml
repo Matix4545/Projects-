@@ -391,6 +391,11 @@
     <string name="keep_editing">Continuar editando</string>
 
     <!-- Bloqueio -->
+    <string name="widget_name">Escanear e gastos</string>
+    <string name="widget_description">Um botão para escanear e, com o Pro, o que você já gastou no mês.</string>
+    <string name="widget_spent">Gasto em %1$s</string>
+    <string name="widget_offer">Colocar na tela inicial</string>
+    <string name="widget_offer_body">Um botão para escanear e, com o Pro, o que você já gastou no mês.</string>
     <string name="settings_security">Segurança</string>
     <string name="setting_lock">Bloqueio do app</string>
     <string name="setting_lock_body">Com sua digital, rosto ou PIN.</string>

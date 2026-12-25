@@ -114,6 +114,7 @@ import app.plainscan.ui.text.TextScreen
 import app.plainscan.ui.tools.Tool
 import app.plainscan.ui.tools.ToolSection
 import app.plainscan.ui.tools.ToolsScreen
+import app.plainscan.widget.ScanWidget
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -121,8 +122,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** A request from a home-screen shortcut to start scanning straight away. */
-data class LaunchRequest(val shareAfter: Boolean, val stamp: Long = System.nanoTime())
+/** What the app was opened for, from one of its shortcuts or from its widget. */
+enum class LaunchFor {
+  SCAN,
+  SCAN_AND_SHARE,
+  EXPENSES,
+}
+
+data class LaunchRequest(val purpose: LaunchFor, val stamp: Long = System.nanoTime())
 
 @Composable
 fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Unit) {
@@ -243,7 +250,11 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   LaunchedEffect(launchRequest) {
     val request = launchRequest ?: return@LaunchedEffect
     backStack.home()
-    scan(if (request.shareAfter || settings.shareAfterScan) ScanPurpose.SHARE else ScanPurpose.DOCUMENT)
+    when (request.purpose) {
+      LaunchFor.SCAN -> scan(if (settings.shareAfterScan) ScanPurpose.SHARE else ScanPurpose.DOCUMENT)
+      LaunchFor.SCAN_AND_SHARE -> scan(ScanPurpose.SHARE)
+      LaunchFor.EXPENSES -> withPro(ProFeature.EXPENSES) { backStack.add(ExpensesKey) }
+    }
     onLaunchHandled()
   }
 
@@ -677,6 +688,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             },
             onGalleryChange = { on -> withPro(ProFeature.IMPORT) { container.settings.update { it.copy(galleryImport = on) } } },
             onPro = { backStack.add(ProKey()) },
+            onWidget = if (remember { ScanWidget.canBeOffered(context) }) ({ ScanWidget.offer(context) }) else null,
             onAdChoices = if (adChoices && !pro) ({ activity?.let(ads::openPrivacyChoices) }) else null,
             copy =
               CopyStatus(

@@ -16,6 +16,7 @@ import app.plainscan.data.Importer
 import app.plainscan.data.Paper
 import app.plainscan.data.ScanDocument
 import app.plainscan.data.SignatureStore
+import app.plainscan.expense.Expense
 import app.plainscan.expense.ExpenseStore
 import app.plainscan.ocr.MlKitPageReader
 import app.plainscan.ocr.PageWords
@@ -28,6 +29,7 @@ import app.plainscan.pro.ProStore
 import app.plainscan.pro.UnlockedProStore
 import app.plainscan.scan.PlayModules
 import app.plainscan.ui.common.PageImages
+import app.plainscan.widget.ScanWidget
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.api.OptionalModuleApi
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
@@ -37,6 +39,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -49,6 +54,7 @@ open class PlainScanApp : Application() {
     super.onCreate()
     container = AppContainer(this, ::createProStore, adSource())
     container.prefetchModels()
+    container.keepWidget()
   }
 
   /** Who has EscaneaYA Pro: Google Play knows. */
@@ -156,6 +162,17 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
     if (!force && !settings.current.recognizeText) return
     appScope.launch { runCatching { text.readMissing(id) } }
   }
+
+  /** Has the widget on the home screen say what the app does, whenever that changes. */
+  fun keepWidget() {
+    appScope.launch {
+      combine(expenses.expenses.filterNotNull(), settings.state, pro.state) { spent, settings, pro -> WidgetNews(spent, settings.lock, settings.language, pro.active) }
+        .distinctUntilChanged()
+        .collect { runCatching { ScanWidget.refresh(appContext, it.expenses) } }
+    }
+  }
+
+  private data class WidgetNews(val expenses: List<Expense>, val lock: Boolean, val language: AppLanguage?, val pro: Boolean)
 
   /**
    * Asks Play services to fetch the scanner (and the text model) now if this phone doesn't

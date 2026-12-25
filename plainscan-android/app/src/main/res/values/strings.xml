@@ -396,6 +396,11 @@
     <string name="keep_editing">Keep editing</string>
 
     <!-- Lock -->
+    <string name="widget_name">Scan and expenses</string>
+    <string name="widget_description">A button to scan and, with Pro, what you’ve spent this month.</string>
+    <string name="widget_spent">Spent in %1$s</string>
+    <string name="widget_offer">Put it on your home screen</string>
+    <string name="widget_offer_body">A button to scan and, with Pro, what you’ve spent this month.</string>
     <string name="settings_security">Security</string>
     <string name="setting_lock">App lock</string>
     <string name="setting_lock_body">With your fingerprint, face or PIN.</string>

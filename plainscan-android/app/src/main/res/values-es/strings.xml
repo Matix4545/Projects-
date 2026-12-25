@@ -391,6 +391,11 @@
     <string name="keep_editing">Seguir editando</string>
 
     <!-- Candado -->
+    <string name="widget_name">Escanear y gastos</string>
+    <string name="widget_description">Un botón para escanear y, con Pro, lo que llevas gastado en el mes.</string>
+    <string name="widget_spent">Gastado en %1$s</string>
+    <string name="widget_offer">Ponla en tu pantalla de inicio</string>
+    <string name="widget_offer_body">Un botón para escanear y, con Pro, lo que llevas gastado en el mes.</string>
     <string name="settings_security">Seguridad</string>
     <string name="setting_lock">Candado</string>
     <string name="setting_lock_body">Con tu huella, rostro o PIN.</string>

@@ -78,6 +78,8 @@ fun SettingsScreen(
   onRestoreCopy: () -> Unit = {},
   /** How many days Pro can be tried for free, or 0. */
   trialDays: Int = 0,
+  /** Puts the widget on the home screen; null on phones that can't be asked to. */
+  onWidget: (() -> Unit)? = null,
 ) {
   Scaffold(
     modifier = modifier,
@@ -133,6 +135,9 @@ fun SettingsScreen(
         )
         SwitchRow(R.string.setting_scan_on_start, R.string.setting_scan_on_start_body, settings.scanOnStart) { v ->
           onChange { it.copy(scanOnStart = v) }
+        }
+        if (onWidget != null) {
+          ActionRow(R.drawable.ic_scan, stringResource(R.string.widget_offer), stringResource(R.string.widget_offer_body), enabled = true, onClick = onWidget)
         }
       }
 

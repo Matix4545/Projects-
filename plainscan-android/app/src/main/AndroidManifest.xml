@@ -33,6 +33,19 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- On the phone's home screen: a button to scan, and what was spent this month. -->
+        <receiver
+            android:name=".widget.ScanWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/scan_widget" />
+        </receiver>
+
         <!-- Ask Play services to fetch the on-device text recognition model at install time. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"

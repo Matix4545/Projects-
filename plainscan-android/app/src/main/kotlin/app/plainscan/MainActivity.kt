@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
       handleShortcut(intent)
       // For those who asked for it in Settings: the app opens with the scanner, not the home page.
       if (launchRequest.value == null && intent?.action == Intent.ACTION_MAIN && container.settings.current.scanOnStart) {
-        launchRequest.value = LaunchRequest(shareAfter = false)
+        launchRequest.value = LaunchRequest(LaunchFor.SCAN)
       }
     }
     lifecycleScope.launch {
@@ -147,8 +147,9 @@ class MainActivity : ComponentActivity() {
   private fun handleShortcut(intent: Intent?) {
     launchRequest.value =
       when (intent?.action) {
-        ACTION_SCAN -> LaunchRequest(shareAfter = false)
-        ACTION_SCAN_AND_SHARE -> LaunchRequest(shareAfter = true)
+        ACTION_SCAN -> LaunchRequest(LaunchFor.SCAN)
+        ACTION_SCAN_AND_SHARE -> LaunchRequest(LaunchFor.SCAN_AND_SHARE)
+        ACTION_EXPENSES -> LaunchRequest(LaunchFor.EXPENSES)
         else -> return
       }
   }
@@ -156,5 +157,6 @@ class MainActivity : ComponentActivity() {
   companion object {
     const val ACTION_SCAN = "app.plainscan.action.SCAN"
     const val ACTION_SCAN_AND_SHARE = "app.plainscan.action.SCAN_AND_SHARE"
+    const val ACTION_EXPENSES = "app.plainscan.action.EXPENSES"
   }
 }

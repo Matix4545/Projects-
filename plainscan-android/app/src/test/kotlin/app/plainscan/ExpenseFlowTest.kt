@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.plainscan.expense.Expense
 import app.plainscan.expense.ExpenseCategory
 import app.plainscan.expense.SAMPLE_RECEIPT
@@ -55,6 +56,19 @@ class ExpenseFlowTest {
     flow.waitForText("Aún no hay escaneos")
     rule.onNodeWithTag("expense_control").performClick()
     flow.waitForText("Mis gastos")
+  }
+
+  @Test
+  fun theWidgetOpensThemFromAnywhere() {
+    flow.waitForDescription("Ajustes")
+    rule.onNodeWithContentDescription("Ajustes").performClick()
+    flow.waitForText("Idioma")
+    val fromWidget = Intent(rule.activity, MainActivity::class.java).setAction(MainActivity.ACTION_EXPENSES)
+    rule.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(rule.activity, fromWidget) }
+    flow.waitForText("Mis gastos")
+    // Back to the home page, not to where the app happened to be.
+    rule.onNodeWithContentDescription("Atrás").performClick()
+    flow.waitForText("Aún no hay escaneos")
   }
 
   @Test
