@@ -94,8 +94,9 @@ import app.plainscan.ui.common.BarIcon
 import app.plainscan.ui.common.BottomPanel
 import app.plainscan.ui.common.ConfirmDeleteDialog
 import app.plainscan.ui.common.InkSurface
+import app.plainscan.ui.common.MainButton
+import app.plainscan.ui.common.NothingHere
 import app.plainscan.ui.common.PageImage
-import app.plainscan.ui.common.PaperArt
 import app.plainscan.ui.common.Pill
 import app.plainscan.ui.common.ProTag
 import app.plainscan.ui.common.ProtectedPicture
@@ -217,7 +218,7 @@ fun LibraryScreen(
             }
           }
           if (visible.isEmpty()) {
-            item(key = "none", span = full) { NoResults(query, pro = pro, onPro = onPro) }
+            item(key = "none", span = full) { NoResults(query, pro = pro, onScan = onScan, onPro = onPro) }
           } else {
             fun cards(documents: List<ScanDocument>) =
               items(documents, key = { it.id }, contentType = { "document" }) { doc ->
@@ -566,42 +567,28 @@ private fun ScanDock(working: String?, onScan: () -> Unit) {
 }
 
 @Composable
-private fun NoResults(query: String, pro: Boolean, onPro: () -> Unit) {
-  Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(stringResource(R.string.no_results, query), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-    if (!pro) {
-      Text(
-        stringResource(R.string.search_inside_pro),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = 8.dp),
-      )
-      TextButton(onClick = onPro) { Text(stringResource(R.string.see_pro)) }
-    }
+private fun NoResults(query: String, pro: Boolean, onScan: () -> Unit, onPro: () -> Unit) {
+  // Without a drawing: the keyboard is up, and the way on has to be above it.
+  NothingHere(
+    stringResource(R.string.no_results, query.trim()),
+    stringResource(if (pro) R.string.no_results_body else R.string.search_inside_pro),
+    Modifier.padding(vertical = 22.dp),
+    art = null,
+  ) {
+    MainButton(stringResource(R.string.no_results_scan), onScan, Modifier.fillMaxWidth().padding(top = 20.dp).testTag("scan_missing"), icon = R.drawable.ic_scan)
+    if (!pro) TextButton(onClick = onPro, modifier = Modifier.padding(top = 4.dp)) { Text(stringResource(R.string.see_pro)) }
   }
 }
 
 @Composable
 private fun EmptyLibrary(onRestoreCopy: (() -> Unit)?) {
-  Column(modifier = Modifier.fillMaxWidth().padding(top = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    PaperArt()
-    Spacer(Modifier.height(22.dp))
-    SectionTitle(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall)
-    Spacer(Modifier.height(8.dp))
-    Text(
-      stringResource(R.string.empty_body),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(horizontal = 20.dp),
-    )
+  NothingHere(stringResource(R.string.empty_title), stringResource(R.string.empty_body), Modifier.padding(top = 26.dp)) {
     Text(
       stringResource(R.string.tagline),
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
-      modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+      modifier = Modifier.padding(vertical = 12.dp),
     )
     if (onRestoreCopy != null) TextButton(onClick = onRestoreCopy) { Text(stringResource(R.string.copy_offer)) }
   }

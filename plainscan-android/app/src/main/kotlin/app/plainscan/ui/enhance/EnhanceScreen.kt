@@ -134,7 +134,7 @@ fun EnhanceScreen(
             modifier = Modifier.fillMaxSize().padding(14.dp),
           )
         } else if (!state.readable) {
-          Text(stringResource(R.string.error_generic), textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp))
+          Text(stringResource(R.string.error_page), textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp))
         }
         Surface(
           color = Tint.Ink,

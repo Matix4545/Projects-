@@ -53,12 +53,14 @@ import app.plainscan.statement.Day
 import app.plainscan.statement.Movement
 import app.plainscan.statement.Statement
 import app.plainscan.ui.common.BottomPanel
+import app.plainscan.ui.common.CouldNotRead
 import app.plainscan.ui.common.InkSurface
 import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.PaperArt
 import app.plainscan.ui.common.Pill
 import app.plainscan.ui.common.ScanLine
+import app.plainscan.ui.common.SecondButton
 import app.plainscan.ui.common.SideButton
 import app.plainscan.ui.common.countingUp
 import app.plainscan.ui.common.formatDay
@@ -87,6 +89,8 @@ fun StatementScreen(
   snackbarHostState: SnackbarHostState,
   onBack: () -> Unit,
   onRetry: () -> Unit,
+  onPick: () -> Unit,
+  onScan: () -> Unit,
   onOpenPage: (Int) -> Unit,
   onSend: () -> Unit,
   onShare: () -> Unit,
@@ -127,8 +131,15 @@ fun StatementScreen(
   ) { padding ->
     when {
       state is StatementState.Reading -> Reading(state, Modifier.padding(padding))
-      state is StatementState.Failed -> Problem(stringResource(state.message), onRetry, Modifier.padding(padding))
-      statement == null -> Problem(stringResource(R.string.statement_none), onRetry, Modifier.padding(padding))
+      state is StatementState.Failed ->
+        CouldNotRead(stringResource(state.message), Modifier.padding(padding)) { MainButton(stringResource(R.string.try_again), onRetry, Modifier.fillMaxWidth()) }
+      // Reading the same pages again would find the same: what helps is another picture, or the file.
+      statement == null ->
+        CouldNotRead(stringResource(R.string.statement_none), stringResource(R.string.statement_none_body), Modifier.padding(padding)) {
+          MainButton(stringResource(R.string.statement_pick), onPick, Modifier.fillMaxWidth(), icon = R.drawable.ic_import)
+          Spacer(Modifier.height(10.dp))
+          SecondButton(stringResource(R.string.statement_scan), onScan, Modifier.fillMaxWidth(), icon = R.drawable.ic_scan)
+        }
       else ->
           CompositionLocalProvider(LocalStatementLanguage provides statement.language) {
             Movements(statement, busy, padding, onOpenPage)
@@ -157,15 +168,6 @@ private fun Reading(state: StatementState.Reading, modifier: Modifier) {
     if (state.pages > 0) {
       LinearProgressIndicator(progress = { (state.page - 1).coerceAtLeast(0) / state.pages.toFloat() }, modifier = Modifier.fillMaxWidth())
     }
-  }
-}
-
-@Composable
-private fun Problem(message: String, onRetry: () -> Unit, modifier: Modifier) {
-  Column(modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-    Icon(painterResource(R.drawable.ic_alert), contentDescription = null, tint = MaterialTheme.accents.warn, modifier = Modifier.size(52.dp))
-    Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 18.dp))
-    MainButton(stringResource(R.string.try_again), onRetry)
   }
 }
 
@@ -408,6 +410,8 @@ private fun PreviewStatement(state: StatementState, dark: Boolean = false) {
       snackbarHostState = remember { SnackbarHostState() },
       onBack = {},
       onRetry = {},
+      onPick = {},
+      onScan = {},
       onOpenPage = {},
       onSend = {},
       onShare = {},

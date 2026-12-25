@@ -83,7 +83,7 @@ class ContactFlowTest {
 
     // Back from Contacts, once it is saved.
     rule.runOnUiThread { shadow.receiveResult(insert, Activity.RESULT_OK, Intent()) }
-    flow.waitForText("Contacto guardado")
+    flow.waitForText("Ana Lucía López ya está en tus contactos")
   }
 
   @Test

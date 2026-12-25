@@ -62,7 +62,7 @@ fun ExpensesRoute(
             }
           }
           .onSuccess { Sharing.shareFile(context, it, Sharing.XLSX, title) }
-          .onFailure { snackbar.showSnackbar(resources.getString(R.string.error_generic)) }
+          .onFailure { snackbar.showSnackbar(resources.getString(R.string.error_file)) }
         writing = false
       }
     },
@@ -104,7 +104,7 @@ fun ExpenseRoute(
     onSave = {
       scope.launch {
         val expense = vm.save()
-        if (expense != null) onSaved(expense) else snackbar.showSnackbar(resources.getString(R.string.error_generic))
+        if (expense != null) onSaved(expense) else snackbar.showSnackbar(resources.getString(R.string.error_change))
       }
     },
     onDelete = {

@@ -10,7 +10,9 @@
     <string name="settings">Configurações</string>
     <string name="empty_title">Nenhum documento ainda</string>
     <string name="empty_body">Escaneie um recibo, um cartão ou qualquer folha: o app reconhece o que é.</string>
-    <string name="no_results">Nada encontrado para “%1$s”</string>
+    <string name="no_results">Não encontrei “%1$s”</string>
+    <string name="no_results_body">Se estiver com você, escaneie agora e da próxima vez ele estará aqui.</string>
+    <string name="no_results_scan">Escanear agora</string>
     <string name="saving_scan">Salvando…</string>
     <string name="recognizing">Vendo o que é…</string>
     <string name="found_receipt">Reconheci um recibo</string>
@@ -18,6 +20,16 @@
     <string name="found_statement">Reconheci um extrato bancário</string>
     <string name="found_id">Reconheci um documento de identidade e deixei em tamanho real</string>
     <string name="found_passport">Reconheci um passaporte e deixei em tamanho real</string>
+    <string name="seen_receipt">Recibo</string>
+    <string name="seen_receipt_from">Recibo de %1$s</string>
+    <string name="seen_receipt_body">Vai para os seus gastos</string>
+    <string name="seen_card">Cartão de visita</string>
+    <string name="seen_card_body">Vai para os seus contatos</string>
+    <string name="seen_statement">Extrato bancário</string>
+    <string name="seen_statement_body">Vai para uma tabela, pronta para o Excel</string>
+    <string name="seen_id">Documento de identidade</string>
+    <string name="seen_id_body">Em tamanho real, em uma folha</string>
+    <string name="seen_passport">Passaporte</string>
     <string name="found_only_document">Só o documento</string>
     <string name="doc_summary">%1$s · %2$s · %3$s</string>
     <plurals name="pages">
@@ -43,7 +55,6 @@
     <string name="page_of">Página %1$d de %2$d</string>
     <string name="delete_doc_title">Excluir este documento?</string>
     <string name="delete_doc_body">“%1$s” será apagado deste celular.</string>
-    <string name="saved_to_device">Salvo</string>
 
     <string name="rotate">Girar</string>
     <string name="move_earlier">Antes</string>
@@ -83,10 +94,12 @@
     <string name="ad_choices">Opções de privacidade dos anúncios</string>
     <string name="about_privacy">O EscaneaYA não pede conta nem tem anúncios, e seus PDFs saem sem marca d’água. Ele nem tem permissão para usar a internet: seus documentos só saem do celular quando você os compartilha ou salva uma cópia.</string>
 
-    <string name="error_save">Não foi possível salvar o documento.</string>
-    <string name="error_generic">Algo deu errado.</string>
-    <string name="error_text_model">Preparando o reconhecimento de texto no seu celular. Tente de novo em um minuto.</string>
-    <string name="error_text">Não foi possível ler o texto.</string>
+    <string name="error_save">Não consegui salvar. Veja se há espaço no celular e escaneie de novo.</string>
+    <string name="error_change">Não consegui salvar a mudança. Seu documento continua como estava; tente de novo.</string>
+    <string name="error_file">Não consegui criar o arquivo. Veja se há espaço no celular e tente de novo.</string>
+    <string name="error_page">Não consegui abrir esta página. Volte e tente de novo; o documento continua salvo.</string>
+    <string name="error_text_model">Seu celular está se preparando para ler texto. Tente de novo em um minuto.</string>
+    <string name="error_text">Não consegui ler o texto. Escaneie de novo com mais luz e sem sombras.</string>
 
     <string name="shortcut_scan_short">Escanear</string>
     <string name="shortcut_scan_long">Escanear um documento</string>
@@ -167,7 +180,7 @@
     <string name="signature_larger">Aumentar a assinatura</string>
     <string name="delete_signature">Excluir esta assinatura</string>
     <string name="signature_n">Assinatura %1$d</string>
-    <string name="signed">Assinatura adicionada</string>
+    <string name="signed">Pronto, está assinado</string>
 
     <!-- Mais configurações -->
     <string name="setting_scan_on_start">Abrir o scanner ao iniciar</string>
@@ -272,6 +285,9 @@
     <string name="phone_mobile">Celular</string>
     <string name="phone_work">Trabalho</string>
     <string name="contact_save">Salvar nos Contatos</string>
+    <string name="saved_pdf">PDF salvo onde você escolheu</string>
+    <string name="saved_excel">Excel salvo onde você escolheu</string>
+    <string name="contact_saved_name">%1$s já está nos seus contatos</string>
     <string name="contact_saved">Contato salvo</string>
     <string name="contact_no_app">Nenhum app de Contatos foi encontrado neste celular. Você ainda pode compartilhar o contato.</string>
     <string name="contact_share">Compartilhar contato</string>
@@ -304,12 +320,13 @@
     <string name="statement_title">Extrato para Excel</string>
     <string name="statement_source">Seu extrato bancário</string>
     <string name="statement_source_body">O PDF que o banco envia é lido melhor que uma foto. Se você só tem em papel, escaneie todas as folhas.</string>
+    <string name="statement_none_body">Use o PDF do banco se tiver, ou escaneie as folhas esticadas e com boa luz.</string>
     <string name="statement_pick">Escolher PDF ou fotos</string>
     <string name="statement_scan">Escanear as folhas</string>
     <string name="statement_preparing">Preparando…</string>
     <string name="statement_reading">Lendo página %1$d de %2$d</string>
     <string name="statement_reading_body">A leitura é feita aqui, no seu celular. Nada vai para a internet.</string>
-    <string name="statement_none">Não encontrei lançamentos nestas páginas. Verifique se a tabela aparece inteira, com data, descrição e valores, ou tente com o PDF do banco.</string>
+    <string name="statement_none">Não encontrei lançamentos nestas páginas</string>
     <string name="statement_unknown_bank">Lançamentos</string>
     <string name="period">De %1$s a %2$s</string>
     <string name="period_until">Até %1$s</string>
@@ -515,7 +532,7 @@
     <string name="expense_day">Data</string>
     <string name="expense_category">Em quê</string>
     <string name="expense_save">Salvar gasto</string>
-    <string name="expense_saved">Gasto salvo</string>
+    <string name="expense_saved">Salvo. Já são %1$s em %2$s</string>
     <string name="expense_see_all">Ver gastos</string>
     <string name="expense_again">Este você já tem: mesmo lugar, data e total.</string>
     <string name="expense_delete_title">Excluir este gasto?</string>
@@ -526,6 +543,12 @@
     <string name="expense_no_store">Sem nome</string>
     <string name="expenses_none">Nenhum gasto em %1$s</string>
     <string name="expenses_none_body">Escaneie um recibo e o app anota onde e quanto.</string>
+    <string name="pace_less_so_far">%1$s a menos do que em %2$s até este dia</string>
+    <string name="pace_more_so_far">%1$s a mais do que em %2$s até este dia</string>
+    <string name="pace_same_so_far">Igual a %1$s até este dia</string>
+    <string name="pace_less">Você gastou %1$s a menos do que em %2$s</string>
+    <string name="pace_more">Você gastou %1$s a mais do que em %2$s</string>
+    <string name="pace_same">Você gastou o mesmo que em %1$s</string>
     <string name="expenses_before">%1$s em %2$s</string>
     <string name="expenses_excel">Enviar Excel</string>
     <string name="expenses_list">Gastos</string>

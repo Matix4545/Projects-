@@ -1,10 +1,10 @@
 package app.plainscan
 
-import android.net.Uri
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Resources
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -60,6 +62,7 @@ import app.plainscan.data.ScanDocument
 import app.plainscan.data.safeFileName
 import app.plainscan.expense.Month
 import app.plainscan.expense.today
+import app.plainscan.expense.total
 import app.plainscan.ocr.Found
 import app.plainscan.pro.PlayProStore
 import app.plainscan.pro.ProFeature
@@ -77,6 +80,8 @@ import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.SecondButton
 import app.plainscan.ui.common.formatSize
+import app.plainscan.ui.common.localMoney
+import app.plainscan.ui.common.monthName
 import app.plainscan.ui.contact.ContactScreen
 import app.plainscan.ui.contact.ContactState
 import app.plainscan.ui.contact.ContactViewModel
@@ -94,6 +99,7 @@ import app.plainscan.ui.expense.ExpenseRoute
 import app.plainscan.ui.expense.ExpensesRoute
 import app.plainscan.ui.library.Errand
 import app.plainscan.ui.library.LibraryScreen
+import app.plainscan.ui.look.LookScreen
 import app.plainscan.ui.merge.MergeScreen
 import app.plainscan.ui.pages.PageViewerScreen
 import app.plainscan.ui.pro.ProScreen
@@ -129,7 +135,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   val main: MainViewModel = viewModel { MainViewModel(container) }
   val settings by container.settings.state.collectAsStateWithLifecycle()
   val saving by main.saving.collectAsStateWithLifecycle()
-  val recognizing by main.recognizing.collectAsStateWithLifecycle()
+  val look by main.look.collectAsStateWithLifecycle()
   val proState by container.pro.state.collectAsStateWithLifecycle()
   val pro = proState.active
   val activity = LocalActivity.current
@@ -248,6 +254,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   fun explain(found: Found, id: String) {
     val here = backStack.last()
     scope.launch {
+      main.look.first { it == null }
       val message = launch {
         val laidOut = found == Found.ID_CARD || found == Found.PASSPORT
         val answer =
@@ -325,9 +332,11 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
     }
   }
 
+  // Kept running under the scan being watched, so that what comes of it is there when it is over.
   NavDisplay(
     backStack = backStack,
     onBack = back,
+    modifier = if (look != null) Modifier.clearAndSetSemantics {} else Modifier,
     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
     entryProvider =
       entryProvider {
@@ -344,7 +353,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             ad = ad.takeIf { !pro },
             query = query,
             onQueryChange = { query = it },
-            saving = saving && !recognizing,
+            saving = saving,
             pro = pro,
             snackbarHostState = snackbar,
             onScan = { scan(if (settings.shareAfterScan) ScanPurpose.SHARE else ScanPurpose.DOCUMENT) },
@@ -365,18 +374,18 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
               scope.launch {
                 runCatching { container.store.exportPdf(doc, container.settings.current.paperSize, container.exportSize) }
                   .onSuccess { Sharing.sharePdf(context, it.file, doc.title) }
-                  .onFailure { snackbar.showSnackbar(resources.getString(R.string.error_generic)) }
+                  .onFailure { snackbar.showSnackbar(resources.getString(R.string.error_file)) }
               }
             },
             onRename = { doc, name ->
               scope.launch {
                 withContext(container.appScope.coroutineContext) { runCatching { container.store.rename(doc.id, name) } }
-                  .onFailure { snackbar.showSnackbar(resources.getString(R.string.error_generic)) }
+                  .onFailure { snackbar.showSnackbar(resources.getString(R.string.error_change)) }
               }
             },
             onDelete = { doc -> container.appScope.launch { container.store.delete(doc.id) } },
             onSettings = { backStack.add(SettingsKey) },
-            working = if (recognizing) stringResource(R.string.recognizing) else copying?.let { copyProgress(it) },
+            working = copying?.let { copyProgress(it) },
             withoutCopy =
               if (copying != null) 0 else Backup.remindOf(documents.orEmpty(), settings.lastCopyAt, settings.copyDismissedAt, System.currentTimeMillis()),
             onSaveCopy = ::explainCopy,
@@ -459,7 +468,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                     backStack.remove(key)
                     snackbar.showSnackbar(resources.getString(R.string.enhanced))
                   } else {
-                    snackbar.showSnackbar(resources.getString(R.string.error_generic))
+                    snackbar.showSnackbar(resources.getString(R.string.error_change))
                   }
                 }
               },
@@ -485,7 +494,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                     backStack.remove(key)
                     snackbar.showSnackbar(resources.getString(R.string.enhanced))
                   } else {
-                    snackbar.showSnackbar(resources.getString(R.string.error_generic))
+                    snackbar.showSnackbar(resources.getString(R.string.error_change))
                   }
                 }
               },
@@ -509,7 +518,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                     backStack.remove(key)
                     snackbar.showSnackbar(resources.getString(R.string.enhanced))
                   } else {
-                    snackbar.showSnackbar(resources.getString(R.string.error_generic))
+                    snackbar.showSnackbar(resources.getString(R.string.error_change))
                   }
                 }
               },
@@ -524,7 +533,15 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
         }
         entry<StatementKey> { key ->
           Guarded(key) {
-            StatementRoute(key.id, snackbar, onBack = back, onClose = { backStack.remove(key) }, onOpenPage = { backStack.add(PagesKey(key.id, it)) })
+            StatementRoute(
+              key.id,
+              snackbar,
+              onBack = back,
+              onClose = { backStack.remove(key) },
+              onOpenPage = { backStack.add(PagesKey(key.id, it)) },
+              onPick = { import(ScanPurpose.STATEMENT) },
+              onScan = { scan(ScanPurpose.STATEMENT) },
+            )
           }
         }
         entry<ContactKey> { key ->
@@ -558,9 +575,10 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
                 backStack.remove(key)
                 scope.launch {
                   val elsewhere = ExpensesKey !in backStack
+                  val spent = container.expenses.all().filter { it.month == expense.month }.total()
                   val answer =
                     snackbar.showSnackbar(
-                      resources.getString(R.string.expense_saved),
+                      resources.getString(R.string.expense_saved, localMoney(spent), monthName(expense.month)),
                       actionLabel = if (elsewhere) resources.getString(R.string.expense_see_all) else null,
                       duration = SnackbarDuration.Short,
                     )
@@ -677,6 +695,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
         }
       },
   )
+  look?.let { key(it.id) { LookScreen(it, onOver = main::lookAway) } }
   choosing?.let { next ->
     SourceSheet(
       purpose = next,
@@ -880,7 +899,7 @@ private fun DocumentRoute(
           scope.launch {
             if (vm.writePdf(uri, context.contentResolver)) {
               onSent()
-              snackbar.showSnackbar(resources.getString(R.string.saved_to_device))
+              snackbar.showSnackbar(resources.getString(R.string.saved_pdf))
             }
           }
         }
@@ -964,7 +983,15 @@ private fun DocumentRoute(
 }
 
 @Composable
-private fun StatementRoute(id: String, snackbar: SnackbarHostState, onBack: () -> Unit, onClose: () -> Unit, onOpenPage: (Int) -> Unit) {
+private fun StatementRoute(
+  id: String,
+  snackbar: SnackbarHostState,
+  onBack: () -> Unit,
+  onClose: () -> Unit,
+  onOpenPage: (Int) -> Unit,
+  onPick: () -> Unit,
+  onScan: () -> Unit,
+) {
   val context = LocalContext.current
   val resources = LocalResources.current
   val container = context.container
@@ -979,7 +1006,7 @@ private fun StatementRoute(id: String, snackbar: SnackbarHostState, onBack: () -
         busy = true
         val file = vm.export()
         busy = false
-        if (file != null) send(file) else snackbar.showSnackbar(resources.getString(R.string.error_generic))
+        if (file != null) send(file) else snackbar.showSnackbar(resources.getString(R.string.error_file))
       }
     }
     val saveToDevice =
@@ -987,7 +1014,7 @@ private fun StatementRoute(id: String, snackbar: SnackbarHostState, onBack: () -
         if (uri != null) {
           scope.launch {
             val saved = vm.save(uri, context.contentResolver)
-            snackbar.showSnackbar(resources.getString(if (saved) R.string.saved_to_device else R.string.error_generic))
+            snackbar.showSnackbar(resources.getString(if (saved) R.string.saved_excel else R.string.error_file))
           }
         }
       }
@@ -999,6 +1026,8 @@ private fun StatementRoute(id: String, snackbar: SnackbarHostState, onBack: () -
       snackbarHostState = snackbar,
       onBack = onBack,
       onRetry = vm::read,
+      onPick = onPick,
+      onScan = onScan,
       onOpenPage = onOpenPage,
       onSend = { withWorkbook { Sharing.sendToWhatsApp(context, it, doc.title, Sharing.XLSX) } },
       onShare = { withWorkbook { Sharing.shareFile(context, it, Sharing.XLSX, doc.title) } },
@@ -1018,7 +1047,11 @@ private fun ContactRoute(id: String, snackbar: SnackbarHostState, onBack: () -> 
     var busy by remember { mutableStateOf(false) }
     val contacts =
       rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) scope.launch { snackbar.showSnackbar(resources.getString(R.string.contact_saved)) }
+        if (result.resultCode == Activity.RESULT_OK) {
+          val name = (vm.state as? ContactState.Ready)?.card?.title.orEmpty().trim()
+          val done = if (name.isEmpty()) resources.getString(R.string.contact_saved) else resources.getString(R.string.contact_saved_name, name)
+          scope.launch { snackbar.showSnackbar(done) }
+        }
       }
     ContactScreen(
       doc = doc,
@@ -1044,7 +1077,7 @@ private fun ContactRoute(id: String, snackbar: SnackbarHostState, onBack: () -> 
           busy = true
           val file = vm.export()
           busy = false
-          if (file != null) Sharing.shareFile(context, file, Contacts.VCARD, doc.title) else snackbar.showSnackbar(resources.getString(R.string.error_generic))
+          if (file != null) Sharing.shareFile(context, file, Contacts.VCARD, doc.title) else snackbar.showSnackbar(resources.getString(R.string.error_file))
         }
       },
     )

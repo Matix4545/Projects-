@@ -125,7 +125,7 @@ fun CropScreen(
     ) { padding ->
       Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
         when {
-          !state.readable -> Text(stringResource(R.string.error_generic), textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp))
+          !state.readable -> Text(stringResource(R.string.error_page), textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp))
           state.photo != null -> Photo(state, onMoveCorner)
         }
       }

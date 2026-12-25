@@ -20,10 +20,12 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,7 +34,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -74,6 +78,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -466,10 +471,11 @@ fun DrawScope.viewfinder(color: Color, inset: Float, arm: Float, stroke: Float) 
 
 /**
  * A page going from a dull photo to a crisp scan as the light passes over it: once to show what
- * the app does, or again and again while it is [working].
+ * the app does, or again and again while it is [working]. A [blank] page is one with nothing on
+ * it that could be read.
  */
 @Composable
-fun PaperArt(modifier: Modifier = Modifier, working: Boolean = false) {
+fun PaperArt(modifier: Modifier = Modifier, working: Boolean = false, blank: Boolean = false) {
   val pass =
     if (working) {
       rememberInfiniteTransition(label = "paper")
@@ -515,6 +521,7 @@ fun PaperArt(modifier: Modifier = Modifier, working: Boolean = false) {
           },
           accent,
         )
+        if (blank) return
         val m = 18.dp.toPx()
         val s = 6.dp.toPx()
         drawLine(ink, Offset(m, 30.dp.toPx()), Offset(w * 0.55f, 30.dp.toPx()), strokeWidth = s * 1.5f, cap = StrokeCap.Round)
@@ -541,6 +548,56 @@ fun PaperArt(modifier: Modifier = Modifier, working: Boolean = false) {
 
 /** Where the light stops on the page of [PaperArt], part of it still to be read. */
 private const val RESTING = 0.62f
+
+/**
+ * What a screen says when it has nothing to show: what happened, why or what to do about it, and
+ * the way on, in [actions]. Never a dead end.
+ */
+@Composable
+fun NothingHere(
+  title: String,
+  body: String?,
+  modifier: Modifier = Modifier,
+  art: (@Composable () -> Unit)? = { PaperArt() },
+  actions: @Composable ColumnScope.() -> Unit = {},
+) {
+  Column(modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    if (art != null) {
+      art()
+      Spacer(Modifier.height(22.dp))
+    }
+    Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+    if (body != null) {
+      Text(
+        body,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 8.dp),
+      )
+    }
+    actions()
+  }
+}
+
+/** [NothingHere] in the middle of a screen, after something couldn't be read. */
+@Composable
+fun CouldNotRead(title: String, body: String?, modifier: Modifier = Modifier, actions: @Composable ColumnScope.() -> Unit) {
+  Box(modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+    NothingHere(title, body, Modifier.padding(vertical = 24.dp), art = { PaperArt(blank = true) }) {
+      Spacer(Modifier.height(24.dp))
+      actions()
+    }
+  }
+}
+
+/** [CouldNotRead] for a [message] of the kind a snackbar shows: what happened, and then what to do about it. */
+@Composable
+fun CouldNotRead(message: String, modifier: Modifier = Modifier, actions: @Composable ColumnScope.() -> Unit) {
+  val end = message.indexOf(". ")
+  if (end < 0) CouldNotRead(message.removeSuffix("."), null, modifier, actions)
+  else CouldNotRead(message.take(end), message.drop(end + 2), modifier, actions)
+}
 
 /** Where words will go once they are read. */
 @Composable

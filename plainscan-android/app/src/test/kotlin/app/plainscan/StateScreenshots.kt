@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
@@ -27,6 +26,7 @@ import app.plainscan.pro.ProFeature
 import app.plainscan.pro.ProPlans
 import app.plainscan.pro.ProState
 import app.plainscan.statement.Day
+import app.plainscan.statement.Statement
 import app.plainscan.ui.backup.CopySheetContent
 import app.plainscan.ui.backup.copyProgress
 import app.plainscan.ui.document.DocumentScreen
@@ -90,15 +90,16 @@ class StateScreenshots {
     val doc = ScanDocument("a", "Contrato", 0, 0, listOf("1.jpg", "2.jpg"), dir = rule.activity.cacheDir)
     shoot("cargando") { Home(null, "") }
     shoot("sin-resultados") { Home(listOf(doc), "pasaporte") }
+    shoot("sin-resultados-gratis") { Home(listOf(doc), "pasaporte", pro = false) }
     shoot("leyendo-texto") { TextScreen(doc, true, SnackbarHostState(), {}, {}, {}, {}, { _, _ -> }) }
     shoot("sin-texto") { TextScreen(doc, false, SnackbarHostState(), {}, {}, {}, {}, { _, _ -> }) }
     shoot("leyendo-estado") { State(StatementState.Reading(2, 3)) }
-    shoot("error") { State(StatementState.Failed(R.string.statement_none)) }
+    shoot("error") { State(StatementState.Failed(R.string.error_text_model)) }
+    shoot("sin-movimientos") { State(StatementState.Ready(Statement(null, false, null, null, emptyList(), emptyList()))) }
     shoot("sin-copia") { Home(List(6) { doc.copy(id = "$it") }, "", withoutCopy = 6) }
     shoot("recuperando") { Home(listOf(doc), "", working = copyProgress(CopyWork(restoring = true, 3, 20))) }
     shoot("copia") { Surface { CopySheetContent(12, 34_200_000, needsPassword = false, withPassword = false) {} } }
     shoot("copia-contrasena") { Surface { CopySheetContent(12, 34_200_000, needsPassword = true, withPassword = false) {} } }
-    shoot("viendo-que-es") { Home(listOf(doc), "", working = stringResource(R.string.recognizing)) }
     shoot("vacio") { Home(emptyList(), "") }
     // Pages with the shape of a card, for the ID that isn't at real size yet.
     val sides = listOf("a", "b").map { fakeScanPage(rule.activity, it, 856, 540).path!! }.map(::File)
@@ -133,8 +134,8 @@ class StateScreenshots {
   }
 
   @Composable
-  private fun Home(documents: List<ScanDocument>?, query: String, working: String? = null, withoutCopy: Int = 0) =
-    LibraryScreen(documents, query, {}, false, true, SnackbarHostState(), {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, working = working, withoutCopy = withoutCopy)
+  private fun Home(documents: List<ScanDocument>?, query: String, working: String? = null, withoutCopy: Int = 0, pro: Boolean = true) =
+    LibraryScreen(documents, query, {}, false, pro, SnackbarHostState(), {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, working = working, withoutCopy = withoutCopy)
 
   @Composable
   private fun Settings(pro: Boolean) = SettingsScreen(Settings(), "1.4.7", pro, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {})
@@ -151,11 +152,11 @@ class StateScreenshots {
 
   @Composable
   private fun Expenses(expenses: List<Expense>?) =
-    ExpensesScreen(expenses, Month(2026, 12), false, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {})
+    ExpensesScreen(expenses, Month(2026, 12), false, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, today = Day(2026, 12, 20))
 
   @Composable
   private fun Form(state: ExpenseState) = ExpenseScreen(null, state, saved = false, repeated = state is ExpenseState.Ready && state.form.total.isNotEmpty(), SnackbarHostState(), {}, {}, {}, {}, {}, {})
 
   @Composable
-  private fun State(state: StatementState) = StatementScreen("Estado Cuenta Nov 2026", state, true, false, SnackbarHostState(), {}, {}, {}, {}, {}, {})
+  private fun State(state: StatementState) = StatementScreen("Estado Cuenta Nov 2026", state, true, false, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, {})
 }

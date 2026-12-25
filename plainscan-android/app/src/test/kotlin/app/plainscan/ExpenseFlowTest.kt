@@ -77,7 +77,7 @@ class ExpenseFlowTest {
     val before = expenses.size
     rule.onNodeWithText("Guardar gasto").performClick()
     rule.waitUntil(10_000) { expenses.size > before }
-    flow.waitForText("Gasto guardado")
+    flow.waitForText("Guardado. Llevas ", substring = true)
   }
 
   @Test

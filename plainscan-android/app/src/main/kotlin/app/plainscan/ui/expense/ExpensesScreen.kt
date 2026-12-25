@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,7 +49,10 @@ import app.plainscan.expense.CategoryTotal
 import app.plainscan.expense.Expense
 import app.plainscan.expense.ExpenseCategory
 import app.plainscan.expense.Month
+import app.plainscan.expense.Pace
 import app.plainscan.expense.byCategory
+import app.plainscan.expense.pace
+import app.plainscan.expense.today
 import app.plainscan.expense.total
 import app.plainscan.statement.Day
 import app.plainscan.ui.common.BarIcon
@@ -58,7 +60,7 @@ import app.plainscan.ui.common.BottomPanel
 import app.plainscan.ui.common.InkSurface
 import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.MainButton
-import app.plainscan.ui.common.PaperArt
+import app.plainscan.ui.common.NothingHere
 import app.plainscan.ui.common.ScanLine
 import app.plainscan.ui.common.SectionTitle
 import app.plainscan.ui.common.SideButton
@@ -87,6 +89,7 @@ fun ExpensesScreen(
   onOpen: (Expense) -> Unit,
   onExcel: (List<Expense>) -> Unit,
   modifier: Modifier = Modifier,
+  today: Day = today(),
 ) {
   val here = remember(expenses, month) { expenses.orEmpty().filter { it.month == month } }
   val totals = remember(here) { here.byCategory() }
@@ -116,8 +119,9 @@ fun ExpensesScreen(
       modifier = Modifier.fillMaxSize().testTag("expenses"),
     ) {
       item(key = "summary") {
+        val meaning = remember(expenses, month, today) { expenses.orEmpty().pace(month, today) }
         val before = remember(expenses, month) { expenses.orEmpty().filter { it.month == month.previous }.total() }
-        Summary(month, here.total().takeIf { expenses != null }, before, busy = busy || expenses == null, onMonth)
+        Summary(month, here.total().takeIf { expenses != null }, meaning, before, busy = busy || expenses == null, onMonth)
       }
       if (expenses != null && here.isEmpty()) {
         item(key = "empty") { Empty(month) }
@@ -146,7 +150,7 @@ fun ExpensesScreen(
 }
 
 @Composable
-private fun Summary(month: Month, total: BigDecimal?, before: BigDecimal, busy: Boolean, onMonth: (Month) -> Unit) {
+private fun Summary(month: Month, total: BigDecimal?, meaning: Pace?, before: BigDecimal, busy: Boolean, onMonth: (Month) -> Unit) {
   InkSurface {
     Column {
       Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
@@ -170,14 +174,31 @@ private fun Summary(month: Month, total: BigDecimal?, before: BigDecimal, busy: 
           modifier = Modifier.testTag("month_total").clearAndSetSemantics { text = AnnotatedString(said) },
         )
         Text(
-          if (before.signum() > 0) stringResource(R.string.expenses_before, localMoney(before), monthName(month.previous)) else "",
+          when {
+            meaning != null -> say(meaning)
+            before.signum() > 0 -> stringResource(R.string.expenses_before, localMoney(before), monthName(month.previous))
+            else -> ""
+          },
           style = MaterialTheme.typography.bodyMedium,
           color = Tint.OnInkSoft,
-          modifier = Modifier.padding(top = 4.dp),
+          textAlign = TextAlign.Center,
+          modifier = Modifier.padding(top = 4.dp).testTag("month_meaning"),
         )
       }
       ScanLine(busy = busy)
     }
+  }
+}
+
+/** What the total means, in a line. */
+@Composable
+private fun say(pace: Pace): String {
+  val month = monthName(pace.before)
+  val amount = localMoney(pace.difference.abs())
+  return when (pace.difference.signum()) {
+    -1 -> stringResource(if (pace.soFar) R.string.pace_less_so_far else R.string.pace_less, amount, month)
+    1 -> stringResource(if (pace.soFar) R.string.pace_more_so_far else R.string.pace_more, amount, month)
+    else -> stringResource(if (pace.soFar) R.string.pace_same_so_far else R.string.pace_same, month)
   }
 }
 
@@ -227,18 +248,7 @@ private fun ExpenseRow(expense: Expense, onClick: () -> Unit) {
 
 @Composable
 private fun Empty(month: Month) {
-  Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    PaperArt()
-    Spacer(Modifier.height(22.dp))
-    SectionTitle(stringResource(R.string.expenses_none, monthName(month)), style = MaterialTheme.typography.headlineSmall)
-    Text(
-      stringResource(R.string.expenses_none_body),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 8.dp),
-    )
-  }
+  NothingHere(stringResource(R.string.expenses_none, monthName(month)), stringResource(R.string.expenses_none_body), Modifier.padding(vertical = 36.dp))
 }
 
 /** Made-up expenses for previews and pictures. */
@@ -250,7 +260,9 @@ internal fun sampleExpenses(): List<Expense> {
     e(Day(2026, 12, 14), "Abarrotes La Esperanza", "1186.00", ExpenseCategory.GROCERIES),
     e(Day(2026, 12, 9), "Papelería Lápiz y Papel", "214.30", ExpenseCategory.WORK),
     e(Day(2026, 12, 3), "Farmacia San José", "329.50", ExpenseCategory.HEALTH),
-    e(Day(2026, 11, 28), "Abarrotes La Esperanza", "3540.00", ExpenseCategory.GROCERIES),
+    e(Day(2026, 11, 28), "Papelería Lápiz y Papel", "145.00", ExpenseCategory.WORK),
+    e(Day(2026, 11, 17), "Abarrotes La Esperanza", "1900.00", ExpenseCategory.GROCERIES),
+    e(Day(2026, 11, 3), "Gasolinera El Roble", "1495.00", ExpenseCategory.TRANSPORT),
   )
 }
 

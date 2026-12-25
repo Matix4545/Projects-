@@ -1,6 +1,7 @@
 package app.plainscan
 
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -80,7 +81,7 @@ class RecognizeFlowTest {
     rule.onNode(hasSetTextAction() and hasText("186.00")).assertExists()
     assertEquals("Recibo_Abarrotes_la_Esperanza_Dic2026", documents.single().name)
     rule.onNodeWithText("Guardar gasto").performClick()
-    flow.waitForText("Gasto guardado")
+    flow.waitForText("Guardado. Llevas $186.00 en diciembre")
     flow.waitForText("Ya está en tus gastos")
     assertEquals(documents.single().id, flow.container.expenses.expenses.value!!.single().documentId)
   }
@@ -212,6 +213,43 @@ class RecognizeFlowTest {
     flow.waitForText("Compartir PDF", millis = 15_000)
     words.complete(SAMPLE_CARD)
     flow.waitForText("Es una tarjeta de presentación", millis = 10_000)
+  }
+
+  @Test
+  fun theLightGoesOverThePageWhileItIsRead() {
+    val words = CompletableDeferred<PageWords>()
+    val reader =
+      object : PageReader {
+        override suspend fun prepare() = true
+
+        override suspend fun read(file: File) = words.await()
+      }
+    scan(SAMPLE_RECEIPT, reader = reader)
+    rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("look")).fetchSemanticsNodes().isNotEmpty() }
+    // What is under it can't be reached by a screen reader either.
+    rule.onNodeWithContentDescription("Ajustes").assertDoesNotExist()
+    words.complete(SAMPLE_RECEIPT)
+    flow.waitForText("Guardar gasto", millis = 20_000)
+    rule.waitUntil(10_000) { flow.main.look.value == null }
+    rule.onNodeWithTag("look").assertDoesNotExist()
+  }
+
+  @Test
+  fun goingBackLeavesTheWorkToItself() {
+    val words = CompletableDeferred<PageWords>()
+    val reader =
+      object : PageReader {
+        override suspend fun prepare() = true
+
+        override suspend fun read(file: File) = words.await()
+      }
+    scan(SAMPLE_CARD, reader = reader)
+    rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("look")).fetchSemanticsNodes().isNotEmpty() }
+    rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+    rule.waitUntil(5_000) { flow.main.look.value == null }
+    // Nothing is lost by not watching.
+    words.complete(SAMPLE_CARD)
+    flow.waitForText("Guardar en Contactos", millis = 20_000)
   }
 
   @Test

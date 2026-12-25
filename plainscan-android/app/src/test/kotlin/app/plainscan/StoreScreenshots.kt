@@ -285,6 +285,49 @@ class StoreScreenshots {
     shoot("inicio")
   }
 
+  /**
+   * The light going over a paper until what comes of it is there, frame by frame (30 a second), in
+   * a folder each: `ffmpeg -framerate 30 -i luz-recibo/%03d.png luz.mp4`.
+   */
+  @Test
+  @Config(qualifiers = "es-rMX-w411dp-h891dp-xxhdpi")
+  fun light() {
+    assumeTrue("set -PscreenshotsDir to save screenshots", root != null)
+    sample = samples.getValue(AppLanguage.SPANISH)
+    flow.container.settings.update { it.copy(recognizeText = true) }
+    installWhatsApp()
+    val ticket = storeReceipt(AppLanguage.SPANISH)
+    val card = storeCard(AppLanguage.SPANISH)
+    for ((name, words, pictures) in
+      listOf(
+        Triple("recibo", listOf(ticket), listOf(receiptPaper(ticket))),
+        Triple("tarjeta", listOf(card), listOf(businessCard(card))),
+        Triple("ine", SAMPLE_INE, listOf(idCard(front = true), idCard(front = false))),
+      )) {
+      rule.mainClock.autoAdvance = true
+      waitForText(str(R.string.scan))
+      val folder = File(root, "luz-$name").apply { mkdirs() }
+      // As long as a phone takes to read a page.
+      flow.container.text.useReader(ScriptedReader(words, delayMillis = 3_000 / words.size.toLong()))
+      val photos = pictures.map(::save)
+      rule.mainClock.autoAdvance = false
+      rule.runOnUiThread { flow.main.saveScan(photos, ScanPurpose.DOCUMENT) }
+      var over = 0
+      var frame = 0
+      while (over < 20 && frame < 400) {
+        rule.mainClock.advanceTimeBy(33)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        File(folder, "%03d.png".format(frame++)).outputStream().use {
+          Bitmap.createScaledBitmap(bitmap, bitmap.width / 2, bitmap.height / 2, true).compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        if (flow.main.look.value == null) over++
+      }
+      rule.mainClock.autoAdvance = true
+      while (rule.onAllNodes(hasTestTag("library")).fetchSemanticsNodes().isEmpty()) back()
+    }
+  }
+
   private fun capture(language: AppLanguage) {
     assumeTrue("set -PscreenshotsDir to save screenshots", root != null)
     val mexico = AppLanguage.country == "MX"
@@ -455,7 +498,7 @@ class StoreScreenshots {
     waitForText(str(R.string.expenses_title))
     waitForText(spent[0].store)
     // The message that it was saved covers the last expenses for a moment.
-    rule.waitUntil(20_000) { rule.onAllNodes(hasText(str(R.string.expense_saved))).fetchSemanticsNodes().isEmpty() }
+    rule.waitUntil(20_000) { rule.onAllNodes(hasText(str(R.string.expense_saved).substringBefore("%"), substring = true)).fetchSemanticsNodes().isEmpty() }
     shoot("9-gastos")
     back()
     runBlocking { store.delete(store.documents.value!!.first { it.name.startsWith(Paper.RECEIPT.fileName + "_") && it.name != sample.names[3] }.id) }

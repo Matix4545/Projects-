@@ -17,10 +17,10 @@ import app.plainscan.data.Paper
 import app.plainscan.data.ScanDocument
 import app.plainscan.data.SignatureStore
 import app.plainscan.expense.ExpenseStore
-import app.plainscan.ocr.Found
 import app.plainscan.ocr.MlKitPageReader
 import app.plainscan.ocr.PageWords
 import app.plainscan.ocr.Recognizer
+import app.plainscan.ocr.Sighting
 import app.plainscan.ocr.TextExtractor
 import app.plainscan.pdf.PaperSize
 import app.plainscan.pro.PlayProStore
@@ -113,9 +113,9 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
   /**
    * What the scan just saved as [doc] turns out to be, or null when nothing more is to be done
    * with it, or telling would keep the person waiting. All of it is read in the background, as
-   * with [indexText].
+   * with [indexText]. [onLook] is called if there is something to wait for.
    */
-  suspend fun recognize(doc: ScanDocument): Found? {
+  suspend fun recognize(doc: ScanDocument, onLook: () -> Unit = {}): Sighting? {
     val words = CompletableDeferred<List<PageWords?>>()
     appScope.launch {
       words.complete(runCatching { text.readWords(doc.id, Recognizer.PAGES) }.getOrDefault(emptyList()))
@@ -123,8 +123,9 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
     }
     return withTimeoutOrNull(RECOGNIZE_MS) {
       if (!text.isReady()) return@withTimeoutOrNull null
+      onLook()
       val read = words.await()
-      withContext(Dispatchers.Default) { Recognizer.found(read, doc.pageCount) }
+      withContext(Dispatchers.Default) { Recognizer.found(read, doc.pageCount)?.let { Sighting.of(it, read) } }
     }
   }
 

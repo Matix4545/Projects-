@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,6 +52,7 @@ import app.plainscan.contact.BusinessCard
 import app.plainscan.contact.CardPhone
 import app.plainscan.data.ScanDocument
 import app.plainscan.ui.common.BottomPanel
+import app.plainscan.ui.common.CouldNotRead
 import app.plainscan.ui.common.InkSurface
 import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.MainButton
@@ -64,7 +65,6 @@ import app.plainscan.ui.common.imageAspect
 import app.plainscan.ui.library.sampleDocuments
 import app.plainscan.ui.theme.PlainScanTheme
 import app.plainscan.ui.theme.Tint
-import app.plainscan.ui.theme.accents
 
 /** What was read off a business card, next to its picture, to be corrected and saved as a contact. */
 @Composable
@@ -114,7 +114,8 @@ fun ContactScreen(
   ) { padding ->
     when (state) {
       ContactState.Reading -> Reading(Modifier.padding(padding))
-      is ContactState.Failed -> Problem(stringResource(state.message), onRetry, Modifier.padding(padding))
+      is ContactState.Failed -> 
+        CouldNotRead(stringResource(state.message), Modifier.padding(padding)) { MainButton(stringResource(R.string.try_again), onRetry, Modifier.fillMaxWidth()) }
       is ContactState.Ready ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
           Header(doc, state.card, busy, onOpenPage)
@@ -144,15 +145,6 @@ private fun Reading(modifier: Modifier) {
       modifier = Modifier.padding(top = 6.dp, bottom = 22.dp),
     )
     LinearProgressIndicator(Modifier.fillMaxWidth())
-  }
-}
-
-@Composable
-private fun Problem(message: String, onRetry: () -> Unit, modifier: Modifier) {
-  Column(modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-    Icon(painterResource(R.drawable.ic_alert), contentDescription = null, tint = MaterialTheme.accents.warn, modifier = Modifier.size(52.dp))
-    Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 18.dp))
-    MainButton(stringResource(R.string.try_again), onRetry)
   }
 }
 

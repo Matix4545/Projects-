@@ -76,7 +76,7 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
 
   /** Burns a saved signature into [page]; true when done. */
   suspend fun sign(page: String, signature: File, box: RectF, color: Int): Boolean =
-    work {
+    work(R.string.error_change) {
       val bitmap = container.signatures.load(signature) ?: throw IOException("Can't read the signature")
       store.stampSignature(id, page, bitmap, box, color) != null
     } == true
@@ -92,12 +92,12 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
   suspend fun protect(): Boolean = work(R.string.protect_failed) { store.protect(id) } != null
 
   /** Puts an ID scanned like any page at real size on one page. */
-  suspend fun makeIdCard(): Boolean = work { container.makeIdCard(id) } != null
+  suspend fun makeIdCard(): Boolean = work(R.string.error_change) { container.makeIdCard(id) } != null
 
   /** The sides of the ID as pages again. */
-  suspend fun undoIdCard(): Boolean = work { container.undoIdCard(id) } != null
+  suspend fun undoIdCard(): Boolean = work(R.string.error_change) { container.undoIdCard(id) } != null
 
-  suspend fun unprotect(): Boolean = work { store.unprotect(id) } != null
+  suspend fun unprotect(): Boolean = work(R.string.error_change) { store.unprotect(id) } != null
 
   fun declineProtection() = mutate { store.declineProtection(id) }
 
@@ -131,7 +131,7 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
     viewModelScope.launch { _messages.send(message) }
   }
 
-  private suspend fun <T> work(failure: Int = R.string.error_generic, block: suspend (ScanDocument) -> T): T? {
+  private suspend fun <T> work(failure: Int = R.string.error_file, block: suspend (ScanDocument) -> T): T? {
     val d = doc ?: return null
     _busy.value = true
     return try {
@@ -148,6 +148,6 @@ class DocumentViewModel(private val container: AppContainer, private val id: Str
   }
 
   private fun mutate(block: suspend () -> Unit) {
-    container.appScope.launch { runCatching { block() }.onFailure { tell(R.string.error_generic) } }
+    container.appScope.launch { runCatching { block() }.onFailure { tell(R.string.error_change) } }
   }
 }

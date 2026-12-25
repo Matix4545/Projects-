@@ -8,6 +8,7 @@ import app.plainscan.ocr.PageWords
 import java.io.File
 import java.math.BigDecimal
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /** A made-up statement page as the text recognizer would report it: words with their boxes. */
 fun statementPage(vararg rows: List<Triple<Int, String, Boolean>>): PageWords {
@@ -113,10 +114,13 @@ fun storeStatement(language: AppLanguage, mexico: Boolean = true): PageWords {
 }
 
 /** Reads [pages] in the order they are asked for, instead of the pictures. */
-class ScriptedReader(private val pages: List<PageWords>) : PageReader {
+class ScriptedReader(private val pages: List<PageWords>, private val delayMillis: Long = 0) : PageReader {
   private var next = 0
 
   override suspend fun prepare() = true
 
-  override suspend fun read(file: File): PageWords = pages[next++ % pages.size]
+  override suspend fun read(file: File): PageWords {
+    delay(delayMillis)
+    return pages[next++ % pages.size]
+  }
 }

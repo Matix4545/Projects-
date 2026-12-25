@@ -70,6 +70,31 @@ fun List<Expense>.total(): BigDecimal = fold(BigDecimal.ZERO.setScale(2)) { sum,
 fun List<Expense>.byCategory(): List<CategoryTotal> =
   groupBy { it.category }.map { (category, some) -> CategoryTotal(category, some.total(), some.size) }.sortedWith(compareBy({ -it.total }, { it.category }))
 
+/** How a month is going against [before], the previous one: [difference] is what was spent over it, or under it if negative. */
+data class Pace(val difference: BigDecimal, val before: Month, val soFar: Boolean)
+
+/**
+ * What the total of [month] means next to the one before. A month that isn't over is compared
+ * with the same days of the other, not with all of it. Null when there is nothing to compare, or
+ * it would mislead: someone who began writing down their expenses halfway through that month
+ * would seem to be spending far more now.
+ */
+fun List<Expense>.pace(month: Month, today: Day): Pace? {
+  val now = Month(today.year, today.month)
+  if (month > now) return null
+  val here = filter { it.month == month }.total()
+  val before = month.previous
+  val since = minOfOrNull { it.day } ?: return null
+  if (here.signum() <= 0 || since > Day(before.year, before.month, SETTLED)) return null
+  val soFar = month == now
+  val there = filter { it.month == before && (!soFar || it.day.day <= today.day) }.total()
+  if (there.signum() <= 0) return null
+  return Pace(here - there, before, soFar)
+}
+
+/** Whoever wrote down an expense by this day of the month has been at it all month. */
+private const val SETTLED = 7
+
 /** Whether two names are the same shop: "Oxxo Reforma" is "OXXO REFORMA". */
 internal fun sameStore(a: String, b: String): Boolean = DocNames.plain(a).trim() == DocNames.plain(b).trim()
 

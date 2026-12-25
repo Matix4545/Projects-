@@ -131,6 +131,18 @@ class AppFlowTest {
     rule.onNodeWithText("Pasaporte").assertDoesNotExist()
   }
 
+  @Test
+  fun aSearchThatFindsNothingOffersToScanIt() {
+    addDocument("Contrato")
+    waitForText("Contrato")
+    rule.onNodeWithContentDescription("Buscar").performClick()
+    rule.onNodeWithText("Busca un documento").performTextInput("pasaporte")
+    waitForText("No encontré «pasaporte»")
+    rule.onNodeWithTag("scan_missing").performClick()
+    // The scanner is Google's, and these tests don't have it: asking for it is what counts.
+    waitForText("No se pudo abrir el escáner")
+  }
+
   // Renaming is covered by DocumentStoreTest: Robolectric never settles while the rename
   // dialog's text field has focus, so the dialog itself is not driven here.
   @Test
@@ -339,7 +351,7 @@ class AppFlowTest {
     rule.waitUntil(10_000) { container.store.get(id)!!.pages[0] != before[0] }
     // Only the signed page changed.
     assertEquals(before[1], container.store.get(id)!!.pages[1])
-    waitForText("Firma agregada")
+    waitForText("Listo, quedó firmado")
   }
 
   @Test

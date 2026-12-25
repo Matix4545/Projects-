@@ -11,7 +11,9 @@
     <string name="settings">Settings</string>
     <string name="empty_title">No scans yet</string>
     <string name="empty_body">Scan a receipt, a card or any page: the app works out what it is.</string>
-    <string name="no_results">Nothing matches “%1$s”</string>
+    <string name="no_results">I couldn’t find “%1$s”</string>
+    <string name="no_results_body">If it’s a paper you have at hand, scan it now and it will be here next time.</string>
+    <string name="no_results_scan">Scan it now</string>
     <string name="saving_scan">Saving scan…</string>
     <string name="recognizing">Working out what it is…</string>
     <string name="found_receipt">This looks like a receipt</string>
@@ -19,6 +21,16 @@
     <string name="found_statement">This looks like a bank statement</string>
     <string name="found_id">This is an ID, now at real size on one page</string>
     <string name="found_passport">This is a passport, now at real size on one page</string>
+    <string name="seen_receipt">Receipt</string>
+    <string name="seen_receipt_from">Receipt from %1$s</string>
+    <string name="seen_receipt_body">Going to your expenses</string>
+    <string name="seen_card">Business card</string>
+    <string name="seen_card_body">Going to your contacts</string>
+    <string name="seen_statement">Bank statement</string>
+    <string name="seen_statement_body">Going into a table, ready for Excel</string>
+    <string name="seen_id">ID card</string>
+    <string name="seen_id_body">At real size, on one page</string>
+    <string name="seen_passport">Passport</string>
     <string name="found_only_document">Just the document</string>
     <string name="doc_summary">%1$s · %2$s · %3$s</string>
     <plurals name="pages">
@@ -43,7 +55,6 @@
     <string name="page_of">Page %1$d of %2$d</string>
     <string name="delete_doc_title">Delete this document?</string>
     <string name="delete_doc_body">“%1$s” will be erased from this phone.</string>
-    <string name="saved_to_device">Saved</string>
 
     <string name="rotate">Rotate</string>
     <string name="move_earlier">Earlier</string>
@@ -83,10 +94,12 @@
     <string name="ad_choices">Ad privacy choices</string>
     <string name="about_privacy">EscaneaYA asks for no account and shows no ads, and its PDFs carry no watermark. It doesn’t even have permission to use the internet: your documents only leave your phone when you share them or save a copy.</string>
 
-    <string name="error_save">The scan couldn’t be saved.</string>
-    <string name="error_generic">Something went wrong.</string>
-    <string name="error_text_model">Getting text recognition ready on your phone. Try again in a minute.</string>
-    <string name="error_text">The text couldn’t be read.</string>
+    <string name="error_save">I couldn’t save the scan. Check that there is space on your phone and scan it again.</string>
+    <string name="error_change">I couldn’t save that change. Your document is as it was; try again.</string>
+    <string name="error_file">I couldn’t create the file. Check that there is space on your phone and try again.</string>
+    <string name="error_page">I couldn’t open this page. Go back and try again; the document is still saved.</string>
+    <string name="error_text_model">Your phone is getting ready to read text. Try again in a minute.</string>
+    <string name="error_text">I couldn’t read the text. Scan it again with more light and no shadows.</string>
 
     <string name="shortcut_scan_short">Scan</string>
     <string name="shortcut_scan_long">Scan a document</string>
@@ -170,7 +183,7 @@
     <string name="signature_larger">Make the signature larger</string>
     <string name="delete_signature">Delete this signature</string>
     <string name="signature_n">Signature %1$d</string>
-    <string name="signed">Signature added</string>
+    <string name="signed">Done, it’s signed</string>
 
     <!-- More settings -->
     <string name="setting_scan_on_start">Open the scanner at start</string>
@@ -279,6 +292,9 @@
     <string name="phone_work">Work</string>
     <string name="phone_fax" translatable="false">Fax</string>
     <string name="contact_save">Save to Contacts</string>
+    <string name="saved_pdf">PDF saved where you chose</string>
+    <string name="saved_excel">Excel saved where you chose</string>
+    <string name="contact_saved_name">%1$s is now in your contacts</string>
     <string name="contact_saved">Contact saved</string>
     <string name="contact_no_app">No Contacts app was found on this phone. You can still share the contact.</string>
     <string name="contact_share">Share contact</string>
@@ -310,12 +326,13 @@
     <string name="statement_title">Bank statement to Excel</string>
     <string name="statement_source">Your bank statement</string>
     <string name="statement_source_body">The PDF your bank sends reads better than a photo. If you only have it on paper, scan every sheet.</string>
+    <string name="statement_none_body">Use the bank’s own PDF if you can, or scan the sheets flat and with good light.</string>
     <string name="statement_pick">Choose PDF or photos</string>
     <string name="statement_scan">Scan the sheets</string>
     <string name="statement_preparing">Getting ready…</string>
     <string name="statement_reading">Reading page %1$d of %2$d</string>
     <string name="statement_reading_body">It is read here, on your phone. Nothing is uploaded.</string>
-    <string name="statement_none">I found no transactions on these pages. Check that the whole table is visible, with date, description and amounts, or try the bank’s PDF.</string>
+    <string name="statement_none">I found no transactions on these pages</string>
     <string name="statement_unknown_bank">Transactions</string>
     <string name="period">%1$s to %2$s</string>
     <string name="period_until">Up to %1$s</string>
@@ -528,7 +545,7 @@
     <string name="expense_day">Date</string>
     <string name="expense_category">What for</string>
     <string name="expense_save">Save expense</string>
-    <string name="expense_saved">Expense saved</string>
+    <string name="expense_saved">Saved. That makes %1$s in %2$s</string>
     <string name="expense_see_all">See expenses</string>
     <string name="expense_again">You already have this one: same place, date and total.</string>
     <string name="expense_delete_title">Delete this expense?</string>
@@ -539,6 +556,12 @@
     <string name="expense_no_store">No name</string>
     <string name="expenses_none">No expenses in %1$s</string>
     <string name="expenses_none_body">Scan a receipt and the app writes down where and how much.</string>
+    <string name="pace_less_so_far">%1$s less than by this day in %2$s</string>
+    <string name="pace_more_so_far">%1$s more than by this day in %2$s</string>
+    <string name="pace_same_so_far">The same as by this day in %1$s</string>
+    <string name="pace_less">%1$s less than in %2$s</string>
+    <string name="pace_more">%1$s more than in %2$s</string>
+    <string name="pace_same">The same as in %1$s</string>
     <string name="expenses_before">%1$s in %2$s</string>
     <string name="expenses_excel">Send Excel</string>
     <string name="expenses_list">Expenses</string>

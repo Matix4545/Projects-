@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
+import java.io.ByteArrayInputStream
 import java.io.File
 import kotlin.math.max
 
@@ -25,6 +26,14 @@ object Images {
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSide) }
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+  }
+
+  /** The photo in [bytes] turned upright, whichever way the camera was held. */
+  fun decodeUpright(bytes: ByteArray, maxSide: Int): Bitmap? {
+    val orientation =
+      runCatching { ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
+        .getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    return decodeSampled(bytes, maxSide)?.let { normalize(it, maxSide, orientation) }
   }
 
   /** Largest power of two that keeps the image at or above [maxSide] on its long side. */

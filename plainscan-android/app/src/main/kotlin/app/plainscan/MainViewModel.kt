@@ -10,6 +10,7 @@ import app.plainscan.data.Paper
 import app.plainscan.data.LockedPdfException
 import app.plainscan.data.ScanDocument
 import app.plainscan.ocr.Found
+import app.plainscan.ocr.Sighting
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the pages being scanned or picked are for. */
@@ -65,6 +67,20 @@ sealed interface MainEvent {
   data class Failed(val message: Int) : MainEvent
 }
 
+/**
+ * A scan on its way to being a document, as it is shown meanwhile: the [photo] that came out of
+ * the scanner (null if it was picked), the first [page] once it is saved, whether it is being
+ * [read] to tell what it is, and what was [seen]. [done] when there is nothing more to wait for.
+ */
+data class Look(
+  val id: Int,
+  val photo: Uri? = null,
+  val page: File? = null,
+  val read: Boolean = false,
+  val seen: Sighting? = null,
+  val done: Boolean = false,
+)
+
 /** Turns finished scans into documents. Lives as long as the activity's screen. */
 class MainViewModel(private val container: AppContainer) : ViewModel() {
   /** All documents, delivered on the main thread for the library screen. */
@@ -79,12 +95,19 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
   private val _saving = MutableStateFlow(false)
   val saving: StateFlow<Boolean> = _saving.asStateFlow()
-  private val _recognizing = MutableStateFlow(false)
+  private val _look = MutableStateFlow<Look?>(null)
 
-  /** Whether what is taking time, once saved, is to tell what was scanned. */
-  val recognizing: StateFlow<Boolean> = _recognizing.asStateFlow()
+  /** The scan to be watched while it becomes a document, or null when there is none. */
+  val look: StateFlow<Look?> = _look.asStateFlow()
   private val _events = Channel<MainEvent>(Channel.BUFFERED)
   val events = _events.receiveAsFlow()
+
+  private var looks = 0
+
+  /** The scan isn't being watched anymore: it was over, or the person had something else to do. */
+  fun lookAway() {
+    _look.value = null
+  }
 
   /** Saves what came out of the scanner (or the camera, or the picker standing in for it). */
   fun saveScan(pages: List<Uri>, purpose: ScanPurpose) {
@@ -100,7 +123,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
       ScanPurpose.CONTACT -> save(purpose) { container.store.create(pages, DocNames.typed(Paper.BUSINESS_CARD, now), crop = crop) }
       // Restoring starts from the photo itself, not from a page that was cleaned up already.
       ScanPurpose.RESTORE -> save(purpose) { container.store.create(pages, DocNames.scan(now), crop = crop) }
-      ScanPurpose.DOCUMENT,
+      ScanPurpose.DOCUMENT -> save(purpose, photo = pages[0]) { container.store.create(pages, DocNames.scan(now), enhance = enhance, crop = crop) }
       ScanPurpose.PORTAL,
       ScanPurpose.SHARE -> save(purpose) { container.store.create(pages, DocNames.scan(now), enhance = enhance, crop = crop) }
     }
@@ -133,26 +156,47 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
   /** Joins [ids], in that order, into a new document. */
   fun merge(ids: List<String>) = save(ScanPurpose.DOCUMENT, scanned = false) { container.store.merge(ids, DocNames.typed(Paper.FILE, System.currentTimeMillis())) }
 
-  private fun save(purpose: ScanPurpose, failure: Int = R.string.error_save, scanned: Boolean = true, create: suspend () -> ScanDocument) {
+  /** Saves what [create] makes; with a [photo] of it, it is there to be watched from the start. */
+  private fun save(
+    purpose: ScanPurpose,
+    failure: Int = R.string.error_save,
+    scanned: Boolean = true,
+    photo: Uri? = null,
+    create: suspend () -> ScanDocument,
+  ) {
+    val turn = ++looks
+    if (photo != null) _look.value = Look(turn, photo)
+    /** Changes what is seen of this scan, if it is still the one being watched. */
+    fun show(change: (Look) -> Look?) = _look.update { if (it?.id == turn) change(it) else it }
     viewModelScope.launch {
       _saving.value = true
       try {
         val doc = create()
+        show { it.copy(page = doc.firstPage) }
         // The document opens with the size portals take already picked.
         if (purpose == ScanPurpose.PORTAL) container.settings.update { it.copy(exportSize = ExportSize.PORTAL) }
         val found =
           when {
-            purpose == ScanPurpose.DOCUMENT && scanned && container.recognizes -> goOn(doc)
+            purpose == ScanPurpose.DOCUMENT && scanned && container.recognizes ->
+              goOn(
+                doc,
+                // One picked from the phone's files has nothing to be seen until now.
+                onLook = { if (photo == null) _look.value = Look(turn, page = doc.firstPage, read = true) else show { it.copy(read = true) } },
+                onSeen = { seen -> show { it.copy(seen = seen) } },
+              )
             purpose !in READ_BY_THEIR_SCREEN -> null.also { container.indexText(doc.id) }
             else -> null
           }
         val pdf = if (purpose == ScanPurpose.SHARE) exportForSharing(doc) else null
         _events.send(MainEvent.Saved(doc.id, doc.title, purpose, doc.pages.firstOrNull(), pdf, found))
+        show { it.copy(done = true) }
       } catch (e: CancellationException) {
         throw e
       } catch (e: LockedPdfException) {
+        show { null }
         _events.send(MainEvent.Failed(R.string.error_locked_pdf))
       } catch (e: Exception) {
+        show { null }
         _events.send(MainEvent.Failed(failure))
       } finally {
         _saving.value = false
@@ -164,26 +208,24 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
    * Looks at what was scanned as [doc] and, when it is something the app has a use for, leaves it
    * as if it had been scanned for that: the screen for it only has to be opened.
    */
-  private suspend fun goOn(doc: ScanDocument): Found? {
-    _recognizing.value = true
+  private suspend fun goOn(doc: ScanDocument, onLook: () -> Unit, onSeen: (Sighting?) -> Unit): Found? {
     try {
-      val found = container.recognize(doc) ?: return null
-      when (found) {
+      val seen = container.recognize(doc, onLook) ?: return null
+      onSeen(seen)
+      when (seen.found) {
         Found.ID_CARD,
-        Found.PASSPORT -> container.makeIdCard(doc.id) ?: return null
+        Found.PASSPORT -> container.makeIdCard(doc.id) ?: return null.also { onSeen(null) }
         // It was cleaned up like a sheet of paper, which can take some of the small print with it.
         Found.BUSINESS_CARD -> for ((page, source) in doc.originals) if (source.look != null) container.store.restorePage(doc.id, page, null)
         Found.RECEIPT,
         Found.STATEMENT -> Unit
       }
-      return found
+      return seen.found
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
       // It is saved, and that is what was asked for.
       return null
-    } finally {
-      _recognizing.value = false
     }
   }
 

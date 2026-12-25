@@ -102,6 +102,7 @@ fun storeExpenses(language: AppLanguage): List<Expense> {
     e(Day(2026, 12, 9), paper, "214.30", ExpenseCategory.WORK),
     e(Day(2026, 12, 3), pharmacy, "329.50", ExpenseCategory.HEALTH),
     e(Day(2026, 12, 2), diner, "145.00", ExpenseCategory.EATING_OUT),
-    e(Day(2026, 11, 28), fuel, "2540.00", ExpenseCategory.TRANSPORT),
+    e(Day(2026, 11, 16), fuel, "1900.00", ExpenseCategory.TRANSPORT),
+    e(Day(2026, 11, 4), diner, "640.00", ExpenseCategory.EATING_OUT),
   )
 }
