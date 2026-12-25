@@ -49,6 +49,8 @@ data class Settings(
   val protectDeclined: Boolean = false,
   /** Whether what protecting a document means has been explained. */
   val protectExplained: Boolean = false,
+  /** Whether Pro has been shown without being asked for, after the first scan. It is once in a lifetime. */
+  val proOffered: Boolean = false,
 )
 
 /** User preferences, kept in a small private preferences file. */
@@ -80,6 +82,7 @@ class AppSettings(context: Context) {
       putBoolean(KEY_ASK_TO_PROTECT, next.askToProtect)
       putBoolean(KEY_PROTECT_DECLINED, next.protectDeclined)
       putBoolean(KEY_PROTECT_EXPLAINED, next.protectExplained)
+      putBoolean(KEY_PRO_OFFERED, next.proOffered)
     }
     _state.value = next
   }
@@ -105,6 +108,7 @@ class AppSettings(context: Context) {
       askToProtect = prefs.getBoolean(KEY_ASK_TO_PROTECT, defaults.askToProtect),
       protectDeclined = prefs.getBoolean(KEY_PROTECT_DECLINED, defaults.protectDeclined),
       protectExplained = prefs.getBoolean(KEY_PROTECT_EXPLAINED, defaults.protectExplained),
+      proOffered = prefs.getBoolean(KEY_PRO_OFFERED, defaults.proOffered),
     )
   }
 
@@ -127,5 +131,6 @@ class AppSettings(context: Context) {
     const val KEY_ASK_TO_PROTECT = "ask_to_protect"
     const val KEY_PROTECT_DECLINED = "protect_declined"
     const val KEY_PROTECT_EXPLAINED = "protect_explained"
+    const val KEY_PRO_OFFERED = "pro_offered"
   }
 }

@@ -47,6 +47,8 @@ data class ProState(
   /** Paid in a way that takes a while, such as cash at a shop: Pro starts when it clears. */
   val pending: Boolean = false,
   val plans: ProPlans = ProPlans.Loading,
+  /** Whether it goes on after what has been paid, or the trial; false once it has been cancelled. */
+  val renews: Boolean = true,
 )
 
 /** What came of trying to subscribe. */

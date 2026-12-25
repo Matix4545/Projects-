@@ -1,6 +1,7 @@
 package app.plainscan
 
 import android.content.Intent
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,7 +13,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.plainscan.data.ExportSize
 import app.plainscan.pro.ProOutcome
 import app.plainscan.pro.ProPeriod
+import app.plainscan.pro.ProPlans
 import app.plainscan.ui.common.formatDate
+import app.plainscan.ui.common.formatDateShort
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -157,6 +160,55 @@ class ProGateTest {
     rule.onNodeWithText("Texto").performClick()
     flow.waitForText("CFE370814QI0")
     assertTrue(rule.onAllNodes(hasText("Ya soy Pro")).fetchSemanticsNodes().isEmpty())
+  }
+
+  /** What happens until the first charge, day by day. */
+  @Test
+  fun theTrialIsLaidOutInDays() {
+    flow.waitForText("Aún no hay escaneos")
+    rule.onNodeWithTag("get_pro").performClick()
+    flow.waitForText("Probar 7 días gratis")
+    val now = System.currentTimeMillis()
+    rule.onNode(hasText("Todo EscaneaYA Pro, sin pagar")).assert(hasText("Hoy"))
+    rule.onNode(hasText("Te aviso que tu prueba está por terminar")).assert(hasText(formatDateShort(now + 5 * 86_400_000L)))
+    rule.onNode(hasText("Se cobran \$90.00 al año, si no cancelaste antes")).assert(hasText(formatDateShort(now + 7 * 86_400_000L)))
+    // The month has no trial here: nothing to lay out.
+    rule.onNodeWithTag("plan_month").performClick()
+    rule.onNodeWithText("Hoy").assertDoesNotExist()
+
+    rule.onNodeWithTag("plan_year").performClick()
+    rule.onNodeWithTag("subscribe").performClick()
+    flow.waitForText("Ya tienes todo")
+    flow.waitForText("Tu prueba gratis termina el ${formatDate(now + 7 * 86_400_000L)}. Ese día se cobran \$90.00 al año", substring = true)
+  }
+
+  @Test
+  fun proIsShownOnceAfterTheFirstScan() {
+    flow.container.settings.update { it.copy(proOffered = false) }
+    open("Contrato")
+    rule.waitUntil(5_000) { flow.app.pro.state.value.plans is ProPlans.Ready }
+    rule.onNodeWithContentDescription("Atrás").performClick()
+    flow.waitForText("Tu primer escaneo ya está guardado")
+    rule.onNodeWithText("Seguir con el plan gratis").performClick()
+    flow.waitForText("Contrato")
+    // Never again.
+    rule.onNodeWithText("Contrato").performClick()
+    flow.waitForText("Compartir PDF")
+    rule.onNodeWithContentDescription("Atrás").performClick()
+    flow.waitForDescription("Ajustes")
+    rule.onNodeWithText("Tu primer escaneo ya está guardado").assertDoesNotExist()
+    assertTrue(flow.container.settings.current.proOffered)
+  }
+
+  @Test
+  fun whoeverAlreadyHasDocumentsIsntOfferedAnything() {
+    flow.container.settings.update { it.copy(proOffered = false) }
+    flow.addDocument("Recibo")
+    open("Contrato")
+    rule.onNodeWithContentDescription("Atrás").performClick()
+    flow.waitForDescription("Ajustes")
+    rule.waitForIdle()
+    rule.onNodeWithText("Tu primer escaneo ya está guardado").assertDoesNotExist()
   }
 
   @Test

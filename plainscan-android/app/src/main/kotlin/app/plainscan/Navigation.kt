@@ -1,5 +1,6 @@
 package app.plainscan
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -68,6 +69,7 @@ import app.plainscan.pro.PlayProStore
 import app.plainscan.pro.ProFeature
 import app.plainscan.pro.ProOutcome
 import app.plainscan.pro.ProPlans
+import app.plainscan.pro.Trial
 import app.plainscan.scan.ScannerDialogs
 import app.plainscan.scan.rememberDocumentScanner
 import app.plainscan.share.Contacts
@@ -79,6 +81,7 @@ import app.plainscan.ui.backup.copyProgress
 import app.plainscan.ui.common.InkTopBar
 import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.SecondButton
+import app.plainscan.ui.common.formatDate
 import app.plainscan.ui.common.formatSize
 import app.plainscan.ui.common.localMoney
 import app.plainscan.ui.common.monthName
@@ -122,11 +125,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What the app was opened for, from one of its shortcuts or from its widget. */
+/** What the app was opened for, from one of its shortcuts, its widget or the notice of a trial. */
 enum class LaunchFor {
   SCAN,
   SCAN_AND_SHARE,
   EXPENSES,
+  PRO,
 }
 
 data class LaunchRequest(val purpose: LaunchFor, val stamp: Long = System.nanoTime())
@@ -154,7 +158,9 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   }
   val back: () -> Unit = {
     val left = backStack.removeLastOrNull()
-    if (left is DocumentKey && backStack.lastOrNull() == LibraryKey) activity?.let(ads::documentLeft)
+    if (left is DocumentKey && backStack.lastOrNull() == LibraryKey) {
+      if (container.offersPro()) backStack.add(ProKey(first = true)) else activity?.let(ads::documentLeft)
+    }
   }
 
   // What the scan in progress is for. Saved, because the scanner is another app and this one
@@ -202,6 +208,9 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
   }
   // Copies of everything: the size of the one about to be saved, while saying what it is.
   val documents by main.documents.collectAsStateWithLifecycle()
+  // Prices take a moment to come, so they are asked for before there is any use for them.
+  val firstScan = !pro && !settings.proOffered && documents?.size == 1
+  LaunchedEffect(firstScan) { if (firstScan) container.pro.loadPlans() }
   val expenses by container.expenses.expenses.collectAsStateWithLifecycle()
   val copying by container.backup.work.collectAsStateWithLifecycle()
   var copyBytes by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -254,6 +263,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
       LaunchFor.SCAN -> scan(if (settings.shareAfterScan) ScanPurpose.SHARE else ScanPurpose.DOCUMENT)
       LaunchFor.SCAN_AND_SHARE -> scan(ScanPurpose.SHARE)
       LaunchFor.EXPENSES -> withPro(ProFeature.EXPENSES) { backStack.add(ExpensesKey) }
+      LaunchFor.PRO -> backStack.add(ProKey())
     }
     onLaunchHandled()
   }
@@ -608,7 +618,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
             onMerge = { ids -> asOwner(documents.orEmpty().filter { it.id in ids }) { main.merge(ids) } },
           )
         }
-        entry<ProKey> { key -> ProRoute(key.feature, snackbar, onClose = { backStack.remove(key) }) }
+        entry<ProKey> { key -> ProRoute(key.feature, key.first, snackbar, onClose = { backStack.remove(key) }) }
         entry<ToolsKey> {
           fun tool(icon: Int, title: Int, body: Int, feature: ProFeature?, action: () -> Unit) =
             Tool(icon, title, body, pro = feature != null && !pro) { if (feature == null) action() else withPro(feature, action) }
@@ -701,6 +711,7 @@ fun PlainScanNavigation(launchRequest: LaunchRequest?, onLaunchHandled: () -> Un
               ),
             onSaveCopy = ::explainCopy,
             onRestoreCopy = restoreCopy,
+            trialEnds = container.trial.running?.takeIf { pro }?.let { formatDate(it.endsAt) },
             trialDays = (proState.plans as? ProPlans.Ready)?.trialDays ?: 0,
             onBack = back,
           )
@@ -1097,11 +1108,14 @@ private fun ContactRoute(id: String, snackbar: SnackbarHostState, onBack: () -> 
 }
 
 @Composable
-private fun ProRoute(feature: ProFeature?, snackbar: SnackbarHostState, onClose: () -> Unit) {
+private fun ProRoute(feature: ProFeature?, first: Boolean, snackbar: SnackbarHostState, onClose: () -> Unit) {
   val context = LocalContext.current
   val resources = LocalResources.current
   val activity = LocalActivity.current
   val store = context.container.pro
+  val trial = context.container.trial
+  // Asked for when there is a notice to give; saying no only means that there won't be one.
+  val notices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
   val scope = rememberCoroutineScope()
   val state by store.state.collectAsStateWithLifecycle()
   var busy by remember { mutableStateOf(false) }
@@ -1118,6 +1132,8 @@ private fun ProRoute(feature: ProFeature?, snackbar: SnackbarHostState, onClose:
   ProScreen(
     state = state,
     feature = feature,
+    first = first,
+    trial = if (state.active) trial.running else null,
     removesAds = context.container.ads.included,
     busy = busy,
     snackbarHostState = snackbar,
@@ -1125,7 +1141,13 @@ private fun ProRoute(feature: ProFeature?, snackbar: SnackbarHostState, onClose:
       val host = activity ?: return@ProScreen
       work {
         when (store.buy(host, plan)) {
-          ProOutcome.ACTIVE -> R.string.pro_active_now
+          ProOutcome.ACTIVE -> {
+            trial.begin(plan)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Trial.noticeAt(0, plan.trialDays) != null && !trial.canNotify) {
+              notices.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            R.string.pro_active_now
+          }
           ProOutcome.PENDING -> R.string.pro_pending
           ProOutcome.CANCELLED -> null
           ProOutcome.FAILED -> R.string.pro_failed

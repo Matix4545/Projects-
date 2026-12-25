@@ -78,6 +78,8 @@ fun SettingsScreen(
   onRestoreCopy: () -> Unit = {},
   /** How many days Pro can be tried for free, or 0. */
   trialDays: Int = 0,
+  /** The day their free trial ends, for someone who is in it. */
+  trialEnds: String? = null,
   /** Puts the widget on the home screen; null on phones that can't be asked to. */
   onWidget: (() -> Unit)? = null,
 ) {
@@ -90,7 +92,7 @@ fun SettingsScreen(
       Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(26.dp),
     ) {
-      ProCard(pro, trialDays, onPro)
+      ProCard(pro, trialDays, trialEnds, onPro)
 
       LanguageRow(settings.language) { language -> onChange { it.copy(language = language) } }
 
@@ -214,14 +216,14 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun ProCard(pro: Boolean, trialDays: Int, onClick: () -> Unit) {
+private fun ProCard(pro: Boolean, trialDays: Int, trialEnds: String?, onClick: () -> Unit) {
   Surface(onClick = onClick, color = Tint.Ink, contentColor = Tint.OnInk, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
       Icon(painterResource(R.drawable.ic_star), contentDescription = null, modifier = Modifier.size(26.dp))
       Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
         Text(stringResource(R.string.pro_name), style = MaterialTheme.typography.titleLarge)
         Text(
-          stringResource(if (pro) R.string.pro_card_active else R.string.pro_card_free),
+          if (pro && trialEnds != null) stringResource(R.string.pro_card_trial, trialEnds) else stringResource(if (pro) R.string.pro_card_active else R.string.pro_card_free),
           style = MaterialTheme.typography.bodySmall,
           color = Tint.OnInkSoft,
           modifier = Modifier.padding(top = 2.dp),

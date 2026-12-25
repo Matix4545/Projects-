@@ -23,8 +23,10 @@ import app.plainscan.expense.Expense
 import app.plainscan.expense.ExpenseCategory
 import app.plainscan.expense.Month
 import app.plainscan.pro.ProFeature
+import app.plainscan.pro.ProPeriod
 import app.plainscan.pro.ProPlans
 import app.plainscan.pro.ProState
+import app.plainscan.pro.RunningTrial
 import app.plainscan.statement.Day
 import app.plainscan.statement.Statement
 import app.plainscan.ui.backup.CopySheetContent
@@ -121,6 +123,10 @@ class StateScreenshots {
     shoot("protegido-otro-celular") { ProtectedScreen("INE Dic 2026", lost = true, SnackbarHostState(), {}, {}, {}) }
     shoot("inicio-protegidos") { Home(listOf(ine.copy(protected = true, locked = true), doc.copy(id = "b"), doc.copy(id = "c", name = "Estado_Cuenta_Nov2026", protected = true, locked = true)), "") }
     shoot("pro") { Pro(FakeProStore.PLANS, null) }
+    shoot("pro-primer-escaneo") { Pro(FakeProStore.PLANS, null, first = true) }
+    shoot("pro-en-prueba") {
+      ProScreen(ProState(active = true), null, false, SnackbarHostState(), {}, {}, {}, {}, {}, trial = RunningTrial(1_798_761_600_000, "\$99.99", ProPeriod.YEAR))
+    }
     shoot("pro-funcion") { Pro(FakeProStore.PLANS, ProFeature.PROTECT) }
     shoot("pro-sin-prueba") { Pro(ProPlans.Ready(FakeProStore.PLANS.plans.map { it.copy(trialDays = 0) }), ProFeature.PROTECT) }
     shoot("pro-sin-red") { Pro(ProPlans.Unavailable, null) }
@@ -138,10 +144,11 @@ class StateScreenshots {
     LibraryScreen(documents, query, {}, false, pro, SnackbarHostState(), {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, working = working, withoutCopy = withoutCopy)
 
   @Composable
-  private fun Settings(pro: Boolean) = SettingsScreen(Settings(), "1.4.7", pro, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {})
+  private fun Settings(pro: Boolean) = SettingsScreen(Settings(), "1.4.8", pro, SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, onWidget = {})
 
   @Composable
-  private fun Pro(plans: ProPlans, feature: ProFeature?) = ProScreen(ProState(plans = plans), feature, false, SnackbarHostState(), {}, {}, {}, {}, {})
+  private fun Pro(plans: ProPlans, feature: ProFeature?, first: Boolean = false) =
+    ProScreen(ProState(plans = plans), feature, false, SnackbarHostState(), {}, {}, {}, {}, {}, first = first)
 
   @Composable
   private fun Document(doc: ScanDocument, pro: Boolean) =

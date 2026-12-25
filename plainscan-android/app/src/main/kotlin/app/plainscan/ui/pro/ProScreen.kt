@@ -6,14 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +34,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +55,9 @@ import app.plainscan.pro.ProPeriod
 import app.plainscan.pro.ProPlan
 import app.plainscan.pro.ProPlans
 import app.plainscan.pro.ProState
+import app.plainscan.pro.RunningTrial
+import app.plainscan.pro.Trial
+import app.plainscan.pro.priceOf
 import app.plainscan.pro.yearlySaving
 import app.plainscan.ui.common.BarIcon
 import app.plainscan.ui.common.BottomPanel
@@ -61,6 +67,7 @@ import app.plainscan.ui.common.MainButton
 import app.plainscan.ui.common.ScanLine
 import app.plainscan.ui.common.SectionTitle
 import app.plainscan.ui.common.formatDate
+import app.plainscan.ui.common.formatDateShort
 import app.plainscan.ui.theme.PlainScanTheme
 import app.plainscan.ui.theme.Tint
 import app.plainscan.ui.theme.tabular
@@ -83,6 +90,10 @@ fun ProScreen(
   modifier: Modifier = Modifier,
   /** Whether the free version has ads for Pro to take away. */
   removesAds: Boolean = false,
+  /** Whether nobody asked for it: it is being shown after the first scan. */
+  first: Boolean = false,
+  /** The free trial they are in, for someone who has Pro. */
+  trial: RunningTrial? = null,
 ) {
   var period by rememberSaveable { mutableStateOf(ProPeriod.YEAR) }
   val offered = (state.plans as? ProPlans.Ready)?.takeIf { !state.active && !state.pending }
@@ -125,13 +136,26 @@ fun ProScreen(
       ) {
         if (state.active) {
           Text(stringResource(R.string.pro_thanks), style = MaterialTheme.typography.displaySmall)
-          Text(stringResource(R.string.pro_thanks_body), style = MaterialTheme.typography.bodyLarge, color = Tint.OnInkSoft)
+          val until = trial?.let { formatDate(it.endsAt) }
+          Text(
+            when {
+              trial == null || until == null -> stringResource(R.string.pro_thanks_body)
+              state.renews -> stringResource(R.string.pro_trial_ends, until, LocalContext.current.priceOf(trial.price, trial.period))
+              else -> stringResource(R.string.pro_trial_cancelled, until)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            color = Tint.OnInkSoft,
+          )
         } else if (feature != null) {
           Asked(feature)
+        } else if (first) {
+          Text(stringResource(R.string.pro_first_title), style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
+          Text(stringResource(R.string.pro_first_body), style = MaterialTheme.typography.bodyLarge, color = Tint.OnInkSoft)
         } else {
           Text(stringResource(R.string.pro_headline), style = MaterialTheme.typography.displaySmall)
         }
         if (offered != null) PlanList(offered, chosen, onChoose = { period = it.period })
+        if (chosen != null && chosen.trialDays > 0) TrialLine(chosen)
         if (!state.active) SectionTitle(stringResource(if (feature != null) R.string.pro_also else R.string.pro_includes))
         if (removesAds) FeatureRow(R.drawable.ic_no_ads, R.string.pro_no_ads)
         for (item in ProFeature.entries) if (state.active || item != feature) FeatureRow(item.icon, item.title)
@@ -178,17 +202,38 @@ private fun PlanList(offered: ProPlans.Ready, chosen: ProPlan?, onChoose: (ProPl
   }
 }
 
-/** "$99.99 al año". */
+@Composable private fun priceOf(plan: ProPlan): String = LocalContext.current.priceOf(plan.price, plan.period)
+
+/** What happens from today until the first charge, with its dates: nothing about it should come as a surprise. */
 @Composable
-private fun priceOf(plan: ProPlan): String =
-  stringResource(
-    when (plan.period) {
-      ProPeriod.WEEK -> R.string.price_week
-      ProPeriod.MONTH -> R.string.price_month
-      ProPeriod.YEAR -> R.string.price_year
-    },
-    plan.price,
-  )
+private fun TrialLine(plan: ProPlan) {
+  val start = remember { System.currentTimeMillis() }
+  val steps =
+    listOfNotNull(
+      stringResource(R.string.trial_today) to stringResource(R.string.trial_today_body),
+      Trial.noticeAt(start, plan.trialDays)?.let { formatDateShort(it) to stringResource(R.string.trial_notice_step) },
+      formatDateShort(start + plan.trialDays * 86_400_000L) to stringResource(R.string.trial_charge_step, priceOf(plan)),
+    )
+  Column(Modifier.padding(vertical = 4.dp).testTag("trial_line")) {
+    steps.forEachIndexed { i, (day, what) ->
+      Row(
+        Modifier.semantics(mergeDescendants = true) {}
+          .drawBehind {
+            val x = 6.dp.toPx()
+            val y = 11.dp.toPx()
+            // To the next one, and the first is where they are now.
+            if (i < steps.lastIndex) drawLine(Tint.OnInkSoft.copy(alpha = 0.5f), Offset(x, y), Offset(x, y + size.height), strokeWidth = 2.dp.toPx())
+            drawCircle(if (i == 0) Tint.OnInk else Tint.InkDeep, 6.dp.toPx(), Offset(x, y))
+            if (i > 0) drawCircle(Tint.OnInkSoft, 5.dp.toPx(), Offset(x, y), style = Stroke(2.dp.toPx()))
+          }
+          .padding(start = 28.dp, bottom = if (i < steps.lastIndex) 14.dp else 0.dp)
+      ) {
+        Text(day, style = MaterialTheme.typography.titleSmall.tabular(), modifier = Modifier.widthIn(min = 62.dp).alignByBaseline())
+        Text(what, style = MaterialTheme.typography.bodyMedium, color = Tint.OnInkSoft, modifier = Modifier.weight(1f).padding(start = 10.dp).alignByBaseline())
+      }
+    }
+  }
+}
 
 @Composable
 private fun PlanRow(plan: ProPlan, saving: Int?, selected: Boolean, onClick: () -> Unit) {

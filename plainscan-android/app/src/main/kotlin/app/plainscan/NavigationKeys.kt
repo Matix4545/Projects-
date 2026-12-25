@@ -82,4 +82,4 @@ interface AboutDocument {
 @Serializable data object MergeKey : NavKey
 
 /** What EscaneaYA Pro is, opened by tapping [feature] (or from the home screen, null). */
-@Serializable data class ProKey(val feature: ProFeature? = null) : NavKey
+@Serializable data class ProKey(val feature: ProFeature? = null, val first: Boolean = false) : NavKey

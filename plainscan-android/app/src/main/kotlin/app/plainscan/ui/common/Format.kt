@@ -15,10 +15,15 @@ import java.util.Calendar
 import java.util.Locale
 
 /** "15 dic 2026" or "Dec 15, 2026", as the app's language writes it. */
-fun formatDate(millis: Long): String =
+fun formatDate(millis: Long): String = formatDay(dayOf(millis))
+
+/** "15 dic" or "Dec 15". */
+fun formatDateShort(millis: Long): String = formatDayShort(dayOf(millis))
+
+private fun dayOf(millis: Long): Day =
   Calendar.getInstance().run {
     timeInMillis = millis
-    formatDay(Day(get(Calendar.YEAR), get(Calendar.MONTH) + 1, get(Calendar.DAY_OF_MONTH)))
+    Day(get(Calendar.YEAR), get(Calendar.MONTH) + 1, get(Calendar.DAY_OF_MONTH))
   }
 
 /** "850 KB", "1.4 MB": decimal units, as upload forms count them. */

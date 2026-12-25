@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- For one notice only: that a free trial is about to end. Asked for when one begins. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Lets the app see whether WhatsApp is installed, for its "Send by WhatsApp" button. -->
     <queries>
         <package android:name="com.whatsapp" />
@@ -44,6 +48,15 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/scan_widget" />
+        </receiver>
+
+        <receiver
+            android:name=".pro.TrialReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
 
         <!-- Ask Play services to fetch the on-device text recognition model at install time. -->

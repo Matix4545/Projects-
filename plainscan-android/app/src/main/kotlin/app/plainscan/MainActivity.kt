@@ -150,6 +150,7 @@ class MainActivity : ComponentActivity() {
         ACTION_SCAN -> LaunchRequest(LaunchFor.SCAN)
         ACTION_SCAN_AND_SHARE -> LaunchRequest(LaunchFor.SCAN_AND_SHARE)
         ACTION_EXPENSES -> LaunchRequest(LaunchFor.EXPENSES)
+        ACTION_PRO -> LaunchRequest(LaunchFor.PRO)
         else -> return
       }
   }
@@ -158,5 +159,6 @@ class MainActivity : ComponentActivity() {
     const val ACTION_SCAN = "app.plainscan.action.SCAN"
     const val ACTION_SCAN_AND_SHARE = "app.plainscan.action.SCAN_AND_SHARE"
     const val ACTION_EXPENSES = "app.plainscan.action.EXPENSES"
+    const val ACTION_PRO = "app.plainscan.action.PRO"
   }
 }

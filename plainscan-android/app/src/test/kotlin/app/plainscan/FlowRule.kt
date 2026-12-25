@@ -43,7 +43,7 @@ class FlowRule(
         object : ExternalResource() {
           override fun before() {
             app.pro.active = pro
-            container.settings.update { it.copy(recognizeText = false, language = AppLanguage.SPANISH) }
+            container.settings.update { it.copy(recognizeText = false, language = AppLanguage.SPANISH, proOffered = true) }
             // FileProvider caches folder paths in a static map, but Robolectric gives every test
             // new folders. A real phone has one set of folders, so this only matters here.
             androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let {

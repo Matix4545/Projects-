@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
  */
 class PlayProStore(context: Context, private val scope: CoroutineScope) : ProStore {
   private val prefs = context.getSharedPreferences("pro", Context.MODE_PRIVATE)
-  private val _state = MutableStateFlow(ProState(active = prefs.getBoolean(KEY_ACTIVE, false)))
+  private val _state = MutableStateFlow(ProState(active = prefs.getBoolean(KEY_ACTIVE, false), renews = prefs.getBoolean(KEY_RENEWS, true)))
   override val state: StateFlow<ProState> = _state.asStateFlow()
 
   /** The product as last fetched: starting a purchase needs the original object. */
@@ -154,8 +154,12 @@ class PlayProStore(context: Context, private val scope: CoroutineScope) : ProSto
     val paid = ours.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isSuspended }
     val pending = ours.any { it.purchaseState == Purchase.PurchaseState.PENDING }
     if (paid.isNotEmpty() || complete) {
-      prefs.edit { putBoolean(KEY_ACTIVE, paid.isNotEmpty()) }
-      _state.update { it.copy(active = paid.isNotEmpty(), pending = pending && paid.isEmpty()) }
+      val renews = paid.isEmpty() || paid.any { it.isAutoRenewing }
+      prefs.edit {
+        putBoolean(KEY_ACTIVE, paid.isNotEmpty())
+        putBoolean(KEY_RENEWS, renews)
+      }
+      _state.update { it.copy(active = paid.isNotEmpty(), pending = pending && paid.isEmpty(), renews = renews) }
     } else if (pending) {
       _state.update { it.copy(pending = true) }
     }
@@ -192,6 +196,7 @@ class PlayProStore(context: Context, private val scope: CoroutineScope) : ProSto
   companion object {
     const val PRODUCT = "escaneaya_pro"
     private const val KEY_ACTIVE = "active"
+    private const val KEY_RENEWS = "renews"
 
     /** Days in an ISO 8601 period such as "P7D", "P2W" or "P1M" (counted as 30 days a month). */
     internal fun periodDays(period: String): Int {

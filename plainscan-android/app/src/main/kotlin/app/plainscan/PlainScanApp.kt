@@ -25,7 +25,9 @@ import app.plainscan.ocr.Sighting
 import app.plainscan.ocr.TextExtractor
 import app.plainscan.pdf.PaperSize
 import app.plainscan.pro.PlayProStore
+import app.plainscan.pro.ProPlans
 import app.plainscan.pro.ProStore
+import app.plainscan.pro.Trial
 import app.plainscan.pro.UnlockedProStore
 import app.plainscan.scan.PlayModules
 import app.plainscan.ui.common.PageImages
@@ -55,6 +57,7 @@ open class PlainScanApp : Application() {
     container = AppContainer(this, ::createProStore, adSource())
     container.prefetchModels()
     container.keepWidget()
+    container.trial.schedule()
   }
 
   /** Who has EscaneaYA Pro: Google Play knows. */
@@ -79,6 +82,7 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
   val backup = Backup(appContext, store, signatures, expenses, settings, appScope)
   val lock = AppLock(appContext, settings)
   val pro = createProStore(appScope)
+  val trial = Trial(appContext, pro)
   val ads = Ads(appContext, adSource, pro)
 
   /** How heavy a shared PDF may be: shrinking it is part of Pro. */
@@ -161,6 +165,17 @@ class AppContainer(context: Context, createProStore: (CoroutineScope) -> ProStor
   fun indexText(id: String, force: Boolean = false) {
     if (!force && !settings.current.recognizeText) return
     appScope.launch { runCatching { text.readMissing(id) } }
+  }
+
+  /**
+   * Whether to show what Pro is, once, to someone who has just seen their first scan done: they
+   * know what the app is for, and haven't been asked for anything. Only with prices to show.
+   */
+  fun offersPro(): Boolean {
+    val state = pro.state.value
+    if (settings.current.proOffered || state.active || state.pending || state.plans !is ProPlans.Ready || store.documents.value?.size != 1) return false
+    settings.update { it.copy(proOffered = true) }
+    return true
   }
 
   /** Has the widget on the home screen say what the app does, whenever that changes. */
