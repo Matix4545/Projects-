@@ -498,7 +498,7 @@ class StoreScreenshots {
     waitForText(str(R.string.expenses_title))
     waitForText(spent[0].store)
     // The message that it was saved covers the last expenses for a moment.
-    rule.waitUntil(20_000) { rule.onAllNodes(hasText(str(R.string.expense_saved).substringBefore("%"), substring = true)).fetchSemanticsNodes().isEmpty() }
+    rule.waitUntil(20_000) { rule.onAllNodes(hasText(str(R.string.expense_saved, "%", "%").substringBefore("%"), substring = true)).fetchSemanticsNodes().isEmpty() }
     shoot("9-gastos")
     back()
     runBlocking { store.delete(store.documents.value!!.first { it.name.startsWith(Paper.RECEIPT.fileName + "_") && it.name != sample.names[3] }.id) }
